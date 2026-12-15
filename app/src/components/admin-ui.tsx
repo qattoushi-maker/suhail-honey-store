@@ -85,7 +85,7 @@ export function Skeleton() {
 
 export function fmtDate(s: string, lang: Lang) {
   try {
-    return new Date(s.replace(" ", "T") + "Z").toLocaleString(lang === "ar" ? "ar-QA" : "en-GB", {
+    return new Date(s.replace(" ", "T") + "Z").toLocaleString(lang === "ar" ? "ar-QA-u-nu-latn" : "en-GB", {
       timeZone: "Asia/Qatar",
       dateStyle: "medium",
       timeStyle: "short",

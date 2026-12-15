@@ -29,6 +29,7 @@ import { useLang } from "../lib/i18n";
 import {
   CATEGORIES,
   ORDER_STATUSES,
+  SLOTS,
   STATUS_LABELS,
   money,
   pick,
@@ -80,11 +81,11 @@ export function DashboardTab({ go }: { go: (tab: string) => void }) {
           {data.daily.length ? (
             <div className="h-64" dir="ltr">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data.daily}>
+                <BarChart data={fill30(data.daily)}>
                   <XAxis dataKey="day" tick={{ fill: "#9DA9C0", fontSize: 11 }} tickFormatter={(d: string) => d.slice(5)} />
                   <YAxis tick={{ fill: "#9DA9C0", fontSize: 11 }} width={48} />
-                  <Tooltip contentStyle={{ background: "#10234A", border: "1px solid rgba(196,154,108,.3)", color: "#F4E9DD" }} />
-                  <Bar dataKey="revenue" fill="#C49A6C" radius={[4, 4, 0, 0]} />
+                  <Tooltip cursor={{ fill: "rgba(196,154,108,.08)" }} formatter={(v) => [money(Number(v), lang), a("المبيعات", "Sales")]} contentStyle={{ background: "#10234A", border: "1px solid rgba(196,154,108,.3)", color: "#F4E9DD" }} />
+                  <Bar dataKey="revenue" fill="#C49A6C" radius={[4, 4, 0, 0]} maxBarSize={18} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -250,7 +251,7 @@ function OrderDrawer({ id, onClose }: { id: number; onClose: () => void }) {
               <p className="font-semibold">{o.name}</p>
               <p dir="ltr" className="text-start">{o.phone} {o.email ? `· ${o.email}` : ""}</p>
               <p className="mt-2">{pick(lang, o.zone.split(" | ")[0], o.zone.split(" | ")[1] ?? o.zone)}، {o.address}</p>
-              {o.slot ? <p className="text-muted">{a("الوقت المفضل", "Preferred time")}: {o.slot}</p> : null}
+              {o.slot ? <p className="text-muted">{a("الوقت المفضل", "Preferred time")}: {(() => { const sl = SLOTS.find((x) => x.id === o.slot); return sl ? pick(lang, sl.ar, sl.en) : o.slot; })()}</p> : null}
               {o.notes ? <p className="mt-2 text-muted">{a("ملاحظات", "Notes")}: {o.notes}</p> : null}
               {o.gift_wrap ? <p className="mt-2 text-goldhi">{a("تغليف هدية", "Gift wrap")}: {o.gift_message || "-"}</p> : null}
               <a
@@ -300,7 +301,7 @@ function OrderDrawer({ id, onClose }: { id: number; onClose: () => void }) {
               <p className="mb-2 text-xs text-muted">{a("سجل الطلب", "History")}</p>
               <ul className="space-y-1 text-xs text-muted">
                 {data.events.map((e, i) => (
-                  <li key={i}>{fmtDate(e.at, lang)} · <StatusPill s={e.status} /> · {e.by_name}</li>
+                  <li key={i}>{fmtDate(e.at, lang)} · <StatusPill s={e.status} /> · {e.by_name === "customer" ? a("العميل", "Customer") : e.by_name}</li>
                 ))}
               </ul>
             </div>
@@ -351,7 +352,7 @@ export function ProductsTab() {
                   {p.active ? "" : ` · ${a("مخفي", "Hidden")}`}
                 </p>
                 <p className="mt-1 text-xs text-muted">
-                  {p.variants.map((v) => `${pick(lang, v.label_ar, v.label_en)}: ${v.stock}`).join(" · ")}
+                  {p.variants.map((v, i) => (<span key={v.id ?? i} className="me-2 inline-block"><bdi>{pick(lang, v.label_ar, v.label_en)}</bdi>{a(": متوفر ", ": ")}<bdi>{v.stock}</bdi>{lang === "en" ? " in stock" : ""}</span>))}
                 </p>
               </div>
             </button>
@@ -807,7 +808,18 @@ function PasswordCard() {
 }
 
 // ---------------- Staff ----------------
-export function StaffTab() {
+function fill30<T extends { day: string; revenue: number }>(rows: T[]) {
+  const by = new Map(rows.map((r) => [r.day, r]));
+  const out: { day: string; revenue: number }[] = [];
+  const now = new Date(Date.now() + 3 * 3600 * 1000);
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(now.getTime() - i * 86400000).toISOString().slice(0, 10);
+    out.push({ day: d, revenue: Number(by.get(d)?.revenue ?? 0) });
+  }
+  return out;
+}
+
+export function StaffTab({ meId }: { meId?: number }) {
   const a = useA();
   const lang = useLang();
   const { data, refetch } = useQuery({ queryKey: ["staff"], queryFn: () => adminStaff() });
@@ -855,9 +867,10 @@ export function StaffTab() {
               <li key={m.id} className={`flex flex-wrap items-center justify-between gap-2 py-2 ${m.active ? "" : "opacity-50"}`}>
                 <span>{m.name} <span className="text-muted" dir="ltr">{m.email}</span></span>
                 <span className="text-muted">{m.role === "owner" ? a("مالك", "Owner") : a("موظف", "Staff")} · {fmtDate(m.created_at, lang)}</span>
+                {m.id === meId ? <span className="text-xs text-gold">{a("أنت", "You")}</span> : (
                 <Btn tone={m.active ? "danger" : "ghost"} onClick={async () => { await adminToggleStaff({ data: { id: m.id, active: !m.active } }); await refetch(); }}>
                   {m.active ? a("إيقاف", "Disable") : a("تفعيل", "Enable")}
-                </Btn>
+                </Btn>)}
               </li>
             ))}
           </ul>

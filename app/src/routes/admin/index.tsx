@@ -84,7 +84,7 @@ function AdminPage() {
         {tab === "discounts" ? <DiscountsTab owner={owner} /> : null}
         {tab === "messages" ? <MessagesTab /> : null}
         {tab === "settings" ? <SettingsTab owner={owner} /> : null}
-        {tab === "staff" && owner ? <StaffTab /> : null}
+        {tab === "staff" && owner ? <StaffTab meId={(admin as { id?: number }).id} /> : null}
       </div>
     </div>
   );
