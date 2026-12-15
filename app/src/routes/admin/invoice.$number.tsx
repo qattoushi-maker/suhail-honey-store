@@ -30,7 +30,7 @@ function Invoice() {
         <div className="mt-6 text-sm">
           <p className="font-semibold">{o.name}</p>
           <p dir="ltr" className="text-start">{o.phone}</p>
-          <p>{o.zone}، {o.address}</p>
+          <p><bdi>{o.zone.split(" | ")[0]}</bdi>، <bdi>{o.address}</bdi></p>
         </div>
         <table className="mt-8 w-full text-sm">
           <thead>
@@ -43,7 +43,14 @@ function Invoice() {
           <tbody>
             {data.items.map((i) => (
               <tr key={i.id} className="border-b border-black/5">
-                <td className="py-2">{i.name} {i.variant_label ? `(${i.variant_label})` : ""}</td>
+                <td className="py-2">
+                  {i.name.split(" | ").map((n, k) => (
+                    <span key={k} className={k ? "block text-xs text-neutral-500" : "block"}>
+                      <bdi>{n}</bdi>
+                      {i.variant_label ? <> · <bdi>{i.variant_label.split(" | ")[k] ?? i.variant_label}</bdi></> : null}
+                    </span>
+                  ))}
+                </td>
                 <td className="py-2 text-center">{i.qty}</td>
                 <td className="py-2 text-end">{money(i.price * i.qty, "en")}</td>
               </tr>
