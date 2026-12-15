@@ -224,7 +224,7 @@ function Checkout() {
               </>
             )}
             <Field label={t("address")} htmlFor="c-address" error={errs.address}>
-              <textarea id="c-address" rows={3} value={address} onChange={(e) => setAddress(e.target.value)} placeholder={t("address_ph")} className={inputCls} />
+              <textarea id="c-address" rows={3} value={address} onChange={(e) => setAddress(e.target.value)} placeholder={isQA ? t("address_ph") : pick(lang, "الحي، الشارع، رقم المبنى أو الشقة، والرمز البريدي إن وجد", "District, street, building or flat, and postcode if any")} className={inputCls} />
             </Field>
             {isQA ? (
             <fieldset>

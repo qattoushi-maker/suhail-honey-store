@@ -512,15 +512,16 @@ export const adminPayLink = createServerFn({ method: "POST" })
   .inputValidator(z.object({ id: z.number().int().positive() }))
   .handler(async ({ data }) => {
     await requireAdmin();
-    const o = await first<{ number: string; total: number; name: string; phone: string; email: string; payment_status: string; pay_test: number }>(
-      "SELECT number, total, name, phone, email, payment_status, pay_test FROM orders WHERE id = ?",
+    const o = await first<{ number: string; total: number; name: string; phone: string; email: string; payment_status: string; pay_test: number; country: string }>(
+      "SELECT number, total, name, phone, email, payment_status, pay_test, country FROM orders WHERE id = ?",
       data.id,
     );
     if (!o || o.payment_status === "paid") return { ok: false as const, error: "not_payable" };
     const cfg = await mfConfig(!!o.pay_test);
     if (!cfg || cfg.test !== !!o.pay_test) return { ok: false as const, error: "no_gateway" };
     try {
-      const inv = await createInvoice(cfg, { ...o, lang: "ar", origin: SITE_URL });
+      const dials: Record<string, string> = { QA: "+974", SA: "+966", AE: "+971", KW: "+965", BH: "+973", OM: "+968" };
+      const inv = await createInvoice(cfg, { ...o, lang: "ar", origin: SITE_URL, dial: dials[o.country] ?? "+974" });
       await run("UPDATE orders SET pay_invoice = ?, payment = 'card' WHERE id = ?", inv.invoiceId, data.id);
       return { ok: true as const, url: inv.url };
     } catch {

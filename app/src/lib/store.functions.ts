@@ -104,10 +104,12 @@ export const getPaymentInfo = createServerFn({ method: "GET" }).handler(async ()
   return { cardReady: !!cfg, cardTest: !!cfg?.test };
 });
 
-async function startCardPayment(o: { number: string; total: number; name: string; phone: string; email: string }, test: boolean, lang: "ar" | "en") {
+const DIALS: Record<string, string> = { QA: "+974", SA: "+966", AE: "+971", KW: "+965", BH: "+973", OM: "+968" };
+
+async function startCardPayment(o: { number: string; total: number; name: string; phone: string; email: string; country?: string }, test: boolean, lang: "ar" | "en") {
   const cfg = await mfConfig(test);
   if (!cfg) throw new Error("card_unavailable");
-  const inv = await createInvoice(cfg, { ...o, lang, origin: SITE_URL });
+  const inv = await createInvoice(cfg, { ...o, lang, origin: SITE_URL, dial: DIALS[o.country ?? "QA"] });
   await run("UPDATE orders SET pay_invoice = ? WHERE number = ?", inv.invoiceId, o.number);
   return inv.url;
 }
@@ -116,8 +118,8 @@ async function startCardPayment(o: { number: string; total: number; name: string
 export const payOrder = createServerFn({ method: "POST" })
   .inputValidator(z.object({ number: z.string().trim().max(30), lang: z.enum(["ar", "en"]).default("ar") }))
   .handler(async ({ data }) => {
-    const o = await first<{ number: string; total: number; name: string; phone: string; email: string; payment: string; payment_status: string; status: string; pay_test: number }>(
-      "SELECT number, total, name, phone, email, payment, payment_status, status, pay_test FROM orders WHERE number = ?",
+    const o = await first<{ number: string; total: number; name: string; phone: string; email: string; payment: string; payment_status: string; status: string; pay_test: number; country: string }>(
+      "SELECT number, total, name, phone, email, payment, payment_status, status, pay_test, country FROM orders WHERE number = ?",
       data.number.toUpperCase(),
     );
     if (!o || o.payment_status === "paid" || o.status === "cancelled" || o.payment === "cod") return { ok: false as const };
@@ -275,7 +277,7 @@ export const placeOrder = createServerFn({ method: "POST" })
     let payUrl: string | null = null;
     if (payment === "card") {
       try {
-        payUrl = await startCardPayment({ number, total: q.total, name: data.name, phone: data.phone, email: data.email }, isTest, data.lang);
+        payUrl = await startCardPayment({ number, total: q.total, name: data.name, phone: data.phone, email: data.email, country: data.country }, isTest, data.lang);
       } catch {
         payUrl = null;
       }

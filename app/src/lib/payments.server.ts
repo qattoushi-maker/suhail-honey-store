@@ -45,9 +45,12 @@ async function mfPost<T>(cfg: MfConfig, path: string, body: unknown): Promise<T>
 
 export async function createInvoice(
   cfg: MfConfig,
-  o: { number: string; total: number; name: string; phone: string; email: string; lang: "ar" | "en"; origin: string },
+  o: { number: string; total: number; name: string; phone: string; email: string; lang: "ar" | "en"; origin: string; dial?: string },
 ): Promise<{ url: string; invoiceId: string }> {
-  const digits = o.phone.replace(/\D/g, "");
+  const dial = (o.dial || "+974").replace(/\D/g, "");
+  let digits = o.phone.replace(/\D/g, "").replace(/^00/, "");
+  if (digits.startsWith(dial) && digits.length > dial.length + 6) digits = digits.slice(dial.length);
+  digits = digits.replace(/^0+/, "");
   const data = await mfPost<{ InvoiceId: number; InvoiceURL: string }>(cfg, "/v2/SendPayment", {
     InvoiceValue: o.total,
     CustomerName: o.name.slice(0, 100),
@@ -57,7 +60,8 @@ export async function createInvoice(
     UserDefinedField: o.number,
     Language: o.lang === "ar" ? "AR" : "EN",
     CustomerEmail: o.email || undefined,
-    CustomerMobile: digits.slice(-11) || undefined,
+    MobileCountryCode: `+${dial}`,
+    CustomerMobile: digits.slice(0, 11) || undefined,
     CallBackUrl: `${o.origin}/api/pay/return`,
     ErrorUrl: `${o.origin}/api/pay/return`,
     InvoiceItems: [{ ItemName: `Suhail order ${o.number}`, Quantity: 1, UnitPrice: o.total }],
