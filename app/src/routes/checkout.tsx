@@ -1,7 +1,7 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 
-import { Field, inputCls } from "../components/store";
+import { Field, PhoneInput, inputCls, splitPhone } from "../components/store";
 import { WELCOME_KEY } from "../components/welcome";
 import { toOrderLines, useCart } from "../lib/cart";
 import { useLang, useT } from "../lib/i18n";
@@ -27,7 +27,12 @@ function Checkout() {
   const { lines, ready, clear } = useCart();
 
   const [name, setName] = useState(customer?.name ?? "");
-  const [phone, setPhone] = useState(customer?.phone ?? "");
+  const initPhone = splitPhone(customer?.phone ?? "");
+  const [dialCode, setDialCode] = useState(initPhone.code);
+  const [phoneLocal, setPhoneLocal] = useState(initPhone.local);
+  const [codeTouched, setCodeTouched] = useState(!!customer?.phone);
+  const phone = `${dialCode} ${phoneLocal.replace(/\s/g, "")}`;
+  const localDigits = phoneLocal.replace(/\D/g, "").replace(/^0+/, "");
   const [email, setEmail] = useState(customer?.email ?? "");
   const [zone, setZone] = useState("");
   const [country, setCountry] = useState<"QA" | "SA" | "AE" | "KW" | "BH" | "OM">("QA");
@@ -98,12 +103,11 @@ function Checkout() {
   const isQA = country === "QA";
   const gccList = settings.gcc?.enabled ? settings.gcc.countries.filter((c) => c.enabled) : [];
   const gcc = gccList.find((c) => c.id === country);
-  const dial = isQA ? QATAR.dial : gcc?.dial ?? "";
   const cardOk = pay.cardReady && (isQA ? settings.cardPayments : true);
   const method: "cod" | "card" | "link" = isQA ? (payment === "card" && cardOk ? "card" : "cod") : cardOk ? "card" : "link";
   const errs = {
     name: touched && name.trim().length < 2 ? t("required") : "",
-    phone: touched && phone.replace(/\D/g, "").length < 8 ? t("required") : "",
+    phone: touched && localDigits.length < 7 ? t("required") : "",
     zone: touched && isQA && !zone ? t("required") : "",
     city: touched && !isQA && city.trim().length < 2 ? t("required") : "",
     address: touched && address.trim().length < 4 ? t("required") : "",
@@ -113,7 +117,7 @@ function Checkout() {
     e.preventDefault();
     setTouched(true);
     setError("");
-    if (name.trim().length < 2 || phone.replace(/\D/g, "").length < 8 || (isQA ? !zone : city.trim().length < 2) || address.trim().length < 4) return;
+    if (name.trim().length < 2 || localDigits.length < 7 || (isQA ? !zone : city.trim().length < 2) || address.trim().length < 4) return;
     setBusy(true);
     try {
       const r = await placeOrder({
@@ -127,7 +131,7 @@ function Checkout() {
           giftWrap,
           code: quote?.discountCode ? code : "",
           name,
-          phone,
+          phone: `${dialCode} ${localDigits}`,
           email,
           address,
           slot,
@@ -182,7 +186,7 @@ function Checkout() {
                 <input id="c-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />
               </Field>
               <Field label={t("phone")} htmlFor="c-phone" error={errs.phone}>
-                <input id="c-phone" type="tel" dir="ltr" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={dial} className={inputCls} />
+                <PhoneInput id="c-phone" code={dialCode} local={phoneLocal} onCode={(c) => { setDialCode(c); setCodeTouched(true); }} onLocal={setPhoneLocal} lang={lang} />
               </Field>
             </div>
             <Field label={t("email_opt")} htmlFor="c-email">
@@ -194,7 +198,12 @@ function Checkout() {
             <h2 className="text-lg font-semibold text-gold">{t("delivery")}</h2>
             {gccList.length ? (
               <Field label={pick(lang, "الدولة", "Country")} htmlFor="c-country">
-                <select id="c-country" value={country} onChange={(e) => setCountry(e.target.value as typeof country)} className={inputCls}>
+                <select id="c-country" value={country} onChange={(e) => {
+                  const v = e.target.value as typeof country;
+                  setCountry(v);
+                  const d = v === "QA" ? QATAR.dial : gccList.find((c) => c.id === v)?.dial;
+                  if (d && !codeTouched) setDialCode(d);
+                }} className={inputCls}>
                   <option value="QA">{pick(lang, QATAR.ar, QATAR.en)}</option>
                   {gccList.map((c) => (
                     <option key={c.id} value={c.id}>{pick(lang, c.ar, c.en)}</option>

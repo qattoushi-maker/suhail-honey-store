@@ -351,3 +351,81 @@ export function Field({ label, htmlFor, error, children }: { label: string; html
 
 export const inputCls =
   "w-full rounded-xl border border-gold/25 bg-navy px-4 py-3 text-cream placeholder:text-muted/80 focus:border-gold focus:outline-none";
+
+export const DIAL_CODES: { code: string; flag: string; ar: string; en: string }[] = [
+  { code: "+974", flag: "🇶🇦", ar: "قطر", en: "Qatar" },
+  { code: "+966", flag: "🇸🇦", ar: "السعودية", en: "Saudi Arabia" },
+  { code: "+971", flag: "🇦🇪", ar: "الإمارات", en: "UAE" },
+  { code: "+965", flag: "🇰🇼", ar: "الكويت", en: "Kuwait" },
+  { code: "+973", flag: "🇧🇭", ar: "البحرين", en: "Bahrain" },
+  { code: "+968", flag: "🇴🇲", ar: "عُمان", en: "Oman" },
+  { code: "+962", flag: "🇯🇴", ar: "الأردن", en: "Jordan" },
+  { code: "+20", flag: "🇪🇬", ar: "مصر", en: "Egypt" },
+  { code: "+961", flag: "🇱🇧", ar: "لبنان", en: "Lebanon" },
+  { code: "+963", flag: "🇸🇾", ar: "سوريا", en: "Syria" },
+  { code: "+970", flag: "🇵🇸", ar: "فلسطين", en: "Palestine" },
+  { code: "+964", flag: "🇮🇶", ar: "العراق", en: "Iraq" },
+  { code: "+967", flag: "🇾🇪", ar: "اليمن", en: "Yemen" },
+  { code: "+249", flag: "🇸🇩", ar: "السودان", en: "Sudan" },
+  { code: "+212", flag: "🇲🇦", ar: "المغرب", en: "Morocco" },
+  { code: "+216", flag: "🇹🇳", ar: "تونس", en: "Tunisia" },
+  { code: "+213", flag: "🇩🇿", ar: "الجزائر", en: "Algeria" },
+  { code: "+90", flag: "🇹🇷", ar: "تركيا", en: "Turkey" },
+  { code: "+91", flag: "🇮🇳", ar: "الهند", en: "India" },
+  { code: "+92", flag: "🇵🇰", ar: "باكستان", en: "Pakistan" },
+  { code: "+880", flag: "🇧🇩", ar: "بنغلاديش", en: "Bangladesh" },
+  { code: "+977", flag: "🇳🇵", ar: "نيبال", en: "Nepal" },
+  { code: "+94", flag: "🇱🇰", ar: "سريلانكا", en: "Sri Lanka" },
+  { code: "+63", flag: "🇵🇭", ar: "الفلبين", en: "Philippines" },
+  { code: "+44", flag: "🇬🇧", ar: "بريطانيا", en: "United Kingdom" },
+  { code: "+1", flag: "🇺🇸", ar: "أمريكا / كندا", en: "USA / Canada" },
+];
+
+/** Splits a stored phone like "+966 5xxxxxxx" into its dial code and local number. */
+export function splitPhone(p: string, fallback = "+974"): { code: string; local: string } {
+  const v = (p || "").trim();
+  if (v.startsWith("+")) {
+    const hit = [...DIAL_CODES].sort((a, b) => b.code.length - a.code.length).find((d) => v.replace(/\s/g, "").startsWith(d.code));
+    if (hit) return { code: hit.code, local: v.replace(/\s/g, "").slice(hit.code.length) };
+  }
+  return { code: fallback, local: v };
+}
+
+export function PhoneInput({
+  id,
+  code,
+  local,
+  onCode,
+  onLocal,
+  lang,
+}: {
+  id: string;
+  code: string;
+  local: string;
+  onCode: (c: string) => void;
+  onLocal: (l: string) => void;
+  lang: "ar" | "en";
+}) {
+  return (
+    <div dir="ltr" className="flex gap-2">
+      <label htmlFor={`${id}-code`} className="sr-only">{lang === "ar" ? "رمز الدولة" : "Country code"}</label>
+      <select id={`${id}-code`} value={code} onChange={(e) => onCode(e.target.value)} className={`${inputCls} w-[7.5rem] shrink-0 px-2`}>
+        {DIAL_CODES.map((d) => (
+          <option key={d.code} value={d.code}>
+            {d.flag} {d.code} {lang === "ar" ? d.ar : d.en}
+          </option>
+        ))}
+      </select>
+      <input
+        id={id}
+        type="tel"
+        inputMode="tel"
+        autoComplete="tel-national"
+        value={local}
+        onChange={(e) => onLocal(e.target.value.replace(/[^\d\s]/g, ""))}
+        placeholder={code === "+974" ? "5555 5555" : code === "+966" ? "5x xxx xxxx" : ""}
+        className={`${inputCls} min-w-0 flex-1`}
+      />
+    </div>
+  );
+}
