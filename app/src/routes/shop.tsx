@@ -9,7 +9,10 @@ export const Route = createFileRoute("/shop")({
   validateSearch: validateShopSearch,
   loaderDeps: ({ search }) => search,
   loader: ({ deps }) => listProducts({ data: { q: deps.q, sort: deps.sort } }),
-  head: () => ({ meta: [{ title: "كل المنتجات | All products | Suhail" }], links: [{ rel: "canonical", href: `${SITE_URL}/shop` }] }),
+  head: ({ match }) => {
+    const en = (match as { context?: { lang?: string } }).context?.lang === "en";
+    return { meta: [{ title: en ? 'All products | Suhail Honey Qatar' : 'كل المنتجات | سهيل للعسل قطر' }, { name: "description", content: en ? 'Shop all Suhail Honey products: natural honey, honey beauty, herbs and gifts. Delivered across Qatar, cash on delivery.' : 'تسوق كل منتجات سهيل للعسل: عسل طبيعي، تجميل بالعسل، أعشاب وهدايا. توصيل لكل قطر والدفع عند الاستلام.' }] };
+  },
   component: Shop,
 });
 

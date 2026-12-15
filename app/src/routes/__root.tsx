@@ -18,6 +18,7 @@ import { LangProvider, useT } from "../lib/i18n";
 import { getLang, getPublicSettings } from "../lib/store.functions";
 import { SITE_URL, type Lang, type PublicSettings } from "../lib/site";
 import { Footer, Header, Toast } from "../components/store";
+import { setLang } from "../lib/store.functions";
 import { WelcomeOffer } from "../components/welcome";
 
 declare const __HF_DESIGN_INSPECTOR__: boolean;
@@ -31,13 +32,70 @@ type AppMeta = {
 };
 const appMeta = appMetaJson as AppMeta;
 
-const TITLE = appMeta.og_title ?? "سهيل للعسل | Suhail Honey";
+const TITLE = "سهيل للعسل | عسل سدر وسمر طبيعي في قطر | Suhail Honey";
 const DESCRIPTION =
-  appMeta.og_description ?? "عسل عماني وخليجي مختار وتجميل بالعسل، توصيل داخل قطر والدفع عند الاستلام.";
+  "سهيل للعسل (Suhail Honey): عسل عماني وخليجي طبيعي، عسل السدر والسمر واللبان، منتجات تجميل بالعسل وصواني هدايا. توصيل لكل قطر والدفع عند الاستلام.";
 const OG_IMAGE = "/assets/brand/og.jpg";
+const TITLE_EN = "Suhail Honey | Natural Sidr & Samar Honey in Qatar | سهيل للعسل";
+const DESCRIPTION_EN =
+  "Suhail Honey (سهيل للعسل): pure Omani and Gulf honey, Sidr, Samar and frankincense honey, honey beauty and gift trays. Delivery across Qatar, cash on delivery.";
+// Google Search Console verification codes (add more if needed)
+const GOOGLE_VERIFY: string[] = [];
+const PHONE = "+974-5543-0613";
+const SITE_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: `${SITE_URL}/`,
+      name: "سهيل للعسل",
+      alternateName: ["Suhail Honey", "Suhail", "سهيل", "Suhail Honeys", "suhailhoneys.com"],
+      inLanguage: ["ar", "en"],
+      publisher: { "@id": `${SITE_URL}/#org` },
+      potentialAction: {
+        "@type": "SearchAction",
+        target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/shop?q={search_term_string}` },
+        "query-input": "required name=search_term_string",
+      },
+    },
+    {
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#org`,
+      name: "Suhail Honey",
+      alternateName: ["سهيل للعسل", "سهيل", "Suhail"],
+      url: `${SITE_URL}/`,
+      logo: { "@type": "ImageObject", url: `${SITE_URL}/assets/brand/logo-gold.png` },
+      email: "info@suhailhoneys.com",
+      telephone: PHONE,
+      contactPoint: [{ "@type": "ContactPoint", telephone: PHONE, contactType: "customer service", areaServed: "QA", availableLanguage: ["ar", "en"] }],
+    },
+    {
+      "@type": ["Store", "LocalBusiness"],
+      "@id": `${SITE_URL}/#store`,
+      name: "سهيل للعسل | Suhail Honey",
+      url: `${SITE_URL}/`,
+      image: `${SITE_URL}${OG_IMAGE}`,
+      logo: `${SITE_URL}/assets/brand/logo-gold.png`,
+      telephone: PHONE,
+      email: "info@suhailhoneys.com",
+      priceRange: "QAR 25 - QAR 600",
+      currenciesAccepted: "QAR",
+      paymentAccepted: "Cash on delivery",
+      areaServed: { "@type": "Country", name: "Qatar" },
+      address: { "@type": "PostalAddress", streetAddress: "Souq Waqif", addressLocality: "Al Wakrah", addressCountry: "QA" },
+      openingHoursSpecification: [
+        { "@type": "OpeningHoursSpecification", dayOfWeek: ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"], opens: "09:00", closes: "21:00" },
+      ],
+      parentOrganization: { "@id": `${SITE_URL}/#org` },
+    },
+  ],
+};
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
+    const q = (location.search as Record<string, unknown> | undefined)?.lang;
+    if (q === "en" || q === "ar") return { lang: q as Lang };
     let lang: Lang = "ar";
     try {
       lang = await getLang();
@@ -55,50 +113,51 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     }
     return { settings };
   },
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { name: "theme-color", content: "#0B1B36" },
-      { property: "og:site_name", content: "Suhail | سهيل" },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:type", content: "website" },
-      { property: "og:image", content: `${SITE_URL}${OG_IMAGE}` },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: `${SITE_URL}${OG_IMAGE}` },
-    ],
-    links: [
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap",
-      },
-      { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
-      { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32.png" },
-      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
-      { rel: "manifest", href: "/site.webmanifest" },
-    ],
-    scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "Store",
-          name: "Suhail Honey | سهيل للعسل",
-          url: SITE_URL,
-          image: `${SITE_URL}${OG_IMAGE}`,
-          logo: `${SITE_URL}/assets/brand/logo-gold.png`,
-          address: { "@type": "PostalAddress", addressLocality: "Al Wakrah", addressCountry: "QA" },
-          priceRange: "QAR",
-        }),
-      },
-    ],
-  }),
+  head: ({ match }) => {
+    const lang = ((match as { context?: { lang?: Lang } }).context?.lang ?? "ar") as Lang;
+    const title = lang === "en" ? TITLE_EN : TITLE;
+    const desc = lang === "en" ? DESCRIPTION_EN : DESCRIPTION;
+    return {
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1" },
+        { title },
+        { name: "description", content: desc },
+        { name: "theme-color", content: "#0B1B36" },
+        { name: "application-name", content: "سهيل للعسل" },
+        { name: "apple-mobile-web-app-title", content: "سهيل" },
+        { name: "robots", content: "index, follow, max-image-preview:large" },
+        ...GOOGLE_VERIFY.map((c) => ({ name: "google-site-verification", content: c })),
+        { property: "og:site_name", content: "سهيل للعسل | Suhail Honey" },
+        { property: "og:title", content: title },
+        { property: "og:description", content: desc },
+        { property: "og:type", content: "website" },
+        { property: "og:locale", content: lang === "en" ? "en_US" : "ar_QA" },
+        { property: "og:locale:alternate", content: lang === "en" ? "ar_QA" : "en_US" },
+        { property: "og:image", content: `${SITE_URL}${OG_IMAGE}` },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: desc },
+        { name: "twitter:image", content: `${SITE_URL}${OG_IMAGE}` },
+      ],
+      links: [
+        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+        {
+          rel: "stylesheet",
+          href: "https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap",
+        },
+        { rel: "stylesheet", href: appCss },
+        { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
+        { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32.png" },
+        { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+        { rel: "manifest", href: "/site.webmanifest" },
+      ],
+      scripts: [{ type: "application/ld+json", children: JSON.stringify(SITE_LD) }],
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -107,10 +166,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   const { lang } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const clean = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
+  const arUrl = `${SITE_URL}${clean}`;
+  const enUrl = `${arUrl}?lang=en`;
   return (
     <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} style={{ colorScheme: "dark" }}>
       <head>
         <HeadContent />
+        <link rel="canonical" href={lang === "en" ? enUrl : arUrl} />
+        <link rel="alternate" hrefLang="ar" href={arUrl} />
+        <link rel="alternate" hrefLang="en" href={enUrl} />
+        <link rel="alternate" hrefLang="x-default" href={arUrl} />
+        <meta property="og:url" content={lang === "en" ? enUrl : arUrl} />
       </head>
       <body className="min-h-dvh bg-ground font-body text-cream antialiased">
         {children}
@@ -129,6 +197,11 @@ function RootComponent() {
   useEffect(() => {
     if (typeof window !== "undefined" && !window.location.hash) window.scrollTo(0, 0);
   }, [pathname]);
+
+  useEffect(() => {
+    const q = new URL(window.location.href).searchParams.get("lang");
+    if ((q === "en" || q === "ar") && !document.cookie.includes(`lang=${q}`)) void setLang({ data: { lang: q } });
+  }, []);
 
   useEffect(() => {
     if (!__HF_DESIGN_INSPECTOR__) return;

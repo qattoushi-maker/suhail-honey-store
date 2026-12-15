@@ -8,7 +8,10 @@ import { SITE_URL, pick, waLink } from "../lib/site";
 export const Route = createFileRoute("/contact")({
   validateSearch: (s: Record<string, unknown>): { topic?: "special" | "support" } => ({ topic: s.topic === "special" || s.topic === "support" ? (s.topic as "special" | "support") : undefined }),
   loader: () => getPublicSettings(),
-  head: () => ({ meta: [{ title: "تواصل معنا | Contact | Suhail" }], links: [{ rel: "canonical", href: `${SITE_URL}/contact` }] }),
+  head: ({ match }) => {
+    const en = (match as { context?: { lang?: string } }).context?.lang === "en";
+    return { meta: [{ title: en ? 'Contact us | Suhail Honey Qatar' : 'تواصل معنا | سهيل للعسل' }, { name: "description", content: en ? 'Contact Suhail Honey in Souq Waqif Al Wakrah by WhatsApp or our form for special orders and corporate quantities.' : 'تواصل مع سهيل للعسل في سوق واقف الوكرة عبر واتساب أو نموذج التواصل للطلبات الخاصة وكميات الشركات.' }] };
+  },
   component: Contact,
 });
 

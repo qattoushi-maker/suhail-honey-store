@@ -13,42 +13,91 @@ export const Route = createFileRoute("/p/$slug")({
     if (!r) throw notFound();
     return r;
   },
-  head: ({ loaderData, params }) => {
+  head: ({ loaderData, params, match }) => {
     if (!loaderData) return {};
+    const lang = (match as { context?: { lang?: string } }).context?.lang === "en" ? "en" : "ar";
     const p = loaderData.product;
     const url = `${SITE_URL}/p/${params.slug}`;
     const img = p.image.startsWith("http") ? p.image : `${SITE_URL}${p.image}`;
+    const cat = CATEGORIES.find((c) => c.id === p.category);
     const prices = p.variants.map((v) => v.price);
+    const from = prices.length ? Math.min(...prices) : 0;
+    const title =
+      lang === "en"
+        ? `${p.name_en} | Suhail Honey Qatar | ${p.name_ar}`
+        : `${p.name_ar} | سهيل للعسل قطر | ${p.name_en}`;
+    const desc =
+      lang === "en"
+        ? `${p.desc_en.slice(0, 120)} From QAR ${from}. Delivery across Qatar, cash on delivery.`
+        : `${p.desc_ar.slice(0, 120)} ابتداء من ${from} ر.ق. توصيل لكل قطر والدفع عند الاستلام.`;
+    const year = new Date().getFullYear();
     return {
       meta: [
-        { title: `${p.name_ar} | ${p.name_en} | Suhail` },
-        { name: "description", content: p.desc_ar.slice(0, 155) },
-        { property: "og:title", content: `${p.name_ar} | ${p.name_en}` },
-        { property: "og:description", content: p.desc_en.slice(0, 155) },
+        { title },
+        { name: "description", content: desc },
+        { property: "og:title", content: title },
+        { property: "og:description", content: desc },
         { property: "og:image", content: img },
         { property: "og:type", content: "product" },
-        { property: "og:url", content: url },
+        { property: "product:price:amount", content: String(from) },
+        { property: "product:price:currency", content: "QAR" },
       ],
-      links: [{ rel: "canonical", href: url }],
       scripts: [
         {
           type: "application/ld+json",
           children: JSON.stringify({
             "@context": "https://schema.org",
-            "@type": "Product",
-            name: p.name_en,
-            alternateName: p.name_ar,
-            description: p.desc_en,
-            image: img,
-            brand: { "@type": "Brand", name: "Suhail" },
-            offers: {
-              "@type": "AggregateOffer",
-              priceCurrency: "QAR",
-              lowPrice: Math.min(...prices),
-              highPrice: Math.max(...prices),
-              offerCount: prices.length,
-              availability: p.variants.some((v) => v.stock > 0) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-            },
+            "@graph": [
+              {
+                "@type": "Product",
+                "@id": `${url}#product`,
+                name: p.name_en,
+                alternateName: p.name_ar,
+                description: p.desc_en,
+                image: [img],
+                url,
+                sku: p.variants[0]?.sku || p.slug,
+                category: cat?.en,
+                brand: { "@type": "Brand", name: "Suhail", alternateName: "سهيل" },
+                offers: p.variants.map((v) => ({
+                  "@type": "Offer",
+                  name: `${p.name_en} ${v.label_en}`,
+                  sku: v.sku || `${p.slug}-${v.id}`,
+                  price: v.price,
+                  priceCurrency: "QAR",
+                  priceValidUntil: `${year + 1}-12-31`,
+                  url,
+                  itemCondition: "https://schema.org/NewCondition",
+                  availability: v.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+                  seller: { "@id": `${SITE_URL}/#store` },
+                  shippingDetails: {
+                    "@type": "OfferShippingDetails",
+                    shippingDestination: { "@type": "DefinedRegion", addressCountry: "QA" },
+                    deliveryTime: {
+                      "@type": "ShippingDeliveryTime",
+                      handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
+                      transitTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 3, unitCode: "DAY" },
+                    },
+                  },
+                  hasMerchantReturnPolicy: {
+                    "@type": "MerchantReturnPolicy",
+                    applicableCountry: "QA",
+                    returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+                    merchantReturnDays: 7,
+                    returnMethod: "https://schema.org/ReturnByMail",
+                    returnFees: "https://schema.org/FreeReturn",
+                  },
+                })),
+              },
+              {
+                "@type": "BreadcrumbList",
+                itemListElement: [
+                  { "@type": "ListItem", position: 1, name: lang === "en" ? "Home" : "الرئيسية", item: `${SITE_URL}/` },
+                  ...(cat ? [{ "@type": "ListItem", position: 2, name: lang === "en" ? cat.en : cat.ar, item: `${SITE_URL}/c/${cat.id}` }] : []),
+                  { "@type": "ListItem", position: cat ? 3 : 2, name: lang === "en" ? p.name_en : p.name_ar, item: url },
+                ],
+              },
+            ],
           }),
         },
       ],

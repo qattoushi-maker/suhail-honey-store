@@ -38,8 +38,9 @@ function LangButton() {
       type="button"
       onClick={async () => {
         await setLang({ data: { lang: lang === "ar" ? "en" : "ar" } });
-        await router.invalidate();
-        window.location.reload();
+        const u = new URL(window.location.href);
+        u.searchParams.delete("lang");
+        window.location.replace(u.toString());
       }}
       className="rounded-full px-3 py-1.5 text-sm text-cream/80 transition hover:text-goldhi active:scale-[0.98]"
     >

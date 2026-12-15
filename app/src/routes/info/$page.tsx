@@ -121,10 +121,29 @@ export const Route = createFileRoute("/info/$page")({
     if (!page) throw notFound();
     return page;
   },
-  head: ({ loaderData, params }) => ({
-    meta: loaderData ? [{ title: `${loaderData.title_ar} | ${loaderData.title_en} | Suhail` }] : [],
-    links: [{ rel: "canonical", href: `${SITE_URL}/info/${params.page}` }],
-  }),
+  head: ({ loaderData, params, match }) => {
+    if (!loaderData) return {};
+    const lang = (match as { context?: { lang?: string } }).context?.lang === "en" ? "en" : "ar";
+    const blocks = lang === "en" ? loaderData.en : loaderData.ar;
+    const title = lang === "en" ? `${loaderData.title_en} | Suhail Honey Qatar` : `${loaderData.title_ar} | سهيل للعسل قطر`;
+    const desc = blocks.flatMap((b) => b.p).join(" ").slice(0, 158);
+    const scripts =
+      params.page === "faq"
+        ? [
+            {
+              type: "application/ld+json",
+              children: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "FAQPage",
+                mainEntity: blocks
+                  .filter((b) => b.h)
+                  .map((b) => ({ "@type": "Question", name: b.h, acceptedAnswer: { "@type": "Answer", text: b.p.join(" ") } })),
+              }),
+            },
+          ]
+        : [];
+    return { meta: [{ title }, { name: "description", content: desc }, { property: "og:title", content: title }, { property: "og:description", content: desc }], scripts };
+  },
   component: InfoPage,
 });
 

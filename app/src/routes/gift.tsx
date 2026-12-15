@@ -10,7 +10,6 @@ export const Route = createFileRoute("/gift")({
   loader: () => listProducts({ data: {} }),
   head: () => ({
     meta: [{ title: "اصنع هديتك | Build a gift | Suhail" }, { name: "description", content: "اختر الصينية والمحتويات وبطاقة الإهداء. Build your own honey gift tray." }],
-    links: [{ rel: "canonical", href: `${SITE_URL}/gift` }],
   }),
   component: GiftBuilder,
 });

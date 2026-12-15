@@ -14,15 +14,46 @@ export const Route = createFileRoute("/c/$category")({
     const products = await listProducts({ data: { category: cat.id, q: deps.q, sort: deps.sort } });
     return { cat, products };
   },
-  head: ({ loaderData, params }) => ({
-    meta: loaderData
-      ? [
-          { title: `${loaderData.cat.ar} | ${loaderData.cat.en} | Suhail` },
-          { name: "description", content: `${loaderData.cat.sub_ar}. ${loaderData.cat.sub_en}.` },
-        ]
-      : [],
-    links: [{ rel: "canonical", href: `${SITE_URL}/c/${params.category}` }],
-  }),
+  head: ({ loaderData, match }) => {
+    if (!loaderData) return {};
+    const lang = (match as { context?: { lang?: string } }).context?.lang === "en" ? "en" : "ar";
+    const { cat, products } = loaderData;
+    const SEO: Record<string, { ar: [string, string]; en: [string, string] }> = {
+      honey: {
+        ar: ["عسل طبيعي في قطر: سدر، سمر، لبان | سهيل للعسل", "تسوق عسل السدر العماني وعسل السمر واللبان والزهور البرية من سهيل للعسل. عسل طبيعي 100% بأحجام 250 غ و500 غ و1 كغ، توصيل لكل قطر والدفع عند الاستلام."],
+        en: ["Natural Honey in Qatar: Sidr, Samar, Frankincense | Suhail Honey", "Shop Omani Sidr, Samar, frankincense and wildflower honey from Suhail Honey. 100% natural honey in 250 g, 500 g and 1 kg, delivered across Qatar with cash on delivery."],
+      },
+      beauty: {
+        ar: ["منتجات تجميل بالعسل في قطر | سهيل للعسل", "قناع العسل للبشرة، زيت العسل للشعر، مقشر الجسم ورذاذ العود والعسل من سهيل. توصيل لكل قطر."],
+        en: ["Honey Beauty Products in Qatar | Suhail Honey", "Honey face mask, honey hair oil, body scrub and oud honey mist from Suhail. Delivered across Qatar."],
+      },
+      special: {
+        ar: ["زعفران وأعشاب وهدايا عسل في قطر | سهيل للعسل", "زعفران، بابونج، لويزة، سماق ومجموعات هدايا العسل من سهيل للعسل. توصيل لكل قطر والدفع عند الاستلام."],
+        en: ["Saffron, Herbs and Honey Gifts in Qatar | Suhail Honey", "Saffron, chamomile, lemon verbena, sumac and honey gift sets from Suhail Honey. Delivered across Qatar, cash on delivery."],
+      },
+    };
+    const seo = SEO[cat.id]?.[lang];
+    const title = seo?.[0] ?? `${cat.ar} | ${cat.en} | Suhail`;
+    const desc = seo?.[1] ?? `${cat.sub_ar}. ${cat.sub_en}.`;
+    return {
+      meta: [{ title }, { name: "description", content: desc }, { property: "og:title", content: title }, { property: "og:description", content: desc }],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            name: title,
+            url: `${SITE_URL}/c/${cat.id}`,
+            mainEntity: {
+              "@type": "ItemList",
+              itemListElement: products.slice(0, 30).map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE_URL}/p/${p.slug}`, name: lang === "en" ? p.name_en : p.name_ar })),
+            },
+          }),
+        },
+      ],
+    };
+  },
   component: CategoryPage,
 });
 

@@ -7,7 +7,7 @@ import { SITE_URL, STATUS_LABELS, money, pick, type OrderStatus } from "../lib/s
 
 export const Route = createFileRoute("/track")({
   validateSearch: (s: Record<string, unknown>): { n?: string } => ({ n: typeof s.n === "string" ? s.n.slice(0, 30) : undefined }),
-  head: () => ({ meta: [{ title: "تتبع طلبك | Track order | Suhail" }], links: [{ rel: "canonical", href: `${SITE_URL}/track` }] }),
+  head: () => ({ meta: [{ title: "تتبع طلبك | Track order | Suhail" }] }),
   component: Track,
 });
 

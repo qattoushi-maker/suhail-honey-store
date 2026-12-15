@@ -3,13 +3,19 @@ import { createFileRoute } from '@tanstack/react-router'
 export const Route = createFileRoute('/robots.txt')({
   server: {
     handlers: {
-      GET: async ({ request }) => {
-        const origin = new URL(request.url).origin
-        const body = [
+      GET: async () => {
+                const body = [
           'User-agent: *',
           'Allow: /',
+          'Disallow: /admin',
+          'Disallow: /api/',
+          'Disallow: /cart',
+          'Disallow: /checkout',
+          'Disallow: /account',
+          'Disallow: /wishlist',
+          'Disallow: /order/',
           '',
-          `Sitemap: ${origin}/sitemap.xml`,
+          `Sitemap: https://suhailhoneys.com/sitemap.xml`,
         ].join('\n')
         return new Response(body, {
           headers: {

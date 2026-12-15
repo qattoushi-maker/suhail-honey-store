@@ -9,7 +9,6 @@ export const Route = createFileRoute("/quiz")({
   loader: () => listProducts({ data: { category: "honey" } }),
   head: () => ({
     meta: [{ title: "اكتشف عسلك | Find your honey | Suhail" }, { name: "description", content: "أربعة أسئلة لتعرف أي عسل يناسب ذوقك. Find the honey that suits your taste." }],
-    links: [{ rel: "canonical", href: `${SITE_URL}/quiz` }],
   }),
   component: Quiz,
 });

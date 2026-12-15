@@ -14,7 +14,7 @@ export const Route = createFileRoute("/")({
       return { featured: [] };
     }
   },
-  head: () => ({ links: [{ rel: "canonical", href: `${SITE_URL}/` }] }),
+  head: () => ({}),
   component: Home,
 });
 
@@ -48,7 +48,11 @@ function Home() {
         </div>
         <div dir="ltr" className="mx-auto flex max-w-7xl items-center justify-start px-5 pb-14 md:min-h-[78dvh] md:px-8 md:py-20">
           <div className="relative z-10 -mt-12 w-full md:mt-0 md:w-[46%]" dir={lang === "ar" ? "rtl" : "ltr"}>
-            <h1 className="font-display text-[2.6rem] leading-[1.2] text-cream [text-wrap:balance] md:text-6xl lg:text-7xl">{t("hero_title")}</h1>
+            <p className="mb-3 text-sm tracking-wide text-goldhi">{lang === "ar" ? "سهيل للعسل · قطر" : "Suhail Honey · Qatar"}</p>
+            <h1 className="font-display text-[2.6rem] leading-[1.2] text-cream [text-wrap:balance] md:text-6xl lg:text-7xl">
+              <span className="sr-only">{lang === "ar" ? "سهيل للعسل: " : "Suhail Honey: "}</span>
+              {t("hero_title")}
+            </h1>
             <p className="mt-4 max-w-[40ch] text-base leading-relaxed text-cream/80 [text-wrap:pretty] md:mt-5 md:text-lg">{t("hero_sub")}</p>
             <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4 md:mt-9">
               <HeroShopLink label={t("hero_cta")} />
@@ -161,6 +165,16 @@ function Home() {
             </Link>
           </div>
         </div>
+      </section>
+
+      {/* Brand intro for search engines and new visitors */}
+      <section className="mx-auto max-w-4xl px-4 pt-24 text-center md:px-8">
+        <h2 className="font-display text-3xl text-cream md:text-4xl">{lang === "ar" ? "سهيل للعسل، عسل طبيعي يصلك في قطر" : "Suhail Honey, natural honey delivered in Qatar"}</h2>
+        <p className="mx-auto mt-5 max-w-[70ch] leading-loose text-cream/75">
+          {lang === "ar"
+            ? "سهيل للعسل متجر عسل من سوق واقف الوكرة. نقدم عسل السدر العماني، عسل السمر، عسل اللبان، عسل الزهور البرية والعسل الحولي، مع تركيبات سهيل بالزعتر البري والزعفران، ومنتجات تجميل بالعسل، وأعشاب مختارة، وصواني هدايا تصممها بنفسك. نوصل إلى الدوحة والوكرة والريان ولوسيل والخور وكل مناطق قطر، والدفع عند الاستلام."
+            : "Suhail Honey is a honey shop from Souq Waqif Al Wakrah. We offer Omani Sidr honey, Samar honey, frankincense honey, wildflower and seasonal honey, Suhail blends with wild thyme and saffron, honey beauty products, selected herbs and gift trays you design yourself. We deliver to Doha, Al Wakrah, Al Rayyan, Lusail, Al Khor and all of Qatar, with cash on delivery."}
+        </p>
       </section>
 
       {/* Trust strip */}
