@@ -71,9 +71,9 @@ export const STATUS_LABELS: Record<OrderStatus, { ar: string; en: string }> = {
 };
 
 export const SLOTS: { id: string; ar: string; en: string }[] = [
-  { id: "morning", ar: "صباحا (9 - 12)", en: "Morning (9 - 12)" },
-  { id: "afternoon", ar: "عصرا (2 - 5)", en: "Afternoon (2 - 5)" },
-  { id: "evening", ar: "مساء (6 - 9)", en: "Evening (6 - 9)" },
+  { id: "morning", ar: "صباحًا من 9 إلى 12", en: "Morning (9 - 12)" },
+  { id: "afternoon", ar: "عصرًا من 2 إلى 5", en: "Afternoon (2 - 5)" },
+  { id: "evening", ar: "مساءً من 6 إلى 9", en: "Evening (6 - 9)" },
 ];
 
 export type Zone = { id: string; ar: string; en: string; fee: number };
