@@ -47,7 +47,7 @@ function Home() {
           <div className="absolute inset-0 hidden md:block md:bg-[linear-gradient(to_right,rgba(8,21,43,.95),rgba(8,21,43,.6)_40%,transparent_70%)]" />
         </div>
         <div dir="ltr" className="mx-auto flex max-w-7xl items-center justify-start px-5 pb-14 md:min-h-[78dvh] md:px-8 md:py-20">
-          <div className="-mt-10 w-full md:mt-0 md:w-[46%]" dir={lang === "ar" ? "rtl" : "ltr"}>
+          <div className="relative z-10 -mt-12 w-full md:mt-0 md:w-[46%]" dir={lang === "ar" ? "rtl" : "ltr"}>
             <h1 className="font-display text-[2.6rem] leading-[1.2] text-cream [text-wrap:balance] md:text-6xl lg:text-7xl">{t("hero_title")}</h1>
             <p className="mt-4 max-w-[40ch] text-base leading-relaxed text-cream/80 [text-wrap:pretty] md:mt-5 md:text-lg">{t("hero_sub")}</p>
             <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4 md:mt-9">
