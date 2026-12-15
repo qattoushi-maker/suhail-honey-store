@@ -14,7 +14,8 @@ import {
 } from "./auth.server";
 import { all, attachVariants, first, getSettings, normPhone, run } from "./db.server";
 import { notifyOwner } from "./notify.server";
-import { createInvoice, mfConfig } from "./payments.server";
+import { findOrder, markPaid } from "./order-pay.server";
+import { createInvoice, createSession as createPaySession, mfConfig, sessionResult } from "./payments.server";
 import { computeQuote, QuoteInput } from "./orders.server";
 import { ORDER_STATUSES, SITE_URL, type Lang, type Product, type PublicSettings } from "./site";
 
@@ -142,6 +143,47 @@ export const orderPayState = createServerFn({ method: "POST" })
       data.number.toUpperCase(),
     );
     return o ?? null;
+  });
+
+/** Opens an in-page card form session for an unpaid card order. */
+export const startEmbeddedPayment = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ number: z.string().trim().max(30), lang: z.enum(["ar", "en"]).default("ar") }))
+  .handler(async ({ data }) => {
+    const o = await first<{ number: string; total: number; name: string; phone: string; email: string; payment: string; payment_status: string; status: string; pay_test: number; country: string }>(
+      "SELECT number, total, name, phone, email, payment, payment_status, status, pay_test, country FROM orders WHERE number = ?",
+      data.number.toUpperCase(),
+    );
+    if (!o || o.payment_status === "paid" || o.status === "cancelled" || o.payment === "cod") return { ok: false as const };
+    const admin = await currentAdmin().catch(() => null);
+    const cfg = await mfConfig(!!o.pay_test && !!admin);
+    if (!cfg || cfg.test !== !!o.pay_test) return { ok: false as const };
+    try {
+      const sess = await createPaySession(cfg, { ...o, lang: data.lang, origin: SITE_URL, dial: DIALS[o.country] });
+      await run("UPDATE orders SET pay_session = ?, payment = 'card' WHERE number = ?", sess.sessionId, o.number);
+      return { ok: true as const, sessionId: sess.sessionId, script: cfg.script, test: cfg.test };
+    } catch (e) {
+      return { ok: false as const, error: e instanceof Error ? e.message : "error" };
+    }
+  });
+
+/** Called after the in-page form finishes: checks the result with MyFatoorah on the server. */
+export const confirmEmbeddedPayment = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ number: z.string().trim().max(30) }))
+  .handler(async ({ data }) => {
+    const row = await first<{ pay_session: string; pay_test: number; total: number }>(
+      "SELECT pay_session, pay_test, total FROM orders WHERE number = ?",
+      data.number.toUpperCase(),
+    );
+    if (!row?.pay_session) return { paid: false };
+    const cfg = await mfConfig(!!row.pay_test);
+    if (!cfg || cfg.test !== !!row.pay_test) return { paid: false };
+    const r = await sessionResult(cfg, row.pay_session).catch(() => null);
+    if (!r || !r.paid) return { paid: false };
+    const amountOk = cfg.test || (Math.abs(r.amount - row.total) < 0.01 && (r.currency || "QAR") === "QAR");
+    if (!amountOk) return { paid: false };
+    const o = await findOrder(data.number.toUpperCase());
+    if (o) await markPaid(o, r.paymentId, r.invoiceId);
+    return { paid: true };
   });
 
 const PlaceInput = QuoteInput.extend({
@@ -274,15 +316,7 @@ export const placeOrder = createServerFn({ method: "POST" })
       `${SITE_URL}/admin?tab=orders`,
     ]);
 
-    let payUrl: string | null = null;
-    if (payment === "card") {
-      try {
-        payUrl = await startCardPayment({ number, total: q.total, name: data.name, phone: data.phone, email: data.email, country: data.country }, isTest, data.lang);
-      } catch {
-        payUrl = null;
-      }
-    }
-    return { ok: true as const, number, total: q.total, whatsapp: settings.whatsapp, payment, payUrl };
+    return { ok: true as const, number, total: q.total, whatsapp: settings.whatsapp, payment, payNow: payment === "card" };
   });
 
 export const trackOrder = createServerFn({ method: "POST" })

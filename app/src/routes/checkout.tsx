@@ -163,10 +163,6 @@ function Checkout() {
         /* ignore */
       }
       clear();
-      if (r.payUrl) {
-        window.location.href = r.payUrl;
-        return;
-      }
       void navigate({ to: "/order/$number", params: { number: r.number } });
     } catch {
       setError(t("error_generic"));

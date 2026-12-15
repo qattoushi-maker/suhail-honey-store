@@ -1,7 +1,7 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, useT } from "../../lib/i18n";
-import { orderPayState, payOrder } from "../../lib/store.functions";
+import { confirmEmbeddedPayment, orderPayState, startEmbeddedPayment } from "../../lib/store.functions";
 import { money, pick, waLink } from "../../lib/site";
 
 export const Route = createFileRoute("/order/$number")({
@@ -20,8 +20,6 @@ function OrderDone() {
   const t = useT();
   const lang = useLang();
   const [info, setInfo] = useState<{ text: string; whatsapp: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
   useEffect(() => {
     try {
       const raw = window.sessionStorage.getItem("suhail_last_order");
@@ -37,22 +35,6 @@ function OrderDone() {
   const paid = st?.payment_status === "paid";
   const needsCard = !!st && st.payment === "card" && !paid && st.status !== "cancelled";
   const isLink = !!st && st.payment === "link" && !paid;
-
-  async function payNow() {
-    setBusy(true);
-    setErr("");
-    try {
-      const r = await payOrder({ data: { number, lang } });
-      if (r.ok) {
-        window.location.href = r.url;
-        return;
-      }
-    } catch {
-      /* fall through */
-    }
-    setErr(pick(lang, "تعذر فتح صفحة الدفع، حاول مرة أخرى أو تواصل معنا.", "Could not open the payment page. Try again or contact us."));
-    setBusy(false);
-  }
 
   return (
     <div className="mx-auto max-w-xl px-4 py-24 text-center">
@@ -78,13 +60,10 @@ function OrderDone() {
       {needsCard ? (
         <div className="mt-8">
           <p className="mx-auto max-w-[46ch] leading-relaxed text-cream/80">
-            {pick(lang, "طلبك محجوز. ادفع الآن بالبطاقة لنبدأ بتجهيزه.", "Your order is reserved. Pay by card now so we can start preparing it.")}
+            {pick(lang, "طلبك محجوز. أدخل بيانات البطاقة هنا لإتمام الدفع.", "Your order is reserved. Enter your card details here to complete payment.")}
           </p>
-          <button type="button" onClick={payNow} disabled={busy} className="mt-6 rounded-xl bg-gold px-8 py-4 text-lg font-semibold text-ground hover:bg-goldhi disabled:opacity-50">
-            {busy ? t("placing") : `${pick(lang, "ادفع الآن", "Pay now")} · ${money(st!.total, lang)}`}
-          </button>
-          <p className="mt-3 text-xs text-muted">Visa · Mastercard · Apple Pay · mada · KNET · Benefit</p>
-          {err ? <p className="mt-3 text-sm text-red-300">{err}</p> : null}
+          <p className="mt-3 text-2xl text-goldhi tabular-nums">{money(st!.total, lang)}</p>
+          <CardForm number={number} lang={lang} />
         </div>
       ) : isLink ? (
         <p className="mx-auto mt-6 max-w-[46ch] leading-relaxed text-cream/80">
@@ -105,6 +84,109 @@ function OrderDone() {
         </Link>
         <Link to="/shop" className="text-sm text-cream/70 hover:text-cream">{t("continue_shopping")}</Link>
       </div>
+    </div>
+  );
+}
+
+
+declare global {
+  interface Window {
+    myfatoorah?: { init: (cfg: Record<string, unknown>) => void };
+  }
+}
+
+function loadScript(src: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const old = document.querySelector<HTMLScriptElement>(`script[data-mf="${src}"]`);
+    if (old) {
+      if (window.myfatoorah) resolve();
+      else old.addEventListener("load", () => resolve());
+      return;
+    }
+    const el = document.createElement("script");
+    el.src = src;
+    el.async = true;
+    el.dataset.mf = src;
+    el.onload = () => resolve();
+    el.onerror = () => reject(new Error("script"));
+    document.head.appendChild(el);
+  });
+}
+
+function CardForm({ number, lang }: { number: string; lang: "ar" | "en" }) {
+  const router = useRouter();
+  const [state, setState] = useState<"loading" | "ready" | "checking" | "error" | "done">("loading");
+  const [test, setTest] = useState(false);
+  const [round, setRound] = useState(0);
+  const started = useRef(-1);
+
+  const confirm = useCallback(async () => {
+    setState("checking");
+    for (let i = 0; i < 6; i++) {
+      try {
+        const r = await confirmEmbeddedPayment({ data: { number } });
+        if (r.paid) {
+          setState("done");
+          await router.invalidate();
+          return;
+        }
+      } catch {
+        /* retry */
+      }
+      await new Promise((res) => setTimeout(res, 1500));
+    }
+    setState("error");
+  }, [number, router]);
+
+  useEffect(() => {
+    if (started.current === round) return;
+    started.current = round;
+    let live = true;
+    (async () => {
+      setState("loading");
+      try {
+        const s = await startEmbeddedPayment({ data: { number, lang } });
+        if (!s.ok || !live) {
+          if (live) setState("error");
+          return;
+        }
+        setTest(s.test);
+        await loadScript(s.script);
+        const box = document.getElementById("mf-form");
+        if (box) box.innerHTML = "";
+        window.myfatoorah?.init({
+          sessionId: s.sessionId,
+          containerId: "mf-form",
+          shouldHandlePaymentUrl: true,
+          callback: () => void confirm(),
+        });
+        if (live) setState("ready");
+      } catch {
+        if (live) setState("error");
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [number, lang, round, confirm]);
+
+  return (
+    <div className="mx-auto mt-6 max-w-md text-start">
+      {test ? <p className="mb-2 text-center text-xs text-amber-200">TEST · {lang === "ar" ? "وضع تجريبي، لا يخصم أي مبلغ" : "Sandbox mode, no money is taken"}</p> : null}
+      <div className="min-h-[220px] overflow-hidden rounded-2xl bg-white p-3 text-neutral-900 shadow-xl">
+        <div id="mf-form" />
+        {state === "loading" ? <div className="h-48 animate-pulse rounded-xl bg-neutral-100" /> : null}
+      </div>
+      {state === "checking" ? <p className="mt-3 text-center text-sm text-cream/80">{lang === "ar" ? "جار التحقق من الدفع..." : "Checking your payment..."}</p> : null}
+      {state === "error" ? (
+        <div className="mt-3 text-center">
+          <p className="text-sm text-red-300" role="alert">{lang === "ar" ? "لم يكتمل الدفع. يمكنك المحاولة مرة أخرى." : "The payment did not go through. You can try again."}</p>
+          <button type="button" onClick={() => setRound((r) => r + 1)} className="mt-2 rounded-xl border border-gold/50 px-5 py-2 text-goldhi">
+            {lang === "ar" ? "حاول مرة أخرى" : "Try again"}
+          </button>
+        </div>
+      ) : null}
+      <p className="mt-3 text-center text-xs text-muted">🔒 {lang === "ar" ? "دفع آمن عبر MyFatoorah. لا نحتفظ ببيانات بطاقتك." : "Secure payment by MyFatoorah. We never store your card."}</p>
     </div>
   );
 }

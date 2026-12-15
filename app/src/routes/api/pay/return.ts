@@ -1,9 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { first, run } from "../../../lib/db.server";
-import { notifyOwner } from "../../../lib/notify.server";
-import { mfConfig, paymentStatus, type MfStatus } from "../../../lib/payments.server";
+import { findOrder, markPaid } from "../../../lib/order-pay.server";
+import { mfConfig, paymentResultV3, paymentStatus, type MfConfig, type PayCheck } from "../../../lib/payments.server";
 
-type OrderRow = { id: number; number: string; total: number; payment_status: string; pay_test: number; name: string; phone: string };
+async function lookup(cfg: MfConfig, paymentId: string): Promise<PayCheck | null> {
+  const v3 = await paymentResultV3(cfg, paymentId).catch(() => null);
+  if (v3 && (v3.reference || v3.invoiceId)) return v3;
+  const v2 = await paymentStatus(cfg, paymentId, "PaymentId").catch(() => null);
+  if (!v2) return null;
+  return { paid: v2.paid, amount: v2.value, currency: "QAR", paymentId: v2.paymentId, invoiceId: v2.invoiceId, reference: v2.reference };
+}
 
 export const Route = createFileRoute("/api/pay/return")({
   server: {
@@ -14,47 +19,27 @@ export const Route = createFileRoute("/api/pay/return")({
         const home = `${url.origin}/`;
         if (!paymentId) return Response.redirect(home, 302);
 
-        // Ask the live account first, then the sandbox (sandbox only counts for test orders).
-        let st: MfStatus | null = null;
+        // Live account first; the sandbox only counts for test orders.
+        let st: PayCheck | null = null;
         let fromTest = false;
         const live = await mfConfig(false);
-        if (live) st = await paymentStatus(live, paymentId, "PaymentId").catch(() => null);
+        if (live) st = await lookup(live, paymentId);
         if (!st) {
           const test = await mfConfig(true);
           if (test?.test) {
-            st = await paymentStatus(test, paymentId, "PaymentId").catch(() => null);
+            st = await lookup(test, paymentId);
             fromTest = !!st;
           }
         }
         if (!st) return Response.redirect(home, 302);
-
-        const o = await first<OrderRow>(
-          "SELECT id, number, total, payment_status, pay_test, name, phone FROM orders WHERE number = ? OR pay_invoice = ?",
-          st.reference,
-          st.invoiceId,
-        );
+        const o = await findOrder(st.reference, st.invoiceId);
         if (!o) return Response.redirect(home, 302);
         const back = `${url.origin}/order/${encodeURIComponent(o.number)}`;
         if (fromTest !== !!o.pay_test) return Response.redirect(`${back}?pay=failed`, 302);
-
-        if (st.paid && Math.abs(st.value - o.total) < 0.01) {
-          if (o.payment_status !== "paid") {
-            const res = await run(
-              "UPDATE orders SET payment_status = 'paid', payment = 'card', pay_ref = ?, pay_invoice = ?, paid_at = datetime('now'), updated_at = datetime('now') WHERE id = ? AND payment_status != 'paid'",
-              st.paymentId,
-              st.invoiceId,
-              o.id,
-            );
-            if (res.meta.changes) {
-              await run("INSERT INTO order_events (order_id, status, note, by_name) VALUES (?, 'new', ?, 'payment')", o.id, `paid ${st.paymentId}`);
-              await notifyOwner(`${o.pay_test ? "[TEST] " : ""}تم الدفع ${o.number} | ${o.total} QAR`, [
-                `تم دفع الطلب بالبطاقة | Order paid by card`,
-                `${o.number} | ${o.total} QAR`,
-                `${o.name} | ${o.phone}`,
-                `MyFatoorah: ${st.paymentId}`,
-              ]);
-            }
-          }
+        // Sandbox accounts settle in another currency, so only the live account's amount is compared.
+        const amountOk = fromTest || Math.abs(st.amount - o.total) < 0.01;
+        if (st.paid && amountOk) {
+          await markPaid(o, st.paymentId, st.invoiceId);
           return Response.redirect(`${back}?pay=ok`, 302);
         }
         return Response.redirect(`${back}?pay=failed`, 302);
