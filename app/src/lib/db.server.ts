@@ -64,3 +64,30 @@ export async function attachVariants(rows: ProductRow[], includeInactive = false
 export function normPhone(p: string): string {
   return p.replace(/\D/g, "").slice(-8);
 }
+
+
+// ---------- secrets (never sent to the browser) ----------
+export type Secrets = {
+  mfToken: string; // MyFatoorah live API key
+  mfCountry: "QAT" | "KWT" | "SAU" | "ARE" | "BHR" | "OMN";
+  resendKey: string; // Resend API key for order emails
+  notifyEmail: string; // where new-order emails go
+};
+export const DEFAULT_SECRETS: Secrets = { mfToken: "", mfCountry: "QAT", resendKey: "", notifyEmail: "" };
+
+export async function getSecrets(): Promise<Secrets> {
+  const row = await first<{ value: string }>("SELECT value FROM settings WHERE key = 'secrets'");
+  if (!row) return { ...DEFAULT_SECRETS };
+  try {
+    return { ...DEFAULT_SECRETS, ...(JSON.parse(row.value) as Partial<Secrets>) };
+  } catch {
+    return { ...DEFAULT_SECRETS };
+  }
+}
+
+export async function saveSecrets(s: Secrets) {
+  await run(
+    "INSERT INTO settings (key, value) VALUES ('secrets', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    JSON.stringify(s),
+  );
+}

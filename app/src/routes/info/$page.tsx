@@ -28,11 +28,13 @@ const PAGES: Record<string, Page> = {
       { p: ["نوصل داخل قطر خلال 1 إلى 3 أيام عمل بعد تأكيد الطلب هاتفيا أو عبر واتساب."] },
       { h: "رسوم التوصيل", p: ["تختلف الرسوم حسب المنطقة وتظهر قبل تأكيد الطلب. التوصيل مجاني للطلبات التي تتجاوز الحد المعلن في أعلى الموقع."] },
       { h: "مواعيد التوصيل", p: ["يمكنك اختيار الفترة المفضلة: صباحا أو عصرا أو مساء، وسيتواصل معك المندوب قبل الوصول."] },
+      { h: "الشحن إلى دول الخليج", p: ["نشحن إلى السعودية والإمارات والكويت والبحرين وعمان عبر أرامكس خلال 2 إلى 5 أيام عمل. تحسب الرسوم حسب وزن الطلب وتظهر قبل الدفع، والدفع لطلبات الخليج مسبقا بالبطاقة أو Apple Pay أو مدى أو كي نت أو بنفت.", "قد تطبق الجمارك في بلد الاستلام رسوما أو اشتراطات على المنتجات الغذائية."] },
     ],
     en: [
       { p: ["We deliver across Qatar within 1 to 3 working days after confirming your order by phone or WhatsApp."] },
       { h: "Delivery fees", p: ["Fees depend on your area and are shown before you place the order. Delivery is free above the amount shown at the top of the site."] },
       { h: "Delivery times", p: ["Choose your preferred window: morning, afternoon or evening. The driver will call before arriving."] },
+      { h: "Shipping to GCC countries", p: ["We ship to Saudi Arabia, the UAE, Kuwait, Bahrain and Oman with Aramex in 2 to 5 working days. The fee depends on the order weight and is shown before you pay. GCC orders are paid in advance by card, Apple Pay, mada, KNET or Benefit.", "Customs in the destination country may apply fees or rules to food products."] },
     ],
   },
   returns: {
@@ -53,12 +55,14 @@ const PAGES: Record<string, Page> = {
     title_ar: "الدفع",
     title_en: "Payments",
     ar: [
-      { p: ["الدفع حاليا عند الاستلام نقدا، أو بالبطاقة عند الباب إذا توفر جهاز الدفع مع المندوب."] },
-      { h: "الدفع الإلكتروني", p: ["نعمل على إضافة الدفع بالبطاقة عبر الموقع قريبا."] },
+      { p: ["داخل قطر: الدفع عند الاستلام نقدا، أو بالبطاقة عبر الموقع عند توفرها."] },
+      { h: "الدفع الإلكتروني", p: ["نقبل فيزا وماستركارد وApple Pay ومدى وكي نت وبنفت عبر بوابة MyFatoorah الآمنة. لا نحتفظ ببيانات بطاقتك."] },
+      { h: "طلبات دول الخليج", p: ["تدفع طلبات الخليج مسبقا قبل الشحن."] },
     ],
     en: [
-      { p: ["Payment is currently cash on delivery, or card at the door when the driver carries a card machine."] },
-      { h: "Online payment", p: ["Online card payment on the website is coming soon."] },
+      { p: ["In Qatar: cash on delivery, or card on the website when available."] },
+      { h: "Online payment", p: ["We accept Visa, Mastercard, Apple Pay, mada, KNET and Benefit through the secure MyFatoorah gateway. We never store your card details."] },
+      { h: "GCC orders", p: ["Orders to other GCC countries are paid in advance before shipping."] },
     ],
   },
   faq: {

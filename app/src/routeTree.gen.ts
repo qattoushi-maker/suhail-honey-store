@@ -27,6 +27,7 @@ import { Route as OrderNumberRouteImport } from './routes/order/$number'
 import { Route as MediaSplatRouteImport } from './routes/media.$'
 import { Route as InfoPageRouteImport } from './routes/info/$page'
 import { Route as CCategoryRouteImport } from './routes/c/$category'
+import { Route as ApiPayReturnRouteImport } from './routes/api/pay/return'
 import { Route as ApiAdminUploadRouteImport } from './routes/api/admin/upload'
 import { Route as AdminInvoiceNumberRouteImport } from './routes/admin/invoice.$number'
 
@@ -120,6 +121,11 @@ const CCategoryRoute = CCategoryRouteImport.update({
   path: '/c/$category',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPayReturnRoute = ApiPayReturnRouteImport.update({
+  id: '/api/pay/return',
+  path: '/api/pay/return',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminUploadRoute = ApiAdminUploadRouteImport.update({
   id: '/api/admin/upload',
   path: '/api/admin/upload',
@@ -152,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/admin/invoice/$number': typeof AdminInvoiceNumberRoute
   '/api/admin/upload': typeof ApiAdminUploadRoute
+  '/api/pay/return': typeof ApiPayReturnRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -174,6 +181,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/admin/invoice/$number': typeof AdminInvoiceNumberRoute
   '/api/admin/upload': typeof ApiAdminUploadRoute
+  '/api/pay/return': typeof ApiPayReturnRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -197,6 +205,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/admin/invoice/$number': typeof AdminInvoiceNumberRoute
   '/api/admin/upload': typeof ApiAdminUploadRoute
+  '/api/pay/return': typeof ApiPayReturnRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -221,6 +230,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/admin/invoice/$number'
     | '/api/admin/upload'
+    | '/api/pay/return'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -243,6 +253,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/admin/invoice/$number'
     | '/api/admin/upload'
+    | '/api/pay/return'
   id:
     | '__root__'
     | '/'
@@ -265,6 +276,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/admin/invoice/$number'
     | '/api/admin/upload'
+    | '/api/pay/return'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -288,6 +300,7 @@ export interface RootRouteChildren {
   AdminIndexRoute: typeof AdminIndexRoute
   AdminInvoiceNumberRoute: typeof AdminInvoiceNumberRoute
   ApiAdminUploadRoute: typeof ApiAdminUploadRoute
+  ApiPayReturnRoute: typeof ApiPayReturnRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -418,6 +431,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CCategoryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/pay/return': {
+      id: '/api/pay/return'
+      path: '/api/pay/return'
+      fullPath: '/api/pay/return'
+      preLoaderRoute: typeof ApiPayReturnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/upload': {
       id: '/api/admin/upload'
       path: '/api/admin/upload'
@@ -456,6 +476,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminIndexRoute: AdminIndexRoute,
   AdminInvoiceNumberRoute: AdminInvoiceNumberRoute,
   ApiAdminUploadRoute: ApiAdminUploadRoute,
+  ApiPayReturnRoute: ApiPayReturnRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

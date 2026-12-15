@@ -78,6 +78,45 @@ export const SLOTS: { id: string; ar: string; en: string }[] = [
 
 export type Zone = { id: string; ar: string; en: string; fee: number };
 
+export type GccCountry = {
+  id: "SA" | "AE" | "KW" | "BH" | "OM";
+  ar: string;
+  en: string;
+  dial: string;
+  enabled: boolean;
+  base: number; // QAR for the first kg
+  perKg: number; // QAR for each extra kg
+  days: string; // e.g. "2-4"
+};
+
+export const GCC_DEFAULTS: GccCountry[] = [
+  { id: "SA", ar: "السعودية", en: "Saudi Arabia", dial: "+966", enabled: true, base: 55, perKg: 20, days: "2-4" },
+  { id: "AE", ar: "الإمارات", en: "UAE", dial: "+971", enabled: true, base: 55, perKg: 20, days: "2-3" },
+  { id: "KW", ar: "الكويت", en: "Kuwait", dial: "+965", enabled: true, base: 60, perKg: 20, days: "2-4" },
+  { id: "BH", ar: "البحرين", en: "Bahrain", dial: "+973", enabled: true, base: 50, perKg: 18, days: "2-3" },
+  { id: "OM", ar: "عُمان", en: "Oman", dial: "+968", enabled: true, base: 60, perKg: 20, days: "3-5" },
+];
+
+export type GccSettings = { enabled: boolean; freeOver: number; packagingKg: number; countries: GccCountry[] };
+
+export const QATAR = { id: "QA", ar: "قطر", en: "Qatar", dial: "+974" } as const;
+
+/** Rough shipping weight (kg) of one unit, read from its size label: "250 g", "1 kg", "100 ml". */
+export function unitWeightKg(labelEn: string): number {
+  const m = /([\d.]+)\s*(kg|g|ml|l)\b/i.exec(labelEn || "");
+  if (!m) return 0.6;
+  const n = Number(m[1]);
+  const u = m[2].toLowerCase();
+  const kg = u === "kg" || u === "l" ? n : n / 1000;
+  // glass jar / bottle adds weight
+  return Math.round((kg * 1.35 + 0.05) * 100) / 100;
+}
+
+export function gccFee(c: GccCountry, weightKg: number): number {
+  const extra = Math.max(0, Math.ceil(weightKg - 1));
+  return Math.round((c.base + extra * c.perKg) * 100) / 100;
+}
+
 export type PublicSettings = {
   whatsapp: string;
   email: string;
@@ -87,6 +126,7 @@ export type PublicSettings = {
   announcement_ar: string;
   announcement_en: string;
   cardPayments: boolean;
+  gcc: GccSettings;
   hours_ar: string;
   hours_en: string;
   address_ar: string;
@@ -94,6 +134,9 @@ export type PublicSettings = {
 };
 
 export type StoreSettings = PublicSettings & { lowStock: number };
+
+/** What the storefront is told about payments (no secrets). */
+export type PaymentInfo = { cardReady: boolean; cardTest: boolean };
 
 export const DEFAULT_SETTINGS: StoreSettings = {
   whatsapp: "",
@@ -110,7 +153,8 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   ],
   announcement_ar: "توصيل مجاني داخل قطر للطلبات فوق 250 ر.ق",
   announcement_en: "Free delivery in Qatar on orders over QAR 250",
-  cardPayments: false,
+  cardPayments: true,
+  gcc: { enabled: true, freeOver: 0, packagingKg: 0.4, countries: GCC_DEFAULTS },
   hours_ar: "السبت إلى الخميس، 9 صباحا إلى 9 مساء",
   hours_en: "Saturday to Thursday, 9am to 9pm",
   address_ar: "سوق واقف الوكرة، قطر",

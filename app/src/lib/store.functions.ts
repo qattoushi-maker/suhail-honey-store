@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import {
   createSession,
+  currentAdmin,
   currentCustomer,
   destroySession,
   hashPassword,
@@ -12,8 +13,10 @@ import {
   verifyPassword,
 } from "./auth.server";
 import { all, attachVariants, first, getSettings, normPhone, run } from "./db.server";
+import { notifyOwner } from "./notify.server";
+import { createInvoice, mfConfig } from "./payments.server";
 import { computeQuote, QuoteInput } from "./orders.server";
-import { ORDER_STATUSES, type Lang, type Product, type PublicSettings } from "./site";
+import { ORDER_STATUSES, SITE_URL, type Lang, type Product, type PublicSettings } from "./site";
 
 type ProductRow = Omit<Product, "variants">;
 
@@ -95,7 +98,54 @@ export const quoteOrder = createServerFn({ method: "POST" })
     return { ...q, needs: undefined };
   });
 
+export const getPaymentInfo = createServerFn({ method: "GET" }).handler(async () => {
+  const admin = await currentAdmin().catch(() => null);
+  const cfg = await mfConfig(!!admin);
+  return { cardReady: !!cfg, cardTest: !!cfg?.test };
+});
+
+async function startCardPayment(o: { number: string; total: number; name: string; phone: string; email: string }, test: boolean, lang: "ar" | "en") {
+  const cfg = await mfConfig(test);
+  if (!cfg) throw new Error("card_unavailable");
+  const inv = await createInvoice(cfg, { ...o, lang, origin: SITE_URL });
+  await run("UPDATE orders SET pay_invoice = ? WHERE number = ?", inv.invoiceId, o.number);
+  return inv.url;
+}
+
+/** Customer retries payment for an unpaid card/link order (from the order page). */
+export const payOrder = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ number: z.string().trim().max(30), lang: z.enum(["ar", "en"]).default("ar") }))
+  .handler(async ({ data }) => {
+    const o = await first<{ number: string; total: number; name: string; phone: string; email: string; payment: string; payment_status: string; status: string; pay_test: number }>(
+      "SELECT number, total, name, phone, email, payment, payment_status, status, pay_test FROM orders WHERE number = ?",
+      data.number.toUpperCase(),
+    );
+    if (!o || o.payment_status === "paid" || o.status === "cancelled" || o.payment === "cod") return { ok: false as const };
+    try {
+      const admin = await currentAdmin().catch(() => null);
+      const url = await startCardPayment(o, !!o.pay_test && !!admin, data.lang);
+      await run("UPDATE orders SET payment = 'card' WHERE number = ?", o.number);
+      return { ok: true as const, url };
+    } catch {
+      return { ok: false as const };
+    }
+  });
+
+/** Payment state for the order confirmation page (no personal data). */
+export const orderPayState = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ number: z.string().trim().max(30) }))
+  .handler(async ({ data }) => {
+    const o = await first<{ payment: string; payment_status: string; total: number; status: string; country: string; pay_test: number }>(
+      "SELECT payment, payment_status, total, status, country, pay_test FROM orders WHERE number = ?",
+      data.number.toUpperCase(),
+    );
+    return o ?? null;
+  });
+
 const PlaceInput = QuoteInput.extend({
+  payment: z.enum(["cod", "card", "link"]).default("cod"),
+  city: z.string().trim().max(80).default(""),
+  lang: z.enum(["ar", "en"]).default("ar"),
   name: z.string().trim().min(2).max(80),
   phone: z.string().trim().min(8).max(20),
   email: z.string().trim().max(120).default(""),
@@ -116,7 +166,19 @@ export const placeOrder = createServerFn({ method: "POST" })
   .inputValidator(PlaceInput)
   .handler(async ({ data }) => {
     const settings = await getSettings();
-    if (!settings.zones.some((z) => z.id === data.zone)) return { ok: false as const, errors: ["zone"] };
+    const gccCountry = data.country === "QA" ? null : settings.gcc.countries.find((c) => c.id === data.country && c.enabled) ?? null;
+    if (data.country === "QA") {
+      if (!settings.zones.some((z) => z.id === data.zone)) return { ok: false as const, errors: ["zone"] };
+    } else {
+      if (!settings.gcc.enabled || !gccCountry) return { ok: false as const, errors: ["country"] };
+      if (data.city.length < 2) return { ok: false as const, errors: ["city"] };
+    }
+    const admin = await currentAdmin().catch(() => null);
+    const cfg = await mfConfig(!!admin);
+    let payment = data.payment;
+    if (payment === "card" && !cfg) payment = data.country === "QA" ? "cod" : "link";
+    if (data.country !== "QA" && payment === "cod") payment = cfg ? "card" : "link";
+    if (data.country === "QA" && payment === "link") payment = "cod";
     const q = await computeQuote(data);
     if (!q.ok) return { ok: false as const, errors: q.errors };
     if (data.code && !q.discountCode) return { ok: false as const, errors: [`discount:${q.discountError}`] };
@@ -139,19 +201,22 @@ export const placeOrder = createServerFn({ method: "POST" })
       if (!exists) break;
       number = orderNumber();
     }
-    const zone = settings.zones.find((z) => z.id === data.zone)!;
+    const zone = data.country === "QA" ? settings.zones.find((z) => z.id === data.zone)! : null;
+    const zoneLabel = zone ? `${zone.ar} | ${zone.en}` : `${gccCountry!.ar} | ${gccCountry!.en}`;
+    const isTest = payment === "card" && !!cfg?.test;
     const ins = await run(
       `INSERT INTO orders (number, customer_id, name, phone, email, zone, address, slot, notes, gift_wrap, gift_message,
-        subtotal, discount, discount_code, delivery_fee, extras_fee, total, payment, payment_status, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'cod', 'unpaid', 'new')`,
+        subtotal, discount, discount_code, delivery_fee, extras_fee, total, payment, payment_status, status,
+        country, city, weight_kg, pay_test)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unpaid', 'new', ?, ?, ?, ?)`,
       number,
       customer?.id ?? null,
       data.name,
       data.phone,
       data.email,
-      `${zone.ar} | ${zone.en}`,
+      zoneLabel,
       data.address,
-      data.slot,
+      data.country === "QA" ? data.slot : "",
       data.notes,
       data.giftWrap ? 1 : 0,
       data.giftMessage,
@@ -161,6 +226,11 @@ export const placeOrder = createServerFn({ method: "POST" })
       q.deliveryFee,
       q.giftWrapFee,
       q.total,
+      payment,
+      data.country,
+      data.city,
+      q.weightKg,
+      isTest ? 1 : 0,
     );
     const orderId = Number(ins.meta.last_row_id);
     for (const it of q.items) {
@@ -190,7 +260,27 @@ export const placeOrder = createServerFn({ method: "POST" })
     await run("INSERT INTO order_events (order_id, status, note, by_name) VALUES (?, 'new', '', 'customer')", orderId);
     if (q.discountCode) await run("UPDATE discounts SET used = used + 1 WHERE code = ?", q.discountCode);
 
-    return { ok: true as const, number, total: q.total, whatsapp: settings.whatsapp };
+    const payLabel = payment === "cod" ? "الدفع عند الاستلام | Cash on delivery" : payment === "card" ? "بطاقة (بانتظار الدفع) | Card (awaiting payment)" : "رابط دفع يرسل للعميل | Send payment link";
+    await notifyOwner(`${isTest ? "[TEST] " : ""}طلب جديد ${number} | ${q.total} QAR`, [
+      `طلب جديد من موقع سهيل | New Suhail order`,
+      `${number}${isTest ? " (TEST)" : ""}`,
+      ...q.items.map((it) => `- ${it.name.split(" | ")[0]} (${it.label.split(" | ")[0]}) x${it.qty}`),
+      `الإجمالي | Total: ${q.total} QAR`,
+      `الدفع | Payment: ${payLabel}`,
+      `${data.name} | ${data.phone}${data.email ? ` | ${data.email}` : ""}`,
+      `${zoneLabel.split(" | ")[0]}${data.city ? `، ${data.city}` : ""}، ${data.address}`,
+      `${SITE_URL}/admin?tab=orders`,
+    ]);
+
+    let payUrl: string | null = null;
+    if (payment === "card") {
+      try {
+        payUrl = await startCardPayment({ number, total: q.total, name: data.name, phone: data.phone, email: data.email }, isTest, data.lang);
+      } catch {
+        payUrl = null;
+      }
+    }
+    return { ok: true as const, number, total: q.total, whatsapp: settings.whatsapp, payment, payUrl };
   });
 
 export const trackOrder = createServerFn({ method: "POST" })

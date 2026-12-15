@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { all, first, getSettings } from "./db.server";
-import { TRAYS, type TrayId } from "./site";
+import { TRAYS, gccFee, unitWeightKg, type TrayId } from "./site";
 
 export const LineInput = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("item"), variantId: z.number().int().positive(), qty: z.number().int().min(1).max(50) }),
@@ -16,6 +16,7 @@ export const LineInput = z.discriminatedUnion("kind", [
 export const QuoteInput = z.object({
   lines: z.array(LineInput).min(1).max(60),
   zone: z.string().max(40).default(""),
+  country: z.enum(["QA", "SA", "AE", "KW", "BH", "OM"]).default("QA"),
   giftWrap: z.boolean().default(false),
   code: z.string().max(40).default(""),
 });
@@ -55,6 +56,9 @@ export type Quote = {
   discountCode: string;
   discountError: string;
   deliveryFee: number;
+  deliveryDays: string;
+  weightKg: number;
+  countryOk: boolean;
   total: number;
   needs: Record<number, number>;
 };
@@ -80,6 +84,7 @@ export async function computeQuote(input: QuoteInputT): Promise<Quote> {
   const items: QuotedItem[] = [];
   const needs: Record<number, number> = {};
   let traysFee = 0;
+  let weight = 0;
 
   const add = (vid: number, qty: number, group: string) => {
     const v = byId.get(vid);
@@ -88,6 +93,7 @@ export async function computeQuote(input: QuoteInputT): Promise<Quote> {
       return;
     }
     needs[vid] = (needs[vid] ?? 0) + qty;
+    weight += unitWeightKg(v.label_en) * qty;
     items.push({
       variantId: v.id,
       productId: v.product_id,
@@ -109,6 +115,7 @@ export async function computeQuote(input: QuoteInputT): Promise<Quote> {
       }
       if (l.variantIds.length > tray.slots) errors.push("tray_overflow");
       traysFee += tray.price * l.qty;
+      weight += 0.5 * l.qty;
       const group = `gift-${i + 1}:${tray.id}:${l.message.replace(/[\r\n]+/g, " ").slice(0, 300)}`;
       l.variantIds.forEach((vid) => add(vid, l.qty, group));
     }
@@ -150,10 +157,26 @@ export async function computeQuote(input: QuoteInputT): Promise<Quote> {
   }
 
   const giftWrapFee = input.giftWrap ? settings.giftWrapFee : 0;
-  const zone = settings.zones.find((z) => z.id === input.zone);
   const after = subtotal - discount;
-  let deliveryFee = zone ? zone.fee : 0;
-  if (settings.freeDeliveryOver > 0 && after >= settings.freeDeliveryOver) deliveryFee = 0;
+  let deliveryFee = 0;
+  let deliveryDays = "1-3";
+  let countryOk = true;
+  const weightKg = r2(weight + (input.country === "QA" ? 0 : settings.gcc.packagingKg));
+  if (input.country === "QA") {
+    const zone = settings.zones.find((z) => z.id === input.zone);
+    deliveryFee = zone ? zone.fee : 0;
+    if (settings.freeDeliveryOver > 0 && after >= settings.freeDeliveryOver) deliveryFee = 0;
+  } else {
+    const c = settings.gcc.enabled ? settings.gcc.countries.find((x) => x.id === input.country && x.enabled) : undefined;
+    if (!c) {
+      countryOk = false;
+      errors.push("country");
+    } else {
+      deliveryFee = gccFee(c, weightKg);
+      deliveryDays = c.days;
+      if (settings.gcc.freeOver > 0 && after >= settings.gcc.freeOver) deliveryFee = 0;
+    }
+  }
   const total = r2(after + giftWrapFee + deliveryFee);
 
   return {
@@ -167,6 +190,9 @@ export async function computeQuote(input: QuoteInputT): Promise<Quote> {
     discountCode,
     discountError,
     deliveryFee,
+    deliveryDays,
+    weightKg,
+    countryOk,
     total,
     needs,
   };

@@ -11,8 +11,10 @@ import {
   tooManyAttempts,
   verifyPassword,
 } from "./auth.server";
-import { all, attachVariants, first, getSettings, run, saveSettings } from "./db.server";
-import { ORDER_STATUSES, type Product, type StoreSettings } from "./site";
+import { all, attachVariants, first, getSettings, run, saveSettings, getSecrets, saveSecrets } from "./db.server";
+import { notifyOwner } from "./notify.server";
+import { createInvoice, mfConfig } from "./payments.server";
+import { ORDER_STATUSES, SITE_URL, type Product, type StoreSettings } from "./site";
 
 type ProductRow = Omit<Product, "variants">;
 const Email = z.string().trim().toLowerCase().email().max(120);
@@ -212,6 +214,7 @@ export type AdminOrderRow = {
   notes: string; gift_wrap: number; gift_message: string; subtotal: number; discount: number; discount_code: string;
   delivery_fee: number; extras_fee: number; total: number; payment: string; payment_status: string; status: string;
   admin_note: string; created_at: string; updated_at: string; customer_id: number | null;
+  country: string; city: string; weight_kg: number; pay_ref: string; pay_invoice: string; pay_test: number; paid_at: string;
 };
 
 export const adminOrders = createServerFn({ method: "POST" })
@@ -391,6 +394,25 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
       announcement_ar: z.string().max(200),
       announcement_en: z.string().max(200),
       cardPayments: z.boolean(),
+      gcc: z.object({
+        enabled: z.boolean(),
+        freeOver: z.number().min(0).max(100000),
+        packagingKg: z.number().min(0).max(20),
+        countries: z
+          .array(
+            z.object({
+              id: z.enum(["SA", "AE", "KW", "BH", "OM"]),
+              ar: z.string().min(1).max(40),
+              en: z.string().min(1).max(40),
+              dial: z.string().max(6),
+              enabled: z.boolean(),
+              base: z.number().min(0).max(5000),
+              perKg: z.number().min(0).max(5000),
+              days: z.string().max(10),
+            }),
+          )
+          .max(5),
+      }),
       hours_ar: z.string().max(120),
       hours_en: z.string().max(120),
       address_ar: z.string().max(200),
@@ -429,4 +451,79 @@ export const adminToggleStaff = createServerFn({ method: "POST" })
     await run("UPDATE admins SET active = ? WHERE id = ?", data.active ? 1 : 0, data.id);
     if (!data.active) await run("DELETE FROM sessions WHERE kind = 'admin' AND user_id = ?", data.id);
     return { ok: true };
+  });
+
+
+// ---------- payment and email keys (owner only, write-only) ----------
+export const adminKeysStatus = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdmin("owner");
+  const k = await getSecrets();
+  return {
+    mfSet: !!k.mfToken,
+    mfHint: k.mfToken ? `…${k.mfToken.slice(-4)}` : "",
+    mfCountry: k.mfCountry,
+    resendSet: !!k.resendKey,
+    resendHint: k.resendKey ? `…${k.resendKey.slice(-4)}` : "",
+    notifyEmail: k.notifyEmail,
+  };
+});
+
+export const adminSaveKeys = createServerFn({ method: "POST" })
+  .inputValidator(
+    z.object({
+      mfToken: z.string().trim().max(1000).optional(),
+      mfCountry: z.enum(["QAT", "KWT", "SAU", "ARE", "BHR", "OMN"]).optional(),
+      clearMf: z.boolean().optional(),
+      resendKey: z.string().trim().max(300).optional(),
+      clearResend: z.boolean().optional(),
+      notifyEmail: z.string().trim().max(120).optional(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    await requireAdmin("owner");
+    const k = await getSecrets();
+    if (data.clearMf) k.mfToken = "";
+    else if (data.mfToken) k.mfToken = data.mfToken;
+    if (data.mfCountry) k.mfCountry = data.mfCountry;
+    if (data.clearResend) k.resendKey = "";
+    else if (data.resendKey) k.resendKey = data.resendKey;
+    if (data.notifyEmail !== undefined) k.notifyEmail = data.notifyEmail;
+    await saveSecrets(k);
+    return { ok: true };
+  });
+
+export const adminTestEmail = createServerFn({ method: "POST" }).handler(async () => {
+  await requireAdmin("owner");
+  const ok = await notifyOwner("Suhail store: test email | رسالة تجريبية", ["هذه رسالة تجريبية من متجر سهيل.", "This is a test email from the Suhail store. New order alerts will arrive like this."]);
+  return { ok };
+});
+
+/** Latest order id, polled by the admin panel to raise a new-order alert. */
+export const adminLatestOrder = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdmin();
+  const r = await first<{ id: number; number: string; total: number; name: string }>("SELECT id, number, total, name FROM orders ORDER BY id DESC LIMIT 1");
+  const n = await first<{ n: number }>("SELECT COUNT(*) AS n FROM orders WHERE status = 'new'");
+  return { latest: r ?? null, newCount: n?.n ?? 0 };
+});
+
+
+/** Owner/staff creates a fresh card payment link for an unpaid order (to send on WhatsApp). */
+export const adminPayLink = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ id: z.number().int().positive() }))
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    const o = await first<{ number: string; total: number; name: string; phone: string; email: string; payment_status: string; pay_test: number }>(
+      "SELECT number, total, name, phone, email, payment_status, pay_test FROM orders WHERE id = ?",
+      data.id,
+    );
+    if (!o || o.payment_status === "paid") return { ok: false as const, error: "not_payable" };
+    const cfg = await mfConfig(!!o.pay_test);
+    if (!cfg || cfg.test !== !!o.pay_test) return { ok: false as const, error: "no_gateway" };
+    try {
+      const inv = await createInvoice(cfg, { ...o, lang: "ar", origin: SITE_URL });
+      await run("UPDATE orders SET pay_invoice = ?, payment = 'card' WHERE id = ?", inv.invoiceId, data.id);
+      return { ok: true as const, url: inv.url };
+    } catch {
+      return { ok: false as const, error: "gateway_error" };
+    }
   });

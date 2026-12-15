@@ -5,13 +5,13 @@ import { Field, inputCls } from "../components/store";
 import { WELCOME_KEY } from "../components/welcome";
 import { toOrderLines, useCart } from "../lib/cart";
 import { useLang, useT } from "../lib/i18n";
-import { getPublicSettings, me, placeOrder, quoteOrder } from "../lib/store.functions";
-import { SLOTS, money, pick } from "../lib/site";
+import { getPaymentInfo, getPublicSettings, me, placeOrder, quoteOrder } from "../lib/store.functions";
+import { QATAR, SLOTS, money, pick } from "../lib/site";
 
 export const Route = createFileRoute("/checkout")({
   loader: async () => {
-    const [settings, customer] = await Promise.all([getPublicSettings(), me()]);
-    return { settings, customer };
+    const [settings, customer, pay] = await Promise.all([getPublicSettings(), me(), getPaymentInfo().catch(() => ({ cardReady: false, cardTest: false }))]);
+    return { settings, customer, pay };
   },
   head: () => ({ meta: [{ title: "إتمام الطلب | Checkout | Suhail" }, { name: "robots", content: "noindex" }] }),
   component: Checkout,
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/checkout")({
 type QuoteResult = Awaited<ReturnType<typeof quoteOrder>>;
 
 function Checkout() {
-  const { settings, customer } = Route.useLoaderData();
+  const { settings, customer, pay } = Route.useLoaderData();
   const t = useT();
   const lang = useLang();
   const navigate = useNavigate();
@@ -30,6 +30,9 @@ function Checkout() {
   const [phone, setPhone] = useState(customer?.phone ?? "");
   const [email, setEmail] = useState(customer?.email ?? "");
   const [zone, setZone] = useState("");
+  const [country, setCountry] = useState<"QA" | "SA" | "AE" | "KW" | "BH" | "OM">("QA");
+  const [city, setCity] = useState("");
+  const [payment, setPayment] = useState<"cod" | "card">("cod");
   const [address, setAddress] = useState("");
   const [slot, setSlot] = useState(SLOTS[0].id);
   const [notes, setNotes] = useState("");
@@ -61,7 +64,7 @@ function Checkout() {
     let live = true;
     const h = setTimeout(async () => {
       try {
-        const q = await quoteOrder({ data: { lines: orderLines, zone, giftWrap, code } });
+        const q = await quoteOrder({ data: { lines: orderLines, zone, country, giftWrap, code } });
         if (live) setQuote(q);
       } catch {
         if (live) setQuote(null);
@@ -71,7 +74,7 @@ function Checkout() {
       live = false;
       clearTimeout(h);
     };
-  }, [ready, orderLines, zone, giftWrap, code]);
+  }, [ready, orderLines, zone, country, giftWrap, code]);
 
   if (ready && !lines.length) {
     return (
@@ -92,10 +95,17 @@ function Checkout() {
     return pick(lang, "الكود غير صحيح", "Invalid code");
   })();
 
+  const isQA = country === "QA";
+  const gccList = settings.gcc?.enabled ? settings.gcc.countries.filter((c) => c.enabled) : [];
+  const gcc = gccList.find((c) => c.id === country);
+  const dial = isQA ? QATAR.dial : gcc?.dial ?? "";
+  const cardOk = pay.cardReady && (isQA ? settings.cardPayments : true);
+  const method: "cod" | "card" | "link" = isQA ? (payment === "card" && cardOk ? "card" : "cod") : cardOk ? "card" : "link";
   const errs = {
     name: touched && name.trim().length < 2 ? t("required") : "",
     phone: touched && phone.replace(/\D/g, "").length < 8 ? t("required") : "",
-    zone: touched && !zone ? t("required") : "",
+    zone: touched && isQA && !zone ? t("required") : "",
+    city: touched && !isQA && city.trim().length < 2 ? t("required") : "",
     address: touched && address.trim().length < 4 ? t("required") : "",
   };
 
@@ -103,13 +113,17 @@ function Checkout() {
     e.preventDefault();
     setTouched(true);
     setError("");
-    if (name.trim().length < 2 || phone.replace(/\D/g, "").length < 8 || !zone || address.trim().length < 4) return;
+    if (name.trim().length < 2 || phone.replace(/\D/g, "").length < 8 || (isQA ? !zone : city.trim().length < 2) || address.trim().length < 4) return;
     setBusy(true);
     try {
       const r = await placeOrder({
         data: {
           lines: orderLines,
-          zone,
+          zone: isQA ? zone : "",
+          country,
+          city: isQA ? "" : city,
+          payment: method,
+          lang,
           giftWrap,
           code: quote?.discountCode ? code : "",
           name,
@@ -126,7 +140,7 @@ function Checkout() {
         setBusy(false);
         return;
       }
-      const z = settings.zones.find((x) => x.id === zone);
+      const z = isQA ? settings.zones.find((x) => x.id === zone) : gcc;
       const text = [
         pick(lang, `طلب جديد من موقع سهيل: ${r.number}`, `New Suhail order: ${r.number}`),
         ...lines.map((l) =>
@@ -136,7 +150,7 @@ function Checkout() {
         ),
         `${t("total")}: ${money(r.total, lang)}`,
         `${name} | ${phone}`,
-        `${z ? pick(lang, z.ar, z.en) : ""}, ${address}`,
+        `${z ? pick(lang, z.ar, z.en) : ""}${!isQA && city ? `, ${city}` : ""}, ${address}`,
       ].join("\n");
       try {
         window.sessionStorage.setItem("suhail_last_order", JSON.stringify({ number: r.number, text, whatsapp: r.whatsapp, total: r.total }));
@@ -145,6 +159,10 @@ function Checkout() {
         /* ignore */
       }
       clear();
+      if (r.payUrl) {
+        window.location.href = r.payUrl;
+        return;
+      }
       void navigate({ to: "/order/$number", params: { number: r.number } });
     } catch {
       setError(t("error_generic"));
@@ -164,7 +182,7 @@ function Checkout() {
                 <input id="c-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />
               </Field>
               <Field label={t("phone")} htmlFor="c-phone" error={errs.phone}>
-                <input id="c-phone" type="tel" dir="ltr" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+974" className={inputCls} />
+                <input id="c-phone" type="tel" dir="ltr" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={dial} className={inputCls} />
               </Field>
             </div>
             <Field label={t("email_opt")} htmlFor="c-email">
@@ -174,6 +192,17 @@ function Checkout() {
 
           <section className="space-y-5">
             <h2 className="text-lg font-semibold text-gold">{t("delivery")}</h2>
+            {gccList.length ? (
+              <Field label={pick(lang, "الدولة", "Country")} htmlFor="c-country">
+                <select id="c-country" value={country} onChange={(e) => setCountry(e.target.value as typeof country)} className={inputCls}>
+                  <option value="QA">{pick(lang, QATAR.ar, QATAR.en)}</option>
+                  {gccList.map((c) => (
+                    <option key={c.id} value={c.id}>{pick(lang, c.ar, c.en)}</option>
+                  ))}
+                </select>
+              </Field>
+            ) : null}
+            {isQA ? (
             <Field label={t("area")} htmlFor="c-zone" error={errs.zone}>
               <select id="c-zone" value={zone} onChange={(e) => setZone(e.target.value)} className={inputCls}>
                 <option value="">{t("choose_area")}</option>
@@ -184,9 +213,20 @@ function Checkout() {
                 ))}
               </select>
             </Field>
+            ) : (
+              <>
+                <Field label={pick(lang, "المدينة", "City")} htmlFor="c-city" error={errs.city}>
+                  <input id="c-city" autoComplete="address-level2" value={city} onChange={(e) => setCity(e.target.value)} className={inputCls} />
+                </Field>
+                <p className="text-sm text-muted">
+                  {pick(lang, `شحن سريع عبر أرامكس، يصل خلال ${gcc?.days ?? "2-4"} أيام عمل. الرسوم حسب وزن الطلب.`, `Express shipping with Aramex, arrives in ${gcc?.days ?? "2-4"} working days. Fee depends on order weight.`)}
+                </p>
+              </>
+            )}
             <Field label={t("address")} htmlFor="c-address" error={errs.address}>
               <textarea id="c-address" rows={3} value={address} onChange={(e) => setAddress(e.target.value)} placeholder={t("address_ph")} className={inputCls} />
             </Field>
+            {isQA ? (
             <fieldset>
               <legend className="mb-2 text-sm text-cream/90">{t("slot")}</legend>
               <div className="flex flex-wrap gap-2">
@@ -198,6 +238,7 @@ function Checkout() {
                 ))}
               </div>
             </fieldset>
+            ) : null}
             <Field label={t("notes")} htmlFor="c-notes">
               <input id="c-notes" value={notes} onChange={(e) => setNotes(e.target.value)} className={inputCls} />
             </Field>
@@ -214,11 +255,29 @@ function Checkout() {
 
           <section className="space-y-3">
             <h2 className="text-lg font-semibold text-gold">{t("payment")}</h2>
-            <div className="flex items-center gap-3 rounded-xl border border-gold bg-gold/10 px-4 py-3.5 text-cream">
-              <img src="/assets/icons/cash.png" alt="" width={160} height={160} className="h-7 w-7" />
-              {t("cod")}
-            </div>
-            {!settings.cardPayments ? <p className="text-sm text-muted">{t("card_soon")}</p> : null}
+            {isQA ? (
+              <label className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3.5 text-cream ${method === "cod" ? "border-gold bg-gold/10" : "border-gold/25"}`}>
+                <input type="radio" name="pay" checked={method === "cod"} onChange={() => setPayment("cod")} className="sr-only" />
+                <img src="/assets/icons/cash.png" alt="" width={160} height={160} className="h-7 w-7" />
+                {t("cod")}
+              </label>
+            ) : null}
+            {cardOk ? (
+              <label className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3.5 text-cream ${method === "card" ? "border-gold bg-gold/10" : "border-gold/25"}`}>
+                <input type="radio" name="pay" checked={method === "card"} onChange={() => setPayment("card")} className="sr-only" />
+                <span aria-hidden className="grid h-7 w-7 place-items-center rounded-md bg-cream/10 text-sm">💳</span>
+                <span>
+                  {pick(lang, "بطاقة أو Apple Pay", "Card or Apple Pay")}
+                  <span className="block text-xs text-muted">Visa · Mastercard · mada · KNET · Benefit</span>
+                </span>
+                {pay.cardTest ? <span className="ms-auto rounded-full bg-amber-400/20 px-2 py-0.5 text-xs text-amber-200">TEST</span> : null}
+              </label>
+            ) : null}
+            {!isQA && !cardOk ? (
+              <div className="rounded-xl border border-gold bg-gold/10 px-4 py-3.5 text-cream">
+                {pick(lang, "الدفع المسبق: نرسل لك رابط دفع على واتساب بعد الطلب، ونشحن بعد الدفع.", "Pay in advance: we send you a payment link on WhatsApp after you order, and ship once paid.")}
+              </div>
+            ) : null}
           </section>
         </div>
 
@@ -253,12 +312,12 @@ function Checkout() {
               {quote.traysFee ? <Row k={t("trays_fee")} v={pick(lang, "ضمن المجموع", "included")} /> : null}
               {quote.discount ? <Row k={`${t("discount")} (${quote.discountCode})`} v={`- ${money(quote.discount, lang)}`} /> : null}
               {quote.giftWrapFee ? <Row k={t("wrap_fee")} v={money(quote.giftWrapFee, lang)} /> : null}
-              <Row k={t("delivery_fee")} v={zone ? (quote.deliveryFee ? money(quote.deliveryFee, lang) : t("free")) : "..."} />
+              <Row k={isQA ? t("delivery_fee") : pick(lang, `الشحن (${quote.weightKg} كغ)`, `Shipping (${quote.weightKg} kg)`)} v={isQA && !zone ? "..." : quote.deliveryFee ? money(quote.deliveryFee, lang) : t("free")} />
               <div className="flex justify-between border-t border-gold/15 pt-3 text-lg">
                 <dt>{t("total")}</dt>
                 <dd className="text-goldhi tabular-nums">{money(quote.total, lang)}</dd>
               </div>
-              {settings.freeDeliveryOver > 0 ? (
+              {isQA && settings.freeDeliveryOver > 0 ? (
                 <p className="text-xs text-muted">
                   {t("free_over")} {money(settings.freeDeliveryOver, lang)}
                 </p>
@@ -270,7 +329,7 @@ function Checkout() {
           )}
           {error ? <p className="text-sm text-red-300" role="alert">{error}</p> : null}
           <button type="submit" disabled={busy || !quote?.ok} className="w-full rounded-xl bg-gold py-4 text-lg font-semibold text-ground transition hover:bg-goldhi active:translate-y-[1px] disabled:opacity-50">
-            {busy ? t("placing") : t("place_order")}
+            {busy ? t("placing") : method === "card" ? pick(lang, "متابعة إلى الدفع", "Continue to payment") : t("place_order")}
           </button>
         </aside>
       </form>

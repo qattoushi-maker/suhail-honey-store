@@ -1,6 +1,7 @@
 import { Link, createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { aInput, useA } from "../../components/admin-ui";
+import { OrderAlert } from "../../components/order-alert";
 import {
   CustomersTab,
   DashboardTab,
@@ -56,6 +57,7 @@ function AdminPage() {
           <img src="/assets/brand/logo-gold.png" alt="Suhail" width={700} height={850} className="h-10 w-auto" />
           <span className="hidden text-sm text-muted sm:inline">{a("لوحة التحكم", "Admin")}</span>
           <div className="ms-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <OrderAlert onOpen={() => go("orders")} />
             <Link to="/" target="_blank" className="text-cream/80 hover:text-goldhi">{a("عرض المتجر", "View store")}</Link>
             <button type="button" className="text-cream/80 hover:text-goldhi" onClick={async () => { await setLang({ data: { lang: lang === "ar" ? "en" : "ar" } }); window.location.reload(); }}>
               {lang === "ar" ? "English" : "العربية"}

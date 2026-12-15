@@ -39,6 +39,7 @@ import {
   type StoreSettings,
 } from "../lib/site";
 import { Btn, Card, Empty, L, Skeleton, Stat, aInput, downloadCsv, fmtDate, useA } from "./admin-ui";
+import { adminKeysStatus, adminPayLink, adminSaveKeys, adminTestEmail } from "../lib/admin.functions";
 
 const statusTone: Record<string, string> = {
   new: "bg-gold text-ground",
@@ -49,6 +50,52 @@ const statusTone: Record<string, string> = {
   cancelled: "bg-red-300/15 text-red-200",
   returned: "bg-zinc-300/15 text-zinc-200",
 };
+
+function PayLinkButton({ id, phone, name, number }: { id: number; phone: string; name: string; number: string }) {
+  const a = useA();
+  const [msg, setMsg] = useState("");
+  return (
+    <div className="mt-2">
+      <button
+        type="button"
+        className="rounded-lg border border-gold/50 px-3 py-1.5 text-goldhi"
+        onClick={async () => {
+          setMsg("");
+          const r = await adminPayLink({ data: { id } });
+          if (!r.ok) {
+            setMsg(r.error === "no_gateway" ? a("اربط MyFatoorah من الإعدادات أولا", "Connect MyFatoorah in Settings first") : a("تعذر إنشاء الرابط", "Could not create the link"));
+            return;
+          }
+          const text = `مرحبا ${name}، رابط دفع طلبك ${number} من سهيل:\n${r.url}`;
+          const to = phone.replace(/\D/g, "");
+          window.open(waLink(to.length <= 8 ? `974${to}` : to, text), "_blank", "noopener");
+        }}
+      >
+        {a("إرسال رابط دفع على واتساب", "Send payment link on WhatsApp")}
+      </button>
+      {msg ? <p className="mt-1 text-xs text-red-300">{msg}</p> : null}
+    </div>
+  );
+}
+
+function PayChip({ o }: { o: { payment: string; payment_status: string; pay_test?: number } }) {
+  const a = useA();
+  const label =
+    o.payment_status === "paid"
+      ? a("مدفوع", "Paid")
+      : o.payment_status === "refunded"
+        ? a("مسترد", "Refunded")
+        : o.payment === "cod"
+          ? a("عند الاستلام", "COD")
+          : a("بانتظار الدفع", "Awaiting payment");
+  const tone = o.payment_status === "paid" ? "text-emerald-300" : o.payment === "cod" ? "text-muted" : "text-amber-300";
+  return (
+    <span className={`block text-xs ${tone}`}>
+      {label}
+      {o.pay_test ? " · TEST" : ""}
+    </span>
+  );
+}
 
 function StatusPill({ s }: { s: string }) {
   const lang = useLang();
@@ -187,8 +234,14 @@ export function OrdersTab() {
                     {o.name}
                     <span className="block text-xs text-muted" dir="ltr">{o.phone}</span>
                   </td>
-                  <td className="p-3">{pick(lang, o.zone.split(" | ")[0], o.zone.split(" | ")[1] ?? o.zone)}</td>
-                  <td className="p-3 tabular-nums">{money(o.total, lang)}</td>
+                  <td className="p-3">
+                    {pick(lang, o.zone.split(" | ")[0], o.zone.split(" | ")[1] ?? o.zone)}
+                    {o.city ? <span className="block text-xs text-muted">{o.city}</span> : null}
+                  </td>
+                  <td className="p-3 tabular-nums">
+                    {money(o.total, lang)}
+                    <PayChip o={o} />
+                  </td>
                   <td className="p-3"><StatusPill s={o.status} /></td>
                   <td className="p-3 text-muted">{fmtDate(o.created_at, lang)}</td>
                 </tr>
@@ -250,7 +303,12 @@ function OrderDrawer({ id, onClose }: { id: number; onClose: () => void }) {
             <div className="rounded-xl bg-ground p-4 text-sm">
               <p className="font-semibold">{o.name}</p>
               <p dir="ltr" className="text-start">{o.phone} {o.email ? `· ${o.email}` : ""}</p>
-              <p className="mt-2">{pick(lang, o.zone.split(" | ")[0], o.zone.split(" | ")[1] ?? o.zone)}، {o.address}</p>
+              <p className="mt-2">{pick(lang, o.zone.split(" | ")[0], o.zone.split(" | ")[1] ?? o.zone)}{o.city ? `، ${o.city}` : ""}، {o.address}</p>
+              {o.country && o.country !== "QA" ? (
+                <p className="text-muted">{a("شحن خليجي عبر أرامكس", "GCC shipping by Aramex")} · {o.weight_kg} {a("كغ", "kg")}</p>
+              ) : null}
+              <p className="mt-2">{a("الدفع", "Payment")}: <PayChip o={o} />{o.pay_ref ? <span className="block text-xs text-muted" dir="ltr">MyFatoorah {o.pay_ref}</span> : null}</p>
+              {o.payment !== "cod" && o.payment_status !== "paid" ? <PayLinkButton id={o.id} phone={o.phone} name={o.name} number={o.number} /> : null}
               {o.slot ? <p className="text-muted">{a("الوقت المفضل", "Preferred time")}: {(() => { const sl = SLOTS.find((x) => x.id === o.slot); return sl ? pick(lang, sl.ar, sl.en) : o.slot; })()}</p> : null}
               {o.notes ? <p className="mt-2 text-muted">{a("ملاحظات", "Notes")}: {o.notes}</p> : null}
               {o.gift_wrap ? <p className="mt-2 text-goldhi">{a("تغليف هدية", "Gift wrap")}: {o.gift_message || "-"}</p> : null}
@@ -755,6 +813,36 @@ function SettingsForm({ initial, owner }: { initial: StoreSettings; owner: boole
           <Btn tone="ghost" onClick={() => set("zones", [...s.zones, { id: `zone-${s.zones.length + 1}-${Date.now() % 10000}`, ar: "", en: "", fee: 20 }])}>{a("+ منطقة", "+ Area")}</Btn>
         </div>
       </Card>
+      <Card title={a("الشحن لدول الخليج (أرامكس)", "GCC shipping (Aramex)")}>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={s.gcc.enabled} onChange={(e) => set("gcc", { ...s.gcc, enabled: e.target.checked })} /> {a("تفعيل الشحن لدول الخليج", "Ship to GCC countries")}</label>
+        <p className="mt-2 text-xs text-muted">{a("الرسوم = سعر أول كيلو + سعر كل كيلو إضافي. الوزن يحسب تلقائيا من أحجام المنتجات مع التغليف. الدفع لطلبات الخليج بالبطاقة مسبقا.", "Fee = first kg price + each extra kg. Weight is worked out from product sizes plus packaging. GCC orders are paid by card in advance.")}</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <L label={a("شحن مجاني للخليج فوق (0 لإيقافه)", "Free GCC shipping over (0 = off)")}><input type="number" value={s.gcc.freeOver} onChange={(e) => set("gcc", { ...s.gcc, freeOver: Number(e.target.value) })} className={aInput} /></L>
+          <L label={a("وزن التغليف (كغ)", "Packaging weight (kg)")}><input type="number" step="0.1" value={s.gcc.packagingKg} onChange={(e) => set("gcc", { ...s.gcc, packagingKg: Number(e.target.value) })} className={aInput} /></L>
+        </div>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[520px] text-sm">
+            <thead className="text-xs text-muted">
+              <tr><th className="py-2 text-start">{a("الدولة", "Country")}</th><th className="text-start">{a("مفعل", "On")}</th><th className="text-start">{a("أول كيلو ر.ق", "First kg QAR")}</th><th className="text-start">{a("كل كيلو إضافي", "Each extra kg")}</th><th className="text-start">{a("أيام التوصيل", "Days")}</th></tr>
+            </thead>
+            <tbody>
+              {s.gcc.countries.map((c, i) => {
+                const up = (patch: Partial<typeof c>) => set("gcc", { ...s.gcc, countries: s.gcc.countries.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+                return (
+                  <tr key={c.id} className="border-t border-gold/10">
+                    <td className="py-2">{a(c.ar, c.en)}</td>
+                    <td><input type="checkbox" checked={c.enabled} onChange={(e) => up({ enabled: e.target.checked })} /></td>
+                    <td><input type="number" value={c.base} onChange={(e) => up({ base: Number(e.target.value) })} className={`${aInput} w-24`} /></td>
+                    <td><input type="number" value={c.perKg} onChange={(e) => up({ perKg: Number(e.target.value) })} className={`${aInput} w-24`} /></td>
+                    <td><input dir="ltr" value={c.days} onChange={(e) => up({ days: e.target.value })} className={`${aInput} w-20`} /></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <label className="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" checked={s.cardPayments} onChange={(e) => set("cardPayments", e.target.checked)} /> {a("إظهار الدفع بالبطاقة لطلبات قطر أيضا (عند ربط MyFatoorah)", "Also offer card payment for Qatar orders (once MyFatoorah is connected)")}</label>
+      </Card>
       {owner ? (
         <div className="flex items-center gap-3">
           <Btn
@@ -773,8 +861,65 @@ function SettingsForm({ initial, owner }: { initial: StoreSettings; owner: boole
           {msg ? <span className="text-sm text-goldhi">{msg}</span> : null}
         </div>
       ) : null}
+      {owner ? <KeysCard /> : null}
       <PasswordCard />
     </div>
+  );
+}
+
+function KeysCard() {
+  const a = useA();
+  const { data, refetch } = useQuery({ queryKey: ["keys"], queryFn: () => adminKeysStatus() });
+  const [mf, setMf] = useState("");
+  const [rs, setRs] = useState("");
+  const [to, setTo] = useState<string | null>(null);
+  const [msg, setMsg] = useState("");
+  if (!data) return <Skeleton />;
+  const save = async (d: Parameters<typeof adminSaveKeys>[0]["data"]) => {
+    setMsg("");
+    try {
+      await adminSaveKeys({ data: d });
+      setMf("");
+      setRs("");
+      await refetch();
+      setMsg(a("تم الحفظ", "Saved"));
+    } catch {
+      setMsg(a("تعذر الحفظ", "Could not save"));
+    }
+  };
+  return (
+    <Card title={a("الدفع والتنبيهات", "Payments and alerts")}>
+      <div className="space-y-6 text-sm">
+        <div>
+          <p className="font-semibold text-cream">MyFatoorah {data.mfSet ? <span className="ms-2 rounded-full bg-emerald-400/15 px-2 py-0.5 text-xs text-emerald-200">{a("مربوط", "Connected")} {data.mfHint}</span> : <span className="ms-2 rounded-full bg-amber-400/15 px-2 py-0.5 text-xs text-amber-200">{a("غير مربوط", "Not connected")}</span>}</p>
+          <p className="mt-1 text-xs text-muted">{a("الصق مفتاح API الحي من حساب MyFatoorah (Integration Settings > API Key). لا يظهر المفتاح بعد الحفظ.", "Paste the live API key from your MyFatoorah account (Integration Settings > API Key). It is hidden after saving.")}</p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_140px_auto]">
+            <input type="password" autoComplete="off" dir="ltr" value={mf} onChange={(e) => setMf(e.target.value)} placeholder="API key" className={aInput} />
+            <select value={data.mfCountry} onChange={(e) => void save({ mfCountry: e.target.value as "QAT" })} className={aInput}>
+              <option value="QAT">Qatar</option><option value="KWT">Kuwait</option><option value="SAU">Saudi</option><option value="ARE">UAE</option><option value="BHR">Bahrain</option><option value="OMN">Oman</option>
+            </select>
+            <Btn onClick={() => void save({ mfToken: mf })}>{a("حفظ", "Save")}</Btn>
+          </div>
+          {data.mfSet ? <button type="button" className="mt-2 text-xs text-red-300" onClick={() => void save({ clearMf: true })}>{a("إزالة المفتاح", "Remove key")}</button> : null}
+        </div>
+        <div>
+          <p className="font-semibold text-cream">{a("بريد الطلبات الجديدة (Resend)", "New-order emails (Resend)")} {data.resendSet ? <span className="ms-2 rounded-full bg-emerald-400/15 px-2 py-0.5 text-xs text-emerald-200">{a("مفعل", "On")} {data.resendHint}</span> : <span className="ms-2 rounded-full bg-amber-400/15 px-2 py-0.5 text-xs text-amber-200">{a("غير مفعل", "Off")}</span>}</p>
+          <p className="mt-1 text-xs text-muted">{a("أنشئ حسابا مجانيا في resend.com ببريد المتجر، ثم API Keys > Create، والصق المفتاح هنا.", "Create a free account at resend.com with the store email, then API Keys > Create, and paste the key here.")}</p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+            <input type="password" autoComplete="off" dir="ltr" value={rs} onChange={(e) => setRs(e.target.value)} placeholder="re_..." className={aInput} />
+            <input type="email" dir="ltr" value={to ?? data.notifyEmail} onChange={(e) => setTo(e.target.value)} placeholder="info@suhailhoneys.com" className={aInput} />
+            <Btn onClick={() => void save({ resendKey: rs || undefined, notifyEmail: to ?? data.notifyEmail })}>{a("حفظ", "Save")}</Btn>
+          </div>
+          <div className="mt-2 flex gap-4">
+            {data.resendSet ? (
+              <button type="button" className="text-xs text-goldhi" onClick={async () => { const r = await adminTestEmail(); setMsg(r.ok ? a("أرسلنا رسالة تجريبية", "Test email sent") : a("لم تصل، تأكد من المفتاح والبريد", "Failed, check the key and email")); }}>{a("إرسال رسالة تجريبية", "Send a test email")}</button>
+            ) : null}
+            {data.resendSet ? <button type="button" className="text-xs text-red-300" onClick={() => void save({ clearResend: true })}>{a("إيقاف", "Turn off")}</button> : null}
+          </div>
+        </div>
+        {msg ? <p className="text-goldhi">{msg}</p> : null}
+      </div>
+    </Card>
   );
 }
 
