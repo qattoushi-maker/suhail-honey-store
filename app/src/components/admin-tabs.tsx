@@ -66,14 +66,14 @@ export function DashboardTab({ go }: { go: (tab: string) => void }) {
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label={a("مبيعات اليوم", "Sales today")} value={money(data.today?.revenue ?? 0, lang)} sub={`${data.today?.orders ?? 0} ${a("طلب", "orders")}`} />
-        <Stat label={a("آخر 7 أيام", "Last 7 days")} value={money(data.week?.revenue ?? 0, lang)} sub={`${data.week?.orders ?? 0} ${a("طلب", "orders")}`} />
-        <Stat label={a("آخر 30 يوما", "Last 30 days")} value={money(data.month?.revenue ?? 0, lang)} sub={`${data.month?.orders ?? 0} ${a("طلب", "orders")}`} />
+        <Stat label={a("مبيعات اليوم", "Sales today")} value={money(data.today?.revenue ?? 0, lang)} sub={`${data.today?.orders ?? 0} ${a("طلب", (data.today?.orders ?? 0) === 1 ? "order" : "orders")}`} />
+        <Stat label={a("آخر 7 أيام", "Last 7 days")} value={money(data.week?.revenue ?? 0, lang)} sub={`${data.week?.orders ?? 0} ${a("طلب", (data.week?.orders ?? 0) === 1 ? "order" : "orders")}`} />
+        <Stat label={a("آخر 30 يوما", "Last 30 days")} value={money(data.month?.revenue ?? 0, lang)} sub={`${data.month?.orders ?? 0} ${a("طلب", (data.month?.orders ?? 0) === 1 ? "order" : "orders")}`} />
         <Stat label={a("العملاء المسجلون", "Registered customers")} value={String(data.customers)} sub={`${data.openMessages} ${a("رسالة مفتوحة", "open messages")}`} />
       </div>
       {newCount ? (
         <button type="button" onClick={() => go("orders")} className="w-full rounded-2xl bg-gold px-5 py-4 text-start font-semibold text-ground">
-          {a(`لديك ${newCount} طلب جديد بانتظار التأكيد`, `You have ${newCount} new orders waiting for confirmation`)}
+          {a(`لديك ${newCount} طلب جديد بانتظار التأكيد`, `You have ${newCount} new ${newCount === 1 ? "order" : "orders"} waiting for confirmation`)}
         </button>
       ) : null}
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
@@ -582,7 +582,7 @@ export function CustomersTab() {
             {data.registered.map((c) => (
               <li key={c.id} className="flex flex-wrap justify-between gap-2 py-2">
                 <span>{c.name} <span className="text-muted" dir="ltr">{c.email} {c.phone}</span></span>
-                <span className="text-muted">{c.orders} {a("طلب", "orders")} · {money(c.spent, lang)}</span>
+                <span className="text-muted">{c.orders} {a("طلب", c.orders === 1 ? "order" : "orders")} · {money(c.spent, lang)}</span>
               </li>
             ))}
           </ul>
@@ -594,7 +594,7 @@ export function CustomersTab() {
             {data.guests.map((c) => (
               <li key={c.phone} className="flex flex-wrap justify-between gap-2 py-2">
                 <span>{c.name} <span className="text-muted" dir="ltr">{c.phone}</span></span>
-                <span className="text-muted">{c.orders} {a("طلب", "orders")} · {money(c.spent, lang)}</span>
+                <span className="text-muted">{c.orders} {a("طلب", c.orders === 1 ? "order" : "orders")} · {money(c.spent, lang)}</span>
               </li>
             ))}
           </ul>
