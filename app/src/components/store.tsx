@@ -1,5 +1,5 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import BagIcon from "@material-symbols/svg-400/outlined/shopping_bag.svg?react";
 import HeartIcon from "@material-symbols/svg-400/outlined/favorite.svg?react";
 import HeartFill from "@material-symbols/svg-400/rounded/favorite-fill.svg?react";
@@ -54,6 +54,12 @@ export function Header({ settings }: { settings: PublicSettings | null }) {
   const { count } = useCart();
   const { ids } = useWishlist();
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
   const links: { to: string; label: string }[] = [
     { to: "/c/honey", label: t("nav_honey") },
     { to: "/c/beauty", label: t("nav_beauty") },
@@ -64,7 +70,8 @@ export function Header({ settings }: { settings: PublicSettings | null }) {
   ];
   const announcement = settings ? pick(lang, settings.announcement_ar, settings.announcement_en) : "";
   return (
-    <header className="sticky top-0 z-40 border-b border-gold/15 bg-ground/92 backdrop-blur">
+    <>
+    <header className="sticky top-0 z-40 border-b border-gold/15 bg-ground/95 backdrop-blur">
       {announcement ? (
         <div className="bg-gold px-4 py-1.5 text-center text-xs font-medium text-ground">{announcement}</div>
       ) : null}
@@ -107,8 +114,9 @@ export function Header({ settings }: { settings: PublicSettings | null }) {
           </Link>
         </div>
       </div>
+    </header>
       {open ? (
-        <div className="fixed inset-0 z-50 bg-ground/98 p-6 lg:hidden" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-[70] overflow-y-auto bg-ground p-6 lg:hidden" role="dialog" aria-modal="true">
           <div className="flex items-center justify-between">
             <Logo className="h-12" />
             <button type="button" aria-label={t("close")} onClick={() => setOpen(false)} className="text-cream">
@@ -127,7 +135,7 @@ export function Header({ settings }: { settings: PublicSettings | null }) {
           </div>
         </div>
       ) : null}
-    </header>
+    </>
   );
 }
 
@@ -138,7 +146,7 @@ export function Toast() {
   if (!flash) return null;
   const label = flash === "gift" ? t("gift_added") : `${t("added")}: ${pick(lang, flash.split("|")[0], flash.split("|")[1])}`;
   return (
-    <div className="fixed bottom-6 start-1/2 z-50 -translate-x-1/2 rtl:translate-x-1/2" role="status">
+    <div className="fixed inset-x-4 bottom-6 z-50 flex justify-center" role="status">
       <Link to="/cart" className="flex items-center gap-3 rounded-2xl border border-gold/40 bg-surface px-5 py-3 text-sm text-cream shadow-2xl">
         <BagIcon className="h-5 w-5 text-gold" />
         {label}

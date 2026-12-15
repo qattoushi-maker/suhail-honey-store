@@ -127,6 +127,10 @@ function RootComponent() {
   const isAdmin = pathname.startsWith("/admin");
 
   useEffect(() => {
+    if (typeof window !== "undefined" && !window.location.hash) window.scrollTo(0, 0);
+  }, [pathname]);
+
+  useEffect(() => {
     if (!__HF_DESIGN_INSPECTOR__) return;
     void import("../module/design-inspector/runtime")
       .then(({ installHiggsfieldDesignInspector }) => installHiggsfieldDesignInspector())

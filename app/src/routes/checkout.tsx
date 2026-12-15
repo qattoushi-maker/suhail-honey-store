@@ -227,7 +227,14 @@ function Checkout() {
             {lines.map((l) => (
               <li key={l.key} className="flex justify-between gap-3">
                 <span className="text-cream/85">
-                  {l.kind === "item" ? `${pick(lang, l.name_ar, l.name_en)} (${pick(lang, l.label_ar, l.label_en)})` : t("gift_line")} x{l.qty}
+                  {l.kind === "item" ? (
+                    <>
+                      {pick(lang, l.name_ar, l.name_en)} <bdi className="text-muted">{pick(lang, l.label_ar, l.label_en)}</bdi>
+                    </>
+                  ) : (
+                    t("gift_line")
+                  )}{" "}
+                  <bdi>×{l.qty}</bdi>
                 </span>
               </li>
             ))}

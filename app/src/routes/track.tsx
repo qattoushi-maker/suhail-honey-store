@@ -81,7 +81,19 @@ function Track() {
                 </li>
               ))}
             </ul>
-            <p className="mt-4 flex justify-between border-t border-gold/15 pt-4 text-lg">
+            <dl className="mt-4 space-y-1 border-t border-gold/15 pt-4 text-sm text-cream/80">
+              {Number(res.order.discount) ? (
+                <div className="flex justify-between"><dt>{t("discount")}</dt><dd>- {money(Number(res.order.discount), lang)}</dd></div>
+              ) : null}
+              {Number(res.order.extras_fee) ? (
+                <div className="flex justify-between"><dt>{t("wrap_fee")}</dt><dd>{money(Number(res.order.extras_fee), lang)}</dd></div>
+              ) : null}
+              <div className="flex justify-between">
+                <dt>{t("delivery_fee")}</dt>
+                <dd>{Number(res.order.delivery_fee) ? money(Number(res.order.delivery_fee), lang) : t("free")}</dd>
+              </div>
+            </dl>
+            <p className="mt-3 flex justify-between border-t border-gold/15 pt-4 text-lg">
               <span>{t("total")}</span>
               <span className="text-goldhi">{money(Number(res.order.total), lang)}</span>
             </p>

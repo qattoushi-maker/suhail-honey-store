@@ -115,8 +115,8 @@ function ProductPage() {
                         x.id === v?.id ? "border-gold bg-gold/10 text-goldhi" : "border-gold/25 text-cream hover:border-gold/60"
                       }`}
                     >
-                      {pick(lang, x.label_ar, x.label_en)}
-                      <span className="ms-2 text-muted">{money(x.price, lang)}</span>
+                      <bdi>{pick(lang, x.label_ar, x.label_en)}</bdi>
+                      <span className="ms-2 text-muted"><bdi>{money(x.price, lang)}</bdi></span>
                     </button>
                   ))}
                 </div>

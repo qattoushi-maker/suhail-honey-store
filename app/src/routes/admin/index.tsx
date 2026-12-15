@@ -52,10 +52,10 @@ function AdminPage() {
   return (
     <div className="min-h-dvh bg-ground">
       <header className="sticky top-0 z-30 border-b border-gold/15 bg-navy/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-4 px-4">
+        <div className="mx-auto flex min-h-16 max-w-[1400px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
           <img src="/assets/brand/logo-gold.png" alt="Suhail" width={700} height={850} className="h-10 w-auto" />
-          <span className="text-sm text-muted">{a("لوحة التحكم", "Admin")}</span>
-          <div className="ms-auto flex items-center gap-3 text-sm">
+          <span className="hidden text-sm text-muted sm:inline">{a("لوحة التحكم", "Admin")}</span>
+          <div className="ms-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             <Link to="/" target="_blank" className="text-cream/80 hover:text-goldhi">{a("عرض المتجر", "View store")}</Link>
             <button type="button" className="text-cream/80 hover:text-goldhi" onClick={async () => { await setLang({ data: { lang: lang === "ar" ? "en" : "ar" } }); window.location.reload(); }}>
               {lang === "ar" ? "English" : "العربية"}

@@ -56,7 +56,7 @@ function GiftBuilder() {
           ))}
         </ol>
 
-        <div className="mt-10 grid gap-10 md:grid-cols-[1.5fr_1fr]">
+        <div className="mt-10 grid gap-10 pb-56 md:grid-cols-[1.5fr_1fr] md:pb-0">
           <div>
             {step === 0 ? (
               <div className="grid gap-4 sm:grid-cols-3">
@@ -144,9 +144,9 @@ function GiftBuilder() {
             ) : null}
           </div>
 
-          <aside className="h-fit rounded-2xl border border-gold/15 bg-navy p-6 md:sticky md:top-28">
-            <p className="text-sm text-gold">{pick(lang, tray.ar, tray.en)}</p>
-            <div className="mt-4 grid grid-cols-2 gap-3">
+          <aside className="fixed inset-x-0 bottom-0 z-30 rounded-t-2xl border-t border-gold/25 bg-navy p-4 shadow-[0_-10px_30px_rgba(0,0,0,.4)] md:sticky md:top-28 md:h-fit md:rounded-2xl md:border md:p-6 md:shadow-none">
+            <p className="hidden text-sm text-gold md:block">{pick(lang, tray.ar, tray.en)}</p>
+            <div className="mt-4 grid grid-cols-4 gap-2 md:grid-cols-2 md:gap-3 lg:max-w-[320px]">
               {Array.from({ length: tray.slots }).map((_, i) => {
                 const s = slots[i];
                 return s ? (
@@ -155,17 +155,17 @@ function GiftBuilder() {
                     <span className="absolute end-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-ground/80 text-xs">×</span>
                   </button>
                 ) : (
-                  <div key={i} className="grid aspect-square place-items-center rounded-xl border border-dashed border-gold/40 text-xs text-muted">
+                  <div key={i} className="grid aspect-square place-items-center rounded-xl border border-dashed border-gold/40 p-1 text-center text-[10px] text-muted md:text-xs">
                     {t("empty_slot")}
                   </div>
                 );
               })}
             </div>
-            <p className="mt-5 flex justify-between text-lg">
+            <p className="mt-3 flex justify-between text-lg md:mt-5">
               <span>{t("total")}</span>
               <span className="text-goldhi tabular-nums">{money(total, lang)}</span>
             </p>
-            <div className="mt-5 flex gap-3">
+            <div className="mt-3 flex gap-3 md:mt-5">
               {step > 0 ? (
                 <button type="button" onClick={() => setStep(step - 1)} className="rounded-xl border border-gold/30 px-4 py-3 text-sm">
                   {t("back")}

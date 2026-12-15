@@ -34,20 +34,23 @@ function Home() {
     <>
       {/* Hero: image-first, text over the calm sky */}
       <section className="relative isolate overflow-hidden">
-        <img
-          src="/assets/brand/hero.jpg"
-          alt=""
-          width={2000}
-          height={1125}
-          className="absolute inset-0 -z-10 h-full w-full object-cover object-[75%_center]"
-          fetchPriority="high"
-        />
-        <div className="absolute inset-0 -z-10 bg-ground/45 md:bg-transparent md:bg-[linear-gradient(to_right,rgba(8,21,43,.95),rgba(8,21,43,.55)_45%,transparent_75%)]" />
-        <div dir="ltr" className="mx-auto flex min-h-[78dvh] max-w-7xl items-center justify-start px-4 py-20 md:px-8">
-          <div className="max-w-xl" dir={lang === "ar" ? "rtl" : "ltr"}>
-            <h1 className="font-display text-5xl leading-[1.15] text-cream md:text-7xl">{t("hero_title")}</h1>
-            <p className="mt-5 max-w-[42ch] text-lg leading-relaxed text-cream/80">{t("hero_sub")}</p>
-            <div className="mt-9 flex flex-wrap items-center gap-6">
+        <div className="relative h-[52dvh] min-h-[320px] md:absolute md:inset-0 md:-z-10 md:h-full">
+          <img
+            src="/assets/brand/hero.jpg"
+            alt=""
+            width={2000}
+            height={1125}
+            className="h-full w-full object-cover object-[80%_center] md:object-[75%_center]"
+            fetchPriority="high"
+          />
+          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-ground to-transparent md:hidden" />
+          <div className="absolute inset-0 hidden md:block md:bg-[linear-gradient(to_right,rgba(8,21,43,.95),rgba(8,21,43,.6)_40%,transparent_70%)]" />
+        </div>
+        <div dir="ltr" className="mx-auto flex max-w-7xl items-center justify-start px-5 pb-14 md:min-h-[78dvh] md:px-8 md:py-20">
+          <div className="-mt-10 w-full md:mt-0 md:w-[46%]" dir={lang === "ar" ? "rtl" : "ltr"}>
+            <h1 className="font-display text-[2.6rem] leading-[1.2] text-cream [text-wrap:balance] md:text-6xl lg:text-7xl">{t("hero_title")}</h1>
+            <p className="mt-4 max-w-[40ch] text-base leading-relaxed text-cream/80 [text-wrap:pretty] md:mt-5 md:text-lg">{t("hero_sub")}</p>
+            <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4 md:mt-9">
               <HeroShopLink label={t("hero_cta")} />
               <Link to="/gift" className="text-sm text-cream/75 underline decoration-gold/40 underline-offset-8 hover:text-goldhi">
                 {t("hero_cta2")}
@@ -147,7 +150,7 @@ function Home() {
         <div className="grid items-center gap-10 md:grid-cols-[1fr_1.1fr]">
           <div className="relative">
             <img src="/assets/brand/story.jpg" alt="" loading="lazy" width={1400} height={1050} className="w-full rounded-3xl object-cover" />
-            <img src="/assets/brand/jars.jpg" alt="" loading="lazy" width={1400} height={933} className="absolute -bottom-10 end-[-6%] hidden w-[46%] rounded-2xl border-4 border-ground object-cover md:block" />
+            <img src="/assets/brand/jars.jpg" alt="" loading="lazy" width={1400} height={933} className="absolute -bottom-6 end-[-4%] hidden w-[40%] rounded-2xl border-4 border-ground object-cover md:block" />
           </div>
           <div className="md:ps-10">
             <img src="/assets/icons/star.png" alt="" width={160} height={160} className="h-14 w-14" />
@@ -207,7 +210,7 @@ function RailArrow({ dir, onClick }: { dir: 1 | -1; onClick: () => void }) {
   const lang = useLang();
   const glyph = (dir === 1) === (lang === "ar") ? "←" : "→";
   return (
-    <button type="button" onClick={onClick} aria-label={dir === 1 ? "next" : "previous"} className="grid h-10 w-10 place-items-center rounded-full border border-gold/30 text-cream hover:border-goldhi hover:text-goldhi">
+    <button type="button" onClick={onClick} aria-label={dir === 1 ? (lang === "ar" ? "التالي" : "Next") : (lang === "ar" ? "السابق" : "Previous")} className="grid h-10 w-10 place-items-center rounded-full border border-gold/30 text-cream hover:border-goldhi hover:text-goldhi">
       {glyph}
     </button>
   );
