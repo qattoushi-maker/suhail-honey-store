@@ -1,0 +1,152 @@
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { PageTitle } from "../../components/store";
+import { useLang } from "../../lib/i18n";
+import { SITE_URL, pick } from "../../lib/site";
+
+type Block = { h?: string; p: string[] };
+type Page = { title_ar: string; title_en: string; ar: Block[]; en: Block[] };
+
+const PAGES: Record<string, Page> = {
+  about: {
+    title_ar: "من نحن",
+    title_en: "About us",
+    ar: [
+      { p: ["سهيل متجر عسل وأعشاب ومنتجات عناية في سوق واقف الوكرة بقطر. نختار العسل من مناحل نعرفها في سلطنة عمان والمنطقة، ونعبئه ونجهز تركيباتنا في متجرنا."] },
+      { h: "لماذا سهيل؟", p: ["سهيل نجم يعرفه أهل الجزيرة، إذا طلع بردت الليالي وبدأت مواسم الخير. أردنا أن يحمل اسمنا هذا المعنى: دلالة في السماء، وشفاء في الأرض."] },
+      { h: "ما نقدمه", p: ["عسل السدر والسمر واللبان والزهور البرية، تركيبات سهيل بالزعتر والزعفران، منتجات تجميل بالعسل، أعشاب مختارة، وهدايا نجهزها حسب طلبك."] },
+    ],
+    en: [
+      { p: ["Suhail is a honey, herbs and care shop in Souq Waqif Al Wakrah, Qatar. We choose honey from apiaries we know in Oman and the region, and fill and blend it in our shop."] },
+      { h: "Why Suhail?", p: ["Suhail is a star known across Arabia: when it rises, the nights cool and the good seasons begin. Our name carries that meaning: a sign in the sky, a cure on earth."] },
+      { h: "What we offer", p: ["Sidr, samar, frankincense and wildflower honey, Suhail thyme and saffron blends, honey beauty products, selected herbs, and gifts prepared to order."] },
+    ],
+  },
+  delivery: {
+    title_ar: "التوصيل",
+    title_en: "Delivery",
+    ar: [
+      { p: ["نوصل داخل قطر خلال 1 إلى 3 أيام عمل بعد تأكيد الطلب هاتفيا أو عبر واتساب."] },
+      { h: "رسوم التوصيل", p: ["تختلف الرسوم حسب المنطقة وتظهر قبل تأكيد الطلب. التوصيل مجاني للطلبات التي تتجاوز الحد المعلن في أعلى الموقع."] },
+      { h: "مواعيد التوصيل", p: ["يمكنك اختيار الفترة المفضلة: صباحا أو عصرا أو مساء، وسيتواصل معك المندوب قبل الوصول."] },
+    ],
+    en: [
+      { p: ["We deliver across Qatar within 1 to 3 working days after confirming your order by phone or WhatsApp."] },
+      { h: "Delivery fees", p: ["Fees depend on your area and are shown before you place the order. Delivery is free above the amount shown at the top of the site."] },
+      { h: "Delivery times", p: ["Choose your preferred window: morning, afternoon or evening. The driver will call before arriving."] },
+    ],
+  },
+  returns: {
+    title_ar: "الاستبدال والإرجاع",
+    title_en: "Returns and exchange",
+    ar: [
+      { p: ["يمكن استبدال أو إرجاع المنتجات غير المفتوحة وبحالتها الأصلية خلال 7 أيام من الاستلام."] },
+      { h: "منتجات لا يمكن إرجاعها", p: ["لأسباب صحية لا نقبل إرجاع العسل والأعشاب ومنتجات العناية بعد فتحها، إلا إذا وصل المنتج تالفا أو مختلفا عن طلبك."] },
+      { h: "كيف أطلب الاستبدال؟", p: ["تواصل معنا عبر صفحة التواصل أو واتساب مع رقم الطلب، وسنرتب الاستلام."] },
+    ],
+    en: [
+      { p: ["Unopened items in their original condition can be exchanged or returned within 7 days of delivery."] },
+      { h: "Non-returnable items", p: ["For hygiene reasons, opened honey, herbs and care products cannot be returned unless they arrived damaged or different from your order."] },
+      { h: "How to request an exchange", p: ["Contact us through the contact page or WhatsApp with your order number and we will arrange pickup."] },
+    ],
+  },
+  payments: {
+    title_ar: "الدفع",
+    title_en: "Payments",
+    ar: [
+      { p: ["الدفع حاليا عند الاستلام نقدا، أو بالبطاقة عند الباب إذا توفر جهاز الدفع مع المندوب."] },
+      { h: "الدفع الإلكتروني", p: ["نعمل على إضافة الدفع بالبطاقة عبر الموقع قريبا."] },
+    ],
+    en: [
+      { p: ["Payment is currently cash on delivery, or card at the door when the driver carries a card machine."] },
+      { h: "Online payment", p: ["Online card payment on the website is coming soon."] },
+    ],
+  },
+  faq: {
+    title_ar: "الأسئلة الشائعة",
+    title_en: "FAQ",
+    ar: [
+      { h: "هل العسل طبيعي؟", p: ["نختار العسل من مناحل نعرفها، ونطلب تحاليل للدفعات قبل البيع."] },
+      { h: "كيف أحفظ العسل؟", p: ["في مكان جاف بعيدا عن الشمس، بدرجة حرارة الغرفة. تبلور العسل أمر طبيعي ويمكن إعادته سائلا بحمام ماء دافئ."] },
+      { h: "هل توفرون كميات للشركات والمناسبات؟", p: ["نعم، أرسل طلبك من صفحة التواصل واختر طلب خاص أو كميات."] },
+      { h: "كم يستغرق التوصيل؟", p: ["من 1 إلى 3 أيام عمل داخل قطر بعد تأكيد الطلب."] },
+    ],
+    en: [
+      { h: "Is the honey natural?", p: ["We source from apiaries we know and request lab tests for batches before selling."] },
+      { h: "How should I store honey?", p: ["Keep it dry and away from sunlight at room temperature. Crystallisation is natural; a warm water bath makes it runny again."] },
+      { h: "Do you supply corporate and event quantities?", p: ["Yes, send your request from the contact page and choose special request."] },
+      { h: "How long does delivery take?", p: ["1 to 3 working days within Qatar after confirmation."] },
+    ],
+  },
+  privacy: {
+    title_ar: "سياسة الخصوصية",
+    title_en: "Privacy policy",
+    ar: [
+      { h: "ما البيانات التي نجمعها؟", p: ["الاسم ورقم الجوال والعنوان والبريد الإلكتروني عند الطلب أو إنشاء حساب أو الاشتراك في العروض، وتفاصيل الطلبات."] },
+      { h: "كيف نستخدمها؟", p: ["لتجهيز طلبك وتوصيله والتواصل معك بشأنه، ولإرسال العروض وجديد المواسم إذا اشتركت بها."] },
+      { h: "مشاركة البيانات", p: ["لا نبيع بياناتك. نشارك العنوان ورقم الجوال مع مندوب التوصيل فقط لإتمام الطلب."] },
+      { h: "حقوقك", p: ["يمكنك طلب تعديل بياناتك أو حذفها أو إلغاء الاشتراك في الرسائل في أي وقت عبر صفحة التواصل."] },
+      { h: "ملفات تعريف الارتباط", p: ["نستخدم ملفات ضرورية فقط لتسجيل الدخول وحفظ اللغة، ونحفظ السلة والمفضلة على جهازك."] },
+    ],
+    en: [
+      { h: "What we collect", p: ["Your name, mobile number, address and email when you order, create an account or subscribe, plus your order details."] },
+      { h: "How we use it", p: ["To prepare, deliver and contact you about your order, and to send offers and new harvests if you subscribed."] },
+      { h: "Sharing", p: ["We do not sell your data. We share your address and number only with the delivery driver to complete your order."] },
+      { h: "Your rights", p: ["You can ask us to update or delete your data, or unsubscribe from messages, at any time from the contact page."] },
+      { h: "Cookies", p: ["We only use essential cookies for sign-in and language. Your cart and wishlist are stored on your device."] },
+    ],
+  },
+  terms: {
+    title_ar: "الشروط والأحكام",
+    title_en: "Terms and conditions",
+    ar: [
+      { p: ["باستخدامك موقع سهيل وطلبك منه فإنك توافق على هذه الشروط."] },
+      { h: "الأسعار والتوفر", p: ["الأسعار بالريال القطري وتشمل ما يظهر في صفحة الطلب. قد تتغير الأسعار والكميات دون إشعار، ويعتمد الطلب بعد تأكيده من فريقنا."] },
+      { h: "أكواد الخصم", p: ["كود الترحيب للعملاء الجدد يستخدم مرة واحدة لكل عميل، ولا يجمع مع عروض أخرى ما لم يذكر غير ذلك."] },
+      { h: "المنتجات", p: ["منتجاتنا غذائية وتجميلية ولا تغني عن استشارة الطبيب. يرجى قراءة المكونات قبل الاستخدام، خاصة لمن لديه حساسية."] },
+      { h: "التواصل", p: ["لأي استفسار عن هذه الشروط تواصل معنا عبر صفحة التواصل."] },
+    ],
+    en: [
+      { p: ["By using the Suhail website and placing an order you agree to these terms."] },
+      { h: "Prices and availability", p: ["Prices are in Qatari riyals as shown at checkout. Prices and stock may change without notice, and orders are final once confirmed by our team."] },
+      { h: "Discount codes", p: ["The welcome code for new customers can be used once per customer and cannot be combined with other offers unless stated."] },
+      { h: "Products", p: ["Our products are food and cosmetic items and are not a substitute for medical advice. Please read ingredients before use, especially if you have allergies."] },
+      { h: "Contact", p: ["For any questions about these terms, reach us through the contact page."] },
+    ],
+  },
+};
+
+export const Route = createFileRoute("/info/$page")({
+  loader: ({ params }) => {
+    const page = PAGES[params.page];
+    if (!page) throw notFound();
+    return page;
+  },
+  head: ({ loaderData, params }) => ({
+    meta: loaderData ? [{ title: `${loaderData.title_ar} | ${loaderData.title_en} | Suhail` }] : [],
+    links: [{ rel: "canonical", href: `${SITE_URL}/info/${params.page}` }],
+  }),
+  component: InfoPage,
+});
+
+function InfoPage() {
+  const page = Route.useLoaderData();
+  const lang = useLang();
+  const blocks = pick(lang, page.ar, page.en);
+  return (
+    <>
+      <PageTitle title={pick(lang, page.title_ar, page.title_en)} />
+      <div className="mx-auto max-w-7xl px-4 md:px-8">
+        <div className="mt-10 max-w-[68ch] space-y-8">
+          {blocks.map((b, i) => (
+            <section key={i}>
+              {b.h ? <h2 className="font-display text-2xl text-goldhi">{b.h}</h2> : null}
+              {b.p.map((t, j) => (
+                <p key={j} className="mt-3 text-lg leading-loose text-cream/85">{t}</p>
+              ))}
+            </section>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}

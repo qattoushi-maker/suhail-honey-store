@@ -1,0 +1,868 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+
+import {
+  adminAddStaff,
+  adminAdjustStock,
+  adminChangePassword,
+  adminCustomers,
+  adminDashboard,
+  adminDiscounts,
+  adminGetSettings,
+  adminMessages,
+  adminOrder,
+  adminOrders,
+  adminProducts,
+  adminSaveDiscount,
+  adminSaveProduct,
+  adminSaveSettings,
+  adminSetMessage,
+  adminStaff,
+  adminStockMoves,
+  adminToggleStaff,
+  adminUpdateOrder,
+  type DiscountRow,
+} from "../lib/admin.functions";
+import { useLang } from "../lib/i18n";
+import {
+  CATEGORIES,
+  ORDER_STATUSES,
+  STATUS_LABELS,
+  money,
+  pick,
+  waLink,
+  type OrderStatus,
+  type Product,
+  type StoreSettings,
+} from "../lib/site";
+import { Btn, Card, Empty, L, Skeleton, Stat, aInput, downloadCsv, fmtDate, useA } from "./admin-ui";
+
+const statusTone: Record<string, string> = {
+  new: "bg-gold text-ground",
+  confirmed: "bg-sky-300/20 text-sky-200",
+  preparing: "bg-amber-300/20 text-amber-200",
+  out_for_delivery: "bg-indigo-300/20 text-indigo-200",
+  delivered: "bg-emerald-300/20 text-emerald-200",
+  cancelled: "bg-red-300/15 text-red-200",
+  returned: "bg-zinc-300/15 text-zinc-200",
+};
+
+function StatusPill({ s }: { s: string }) {
+  const lang = useLang();
+  const lab = STATUS_LABELS[s as OrderStatus];
+  return <span className={`rounded-full px-2.5 py-1 text-xs ${statusTone[s] ?? ""}`}>{lab ? pick(lang, lab.ar, lab.en) : s}</span>;
+}
+
+// ---------------- Dashboard ----------------
+export function DashboardTab({ go }: { go: (tab: string) => void }) {
+  const a = useA();
+  const lang = useLang();
+  const { data } = useQuery({ queryKey: ["dash"], queryFn: () => adminDashboard() });
+  if (!data) return <Skeleton />;
+  const newCount = data.byStatus.find((s) => s.status === "new")?.n ?? 0;
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat label={a("مبيعات اليوم", "Sales today")} value={money(data.today?.revenue ?? 0, lang)} sub={`${data.today?.orders ?? 0} ${a("طلب", "orders")}`} />
+        <Stat label={a("آخر 7 أيام", "Last 7 days")} value={money(data.week?.revenue ?? 0, lang)} sub={`${data.week?.orders ?? 0} ${a("طلب", "orders")}`} />
+        <Stat label={a("آخر 30 يوما", "Last 30 days")} value={money(data.month?.revenue ?? 0, lang)} sub={`${data.month?.orders ?? 0} ${a("طلب", "orders")}`} />
+        <Stat label={a("العملاء المسجلون", "Registered customers")} value={String(data.customers)} sub={`${data.openMessages} ${a("رسالة مفتوحة", "open messages")}`} />
+      </div>
+      {newCount ? (
+        <button type="button" onClick={() => go("orders")} className="w-full rounded-2xl bg-gold px-5 py-4 text-start font-semibold text-ground">
+          {a(`لديك ${newCount} طلب جديد بانتظار التأكيد`, `You have ${newCount} new orders waiting for confirmation`)}
+        </button>
+      ) : null}
+      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+        <Card title={a("المبيعات اليومية (30 يوما)", "Daily sales (30 days)")}>
+          {data.daily.length ? (
+            <div className="h-64" dir="ltr">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data.daily}>
+                  <XAxis dataKey="day" tick={{ fill: "#9DA9C0", fontSize: 11 }} tickFormatter={(d: string) => d.slice(5)} />
+                  <YAxis tick={{ fill: "#9DA9C0", fontSize: 11 }} width={48} />
+                  <Tooltip contentStyle={{ background: "#10234A", border: "1px solid rgba(196,154,108,.3)", color: "#F4E9DD" }} />
+                  <Bar dataKey="revenue" fill="#C49A6C" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <Empty text={a("لا توجد مبيعات بعد", "No sales yet")} />
+          )}
+        </Card>
+        <Card title={a("الأكثر مبيعا", "Best sellers")}>
+          {data.top.length ? (
+            <ul className="space-y-2 text-sm">
+              {data.top.map((p) => (
+                <li key={p.name} className="flex justify-between gap-3">
+                  <span>{pick(lang, p.name.split(" | ")[0], p.name.split(" | ")[1] ?? p.name)}</span>
+                  <span className="text-muted">{p.qty}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Empty text={a("لا توجد بيانات بعد", "No data yet")} />
+          )}
+        </Card>
+      </div>
+      <Card title={a(`تنبيه المخزون (${data.lowStock} أو أقل)`, `Low stock (${data.lowStock} or less)`)} actions={<Btn tone="ghost" onClick={() => go("stock")}>{a("إدارة المخزون", "Manage stock")}</Btn>}>
+        {data.low.length ? (
+          <ul className="grid gap-2 text-sm sm:grid-cols-2">
+            {data.low.map((v) => (
+              <li key={v.id} className="flex justify-between rounded-lg bg-ground px-3 py-2">
+                <span>
+                  {pick(lang, v.name_ar, v.name_en)} · {pick(lang, v.label_ar, v.label_en)}
+                </span>
+                <span className={v.stock === 0 ? "text-red-300" : "text-goldhi"}>{v.stock}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Empty text={a("كل المنتجات متوفرة بكميات جيدة", "All products are well stocked")} />
+        )}
+      </Card>
+    </div>
+  );
+}
+
+// ---------------- Orders ----------------
+export function OrdersTab() {
+  const a = useA();
+  const lang = useLang();
+  const [status, setStatus] = useState("");
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState<number | null>(null);
+  const { data } = useQuery({ queryKey: ["orders", status, q], queryFn: () => adminOrders({ data: { status, q } }) });
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={a("بحث برقم الطلب أو الاسم أو الجوال", "Search number, name or phone")} className={`${aInput} max-w-xs`} />
+        <select value={status} onChange={(e) => setStatus(e.target.value)} className={`${aInput} w-auto`}>
+          <option value="">{a("كل الحالات", "All statuses")}</option>
+          {ORDER_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {pick(lang, STATUS_LABELS[s].ar, STATUS_LABELS[s].en)}
+            </option>
+          ))}
+        </select>
+        {data?.length ? (
+          <Btn
+            tone="ghost"
+            onClick={() =>
+              downloadCsv("orders.csv", [
+                ["number", "date", "name", "phone", "zone", "address", "total", "status", "payment"],
+                ...data.map((o) => [o.number, o.created_at, o.name, o.phone, o.zone, o.address, o.total, o.status, o.payment_status]),
+              ])
+            }
+          >
+            {a("تصدير CSV", "Export CSV")}
+          </Btn>
+        ) : null}
+      </div>
+      {!data ? (
+        <Skeleton />
+      ) : !data.length ? (
+        <Empty text={a("لا توجد طلبات", "No orders")} />
+      ) : (
+        <div className="overflow-x-auto rounded-2xl border border-gold/15">
+          <table className="w-full min-w-[760px] text-sm">
+            <thead className="bg-navy text-muted">
+              <tr className="text-start">
+                <th className="p-3 text-start">{a("الطلب", "Order")}</th>
+                <th className="p-3 text-start">{a("العميل", "Customer")}</th>
+                <th className="p-3 text-start">{a("المنطقة", "Area")}</th>
+                <th className="p-3 text-start">{a("الإجمالي", "Total")}</th>
+                <th className="p-3 text-start">{a("الحالة", "Status")}</th>
+                <th className="p-3 text-start">{a("التاريخ", "Date")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gold/10">
+              {data.map((o) => (
+                <tr key={o.id} onClick={() => setOpen(o.id)} className="cursor-pointer hover:bg-navy/60">
+                  <td className="p-3 font-mono text-goldhi" dir="ltr">{o.number}</td>
+                  <td className="p-3">
+                    {o.name}
+                    <span className="block text-xs text-muted" dir="ltr">{o.phone}</span>
+                  </td>
+                  <td className="p-3">{pick(lang, o.zone.split(" | ")[0], o.zone.split(" | ")[1] ?? o.zone)}</td>
+                  <td className="p-3 tabular-nums">{money(o.total, lang)}</td>
+                  <td className="p-3"><StatusPill s={o.status} /></td>
+                  <td className="p-3 text-muted">{fmtDate(o.created_at, lang)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {open ? <OrderDrawer id={open} onClose={() => setOpen(null)} /> : null}
+    </div>
+  );
+}
+
+function OrderDrawer({ id, onClose }: { id: number; onClose: () => void }) {
+  const a = useA();
+  const lang = useLang();
+  const qc = useQueryClient();
+  const { data, refetch } = useQuery({ queryKey: ["order", id], queryFn: () => adminOrder({ data: { id } }) });
+  const [note, setNote] = useState<string | null>(null);
+  const update = async (patch: { status?: OrderStatus; payment_status?: "unpaid" | "paid" | "refunded"; admin_note?: string }) => {
+    await adminUpdateOrder({ data: { id, ...patch } });
+    await refetch();
+    void qc.invalidateQueries({ queryKey: ["orders"] });
+    void qc.invalidateQueries({ queryKey: ["dash"] });
+  };
+  const o = data?.order;
+  const groups = data ? [...new Set(data.items.map((i) => i.gift_group))] : [];
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-ground/70" onClick={onClose}>
+      <div className="h-full w-full max-w-xl overflow-y-auto border-s border-gold/20 bg-navy p-6" onClick={(e) => e.stopPropagation()}>
+        {!o || !data ? (
+          <Skeleton />
+        ) : (
+          <div className="space-y-6">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="font-mono text-xl text-goldhi" dir="ltr">{o.number}</p>
+                <p className="text-sm text-muted">{fmtDate(o.created_at, lang)}</p>
+              </div>
+              <button type="button" onClick={onClose} className="text-2xl text-muted hover:text-cream" aria-label="close">×</button>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <L label={a("حالة الطلب", "Order status")}>
+                <select value={o.status} onChange={(e) => void update({ status: e.target.value as OrderStatus })} className={aInput}>
+                  {ORDER_STATUSES.map((s) => (
+                    <option key={s} value={s}>{pick(lang, STATUS_LABELS[s].ar, STATUS_LABELS[s].en)}</option>
+                  ))}
+                </select>
+              </L>
+              <L label={a("حالة الدفع", "Payment")}>
+                <select value={o.payment_status} onChange={(e) => void update({ payment_status: e.target.value as "unpaid" | "paid" | "refunded" })} className={aInput}>
+                  <option value="unpaid">{a("غير مدفوع", "Unpaid")}</option>
+                  <option value="paid">{a("مدفوع", "Paid")}</option>
+                  <option value="refunded">{a("مسترد", "Refunded")}</option>
+                </select>
+              </L>
+            </div>
+            <p className="text-xs text-muted">{a("الإلغاء أو الإرجاع يعيد الكميات للمخزون تلقائيا.", "Cancelling or returning puts the items back in stock automatically.")}</p>
+            <div className="rounded-xl bg-ground p-4 text-sm">
+              <p className="font-semibold">{o.name}</p>
+              <p dir="ltr" className="text-start">{o.phone} {o.email ? `· ${o.email}` : ""}</p>
+              <p className="mt-2">{pick(lang, o.zone.split(" | ")[0], o.zone.split(" | ")[1] ?? o.zone)}، {o.address}</p>
+              {o.slot ? <p className="text-muted">{a("الوقت المفضل", "Preferred time")}: {o.slot}</p> : null}
+              {o.notes ? <p className="mt-2 text-muted">{a("ملاحظات", "Notes")}: {o.notes}</p> : null}
+              {o.gift_wrap ? <p className="mt-2 text-goldhi">{a("تغليف هدية", "Gift wrap")}: {o.gift_message || "-"}</p> : null}
+              <a
+                href={waLink(o.phone.startsWith("+") || o.phone.startsWith("974") ? o.phone : `974${o.phone}`, a(`مرحبا ${o.name}، معك سهيل بخصوص طلبك ${o.number}.`, `Hello ${o.name}, this is Suhail about your order ${o.number}.`))}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-block rounded-lg border border-[#1f8f55] px-3 py-1.5 text-[#4fd18b]"
+              >
+                {a("مراسلة العميل على واتساب", "Message customer on WhatsApp")}
+              </a>
+            </div>
+            <div>
+              {groups.map((g) => (
+                <div key={g} className="mb-3">
+                  {g && g !== "trays" ? <p className="mb-1 text-xs text-gold">{a("هدية", "Gift")}: {g.split(":").slice(2).join(":") || "-"} ({g.split(":")[1]})</p> : null}
+                  <ul className="divide-y divide-gold/10 text-sm">
+                    {data.items.filter((i) => i.gift_group === g).map((i) => (
+                      <li key={i.id} className="flex justify-between py-2">
+                        <span>
+                          {pick(lang, i.name.split(" | ")[0], i.name.split(" | ")[1] ?? i.name)}
+                          {i.variant_label ? <span className="text-muted"> · {pick(lang, i.variant_label.split(" | ")[0], i.variant_label.split(" | ")[1] ?? "")}</span> : null} x{i.qty}
+                        </span>
+                        <span className="tabular-nums">{money(i.price * i.qty, lang)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              <dl className="space-y-1 border-t border-gold/15 pt-3 text-sm">
+                <div className="flex justify-between"><dt>{a("المجموع", "Subtotal")}</dt><dd>{money(o.subtotal, lang)}</dd></div>
+                {o.discount ? <div className="flex justify-between"><dt>{a("خصم", "Discount")} ({o.discount_code})</dt><dd>- {money(o.discount, lang)}</dd></div> : null}
+                {o.extras_fee ? <div className="flex justify-between"><dt>{a("تغليف", "Wrapping")}</dt><dd>{money(o.extras_fee, lang)}</dd></div> : null}
+                <div className="flex justify-between"><dt>{a("توصيل", "Delivery")}</dt><dd>{money(o.delivery_fee, lang)}</dd></div>
+                <div className="flex justify-between text-base font-semibold text-goldhi"><dt>{a("الإجمالي", "Total")}</dt><dd>{money(o.total, lang)}</dd></div>
+              </dl>
+            </div>
+            <L label={a("ملاحظة داخلية", "Internal note")}>
+              <textarea rows={3} value={note ?? o.admin_note} onChange={(e) => setNote(e.target.value)} className={aInput} />
+            </L>
+            <div className="flex gap-2">
+              <Btn tone="ghost" onClick={() => void update({ admin_note: note ?? o.admin_note })}>{a("حفظ الملاحظة", "Save note")}</Btn>
+              <Link to="/admin/invoice/$number" params={{ number: o.number }} target="_blank" className="rounded-lg border border-gold/30 px-4 py-2 text-sm hover:border-gold">
+                {a("طباعة الفاتورة", "Print invoice")}
+              </Link>
+            </div>
+            <div>
+              <p className="mb-2 text-xs text-muted">{a("سجل الطلب", "History")}</p>
+              <ul className="space-y-1 text-xs text-muted">
+                {data.events.map((e, i) => (
+                  <li key={i}>{fmtDate(e.at, lang)} · <StatusPill s={e.status} /> · {e.by_name}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------------- Products ----------------
+type VDraft = { id?: number; label_ar: string; label_en: string; price: number; compare_at: number | null; stock: number; sku: string; active: boolean };
+type PDraft = {
+  id?: number; slug: string; category: "honey" | "beauty" | "special"; name_ar: string; name_en: string; desc_ar: string; desc_en: string;
+  image: string; tags: string; featured: boolean; active: boolean; sort: number; variants: VDraft[];
+};
+
+function toDraft(p?: Product): PDraft {
+  if (!p) return { slug: "", category: "honey", name_ar: "", name_en: "", desc_ar: "", desc_en: "", image: "", tags: "", featured: false, active: true, sort: 100, variants: [{ label_ar: "250 غ", label_en: "250 g", price: 0, compare_at: null, stock: 0, sku: "", active: true }] };
+  return {
+    id: p.id, slug: p.slug, category: p.category, name_ar: p.name_ar, name_en: p.name_en, desc_ar: p.desc_ar, desc_en: p.desc_en, image: p.image,
+    tags: p.tags, featured: !!p.featured, active: !!p.active, sort: p.sort,
+    variants: p.variants.map((v) => ({ id: v.id, label_ar: v.label_ar, label_en: v.label_en, price: v.price, compare_at: v.compare_at, stock: v.stock, sku: v.sku ?? "", active: !!v.active })),
+  };
+}
+
+export function ProductsTab() {
+  const a = useA();
+  const lang = useLang();
+  const { data, refetch } = useQuery({ queryKey: ["products"], queryFn: () => adminProducts() });
+  const [edit, setEdit] = useState<PDraft | null>(null);
+  if (edit) return <ProductEditor draft={edit} onClose={async () => { setEdit(null); await refetch(); }} />;
+  return (
+    <div className="space-y-4">
+      <Btn onClick={() => setEdit(toDraft())}>{a("+ منتج جديد", "+ New product")}</Btn>
+      {!data ? (
+        <Skeleton />
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {data.map((p) => (
+            <button key={p.id} type="button" onClick={() => setEdit(toDraft(p))} className={`flex gap-3 rounded-2xl border border-gold/15 bg-navy p-3 text-start hover:border-gold/50 ${p.active ? "" : "opacity-50"}`}>
+              <img src={p.image || "/assets/icons/comb.png"} alt="" width={72} height={72} className="h-18 w-18 shrink-0 rounded-xl bg-blush object-cover" />
+              <div className="min-w-0">
+                <p className="truncate font-semibold">{pick(lang, p.name_ar, p.name_en)}</p>
+                <p className="text-xs text-muted">
+                  {pick(lang, CATEGORIES.find((c) => c.id === p.category)?.ar ?? "", CATEGORIES.find((c) => c.id === p.category)?.en ?? "")}
+                  {p.featured ? ` · ${a("مميز", "Featured")}` : ""}
+                  {p.active ? "" : ` · ${a("مخفي", "Hidden")}`}
+                </p>
+                <p className="mt-1 text-xs text-muted">
+                  {p.variants.map((v) => `${pick(lang, v.label_ar, v.label_en)}: ${v.stock}`).join(" · ")}
+                </p>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ProductEditor({ draft, onClose }: { draft: PDraft; onClose: () => Promise<void> }) {
+  const a = useA();
+  const [d, setD] = useState<PDraft>(draft);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const set = <K extends keyof PDraft>(k: K, v: PDraft[K]) => setD((x) => ({ ...x, [k]: v }));
+  const setV = (i: number, patch: Partial<VDraft>) => setD((x) => ({ ...x, variants: x.variants.map((v, j) => (j === i ? { ...v, ...patch } : v)) }));
+
+  async function upload(file: File) {
+    setUploading(true);
+    setErr("");
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const r = await fetch("/api/admin/upload", { method: "POST", body: form });
+      const j = (await r.json()) as { ok: boolean; url?: string; error?: string };
+      if (j.ok && j.url) set("image", j.url);
+      else setErr(j.error === "too_big" ? a("الصورة أكبر من 5 ميغا", "Image is over 5 MB") : a("تعذر رفع الصورة", "Upload failed"));
+    } catch {
+      setErr(a("تعذر رفع الصورة", "Upload failed"));
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function save() {
+    setBusy(true);
+    setErr("");
+    try {
+      const r = await adminSaveProduct({ data: { ...d, slug: d.slug || d.name_en.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") } });
+      if (!r.ok) setErr(r.error === "slug_taken" ? a("الرابط مستخدم لمنتج آخر", "That URL name is used by another product") : a("تعذر الحفظ", "Could not save"));
+      else await onClose();
+    } catch {
+      setErr(a("تأكد من تعبئة الحقول (الرابط بأحرف إنجليزية صغيرة وأرقام وشرطة فقط)", "Check the fields (URL name: lowercase letters, numbers and hyphens)"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold text-gold">{d.id ? a("تعديل منتج", "Edit product") : a("منتج جديد", "New product")}</h2>
+        <Btn tone="ghost" onClick={() => void onClose()}>{a("رجوع", "Back")}</Btn>
+      </div>
+      <div className="grid gap-5 lg:grid-cols-[260px_1fr]">
+        <div className="space-y-3">
+          <img src={d.image || "/assets/icons/comb.png"} alt="" width={260} height={260} className="aspect-square w-full rounded-2xl bg-blush object-cover" />
+          <label className="block cursor-pointer rounded-lg border border-dashed border-gold/40 px-3 py-2 text-center text-sm hover:border-gold">
+            {uploading ? a("جار الرفع...", "Uploading...") : a("رفع صورة جديدة", "Upload new image")}
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} />
+          </label>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <L label={a("الاسم بالعربية", "Name (Arabic)")}><input value={d.name_ar} onChange={(e) => set("name_ar", e.target.value)} className={aInput} /></L>
+          <L label={a("الاسم بالإنجليزية", "Name (English)")}><input dir="ltr" value={d.name_en} onChange={(e) => set("name_en", e.target.value)} className={aInput} /></L>
+          <L label={a("التصنيف", "Category")}>
+            <select value={d.category} onChange={(e) => set("category", e.target.value as PDraft["category"])} className={aInput}>
+              {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.ar} | {c.en}</option>)}
+            </select>
+          </L>
+          <L label={a("الرابط (إنجليزي)", "URL name")}><input dir="ltr" value={d.slug} onChange={(e) => set("slug", e.target.value)} placeholder="sidr-honey" className={aInput} /></L>
+          <L label={a("الوصف بالعربية", "Description (Arabic)")}><textarea rows={4} value={d.desc_ar} onChange={(e) => set("desc_ar", e.target.value)} className={aInput} /></L>
+          <L label={a("الوصف بالإنجليزية", "Description (English)")}><textarea dir="ltr" rows={4} value={d.desc_en} onChange={(e) => set("desc_en", e.target.value)} className={aInput} /></L>
+          <L label={a("وسوم الاختبار (مثل strong,thick,gift)", "Quiz tags (e.g. strong,thick,gift)")}><input dir="ltr" value={d.tags} onChange={(e) => set("tags", e.target.value)} className={aInput} /></L>
+          <L label={a("الترتيب", "Sort order")}><input type="number" value={d.sort} onChange={(e) => set("sort", Number(e.target.value))} className={aInput} /></L>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={d.featured} onChange={(e) => set("featured", e.target.checked)} /> {a("يظهر في مختارات سهيل", "Show in Suhail picks")}</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={d.active} onChange={(e) => set("active", e.target.checked)} /> {a("ظاهر في المتجر", "Visible in store")}</label>
+        </div>
+      </div>
+      <Card title={a("الأحجام والأسعار والمخزون", "Sizes, prices and stock")}>
+        <div className="space-y-3">
+          {d.variants.map((v, i) => (
+            <div key={i} className="grid grid-cols-2 gap-2 rounded-xl bg-ground p-3 sm:grid-cols-7">
+              <L label={a("الحجم عربي", "Size AR")}><input value={v.label_ar} onChange={(e) => setV(i, { label_ar: e.target.value })} className={aInput} /></L>
+              <L label={a("الحجم إنجليزي", "Size EN")}><input dir="ltr" value={v.label_en} onChange={(e) => setV(i, { label_en: e.target.value })} className={aInput} /></L>
+              <L label={a("السعر", "Price")}><input type="number" min={0} value={v.price} onChange={(e) => setV(i, { price: Number(e.target.value) })} className={aInput} /></L>
+              <L label={a("السعر قبل الخصم", "Was price")}><input type="number" min={0} value={v.compare_at ?? ""} onChange={(e) => setV(i, { compare_at: e.target.value ? Number(e.target.value) : null })} className={aInput} /></L>
+              <L label={a("المخزون", "Stock")}><input type="number" min={0} value={v.stock} onChange={(e) => setV(i, { stock: Number(e.target.value) })} className={aInput} /></L>
+              <L label="SKU"><input dir="ltr" value={v.sku} onChange={(e) => setV(i, { sku: e.target.value })} className={aInput} /></L>
+              <label className="flex items-end gap-2 pb-2 text-xs"><input type="checkbox" checked={v.active} onChange={(e) => setV(i, { active: e.target.checked })} /> {a("مفعل", "Active")}</label>
+            </div>
+          ))}
+          <Btn tone="ghost" onClick={() => setD((x) => ({ ...x, variants: [...x.variants, { label_ar: "", label_en: "", price: 0, compare_at: null, stock: 0, sku: "", active: true }] }))}>
+            {a("+ حجم آخر", "+ Another size")}
+          </Btn>
+        </div>
+      </Card>
+      {err ? <p className="text-sm text-red-300">{err}</p> : null}
+      <Btn onClick={() => void save()} disabled={busy}>{busy ? a("جار الحفظ...", "Saving...") : a("حفظ المنتج", "Save product")}</Btn>
+    </div>
+  );
+}
+
+// ---------------- Stock ----------------
+export function StockTab() {
+  const a = useA();
+  const lang = useLang();
+  const qc = useQueryClient();
+  const { data } = useQuery({ queryKey: ["products"], queryFn: () => adminProducts() });
+  const moves = useQuery({ queryKey: ["moves"], queryFn: () => adminStockMoves() });
+  const [amounts, setAmounts] = useState<Record<number, string>>({});
+  const [reason, setReason] = useState<"restock" | "damage" | "count" | "return" | "other">("restock");
+  const adjust = async (variantId: number, sign: 1 | -1) => {
+    const n = Math.abs(Number(amounts[variantId] || "0"));
+    if (!n) return;
+    await adminAdjustStock({ data: { variantId, delta: sign * n, reason } });
+    setAmounts((m) => ({ ...m, [variantId]: "" }));
+    void qc.invalidateQueries({ queryKey: ["products"] });
+    void qc.invalidateQueries({ queryKey: ["moves"] });
+    void qc.invalidateQueries({ queryKey: ["dash"] });
+  };
+  const reasons = { restock: a("توريد جديد", "Restock"), damage: a("تالف", "Damaged"), count: a("جرد", "Stock count"), return: a("مرتجع", "Return"), other: a("أخرى", "Other") };
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <span className="text-muted">{a("سبب التعديل", "Reason")}</span>
+        <select value={reason} onChange={(e) => setReason(e.target.value as typeof reason)} className={`${aInput} w-auto`}>
+          {Object.entries(reasons).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+        {data ? (
+          <Btn
+            tone="ghost"
+            onClick={() =>
+              downloadCsv("stock.csv", [["product", "size", "sku", "price", "stock"], ...data.flatMap((p) => p.variants.map((v) => [p.name_en, v.label_en, v.sku ?? "", v.price, v.stock]))])
+            }
+          >
+            {a("تصدير المخزون", "Export stock")}
+          </Btn>
+        ) : null}
+      </div>
+      {!data ? (
+        <Skeleton />
+      ) : (
+        <div className="overflow-x-auto rounded-2xl border border-gold/15">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead className="bg-navy text-muted">
+              <tr>
+                <th className="p-3 text-start">{a("المنتج", "Product")}</th>
+                <th className="p-3 text-start">{a("الحجم", "Size")}</th>
+                <th className="p-3 text-start">{a("المتوفر", "In stock")}</th>
+                <th className="p-3 text-start">{a("تعديل", "Adjust")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gold/10">
+              {data.flatMap((p) =>
+                p.variants.map((v) => (
+                  <tr key={v.id}>
+                    <td className="p-3">{pick(lang, p.name_ar, p.name_en)}</td>
+                    <td className="p-3 text-muted">{pick(lang, v.label_ar, v.label_en)}</td>
+                    <td className={`p-3 font-semibold tabular-nums ${v.stock === 0 ? "text-red-300" : v.stock <= 5 ? "text-goldhi" : ""}`}>{v.stock}</td>
+                    <td className="p-3">
+                      <div className="flex items-center gap-2">
+                        <input type="number" min={0} value={amounts[v.id] ?? ""} onChange={(e) => setAmounts((m) => ({ ...m, [v.id]: e.target.value }))} className={`${aInput} w-20`} placeholder="0" />
+                        <button type="button" onClick={() => void adjust(v.id, 1)} className="rounded-lg bg-emerald-400/15 px-3 py-1.5 text-emerald-200">+</button>
+                        <button type="button" onClick={() => void adjust(v.id, -1)} className="rounded-lg bg-red-400/15 px-3 py-1.5 text-red-200">-</button>
+                      </div>
+                    </td>
+                  </tr>
+                )),
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <Card title={a("سجل حركة المخزون", "Stock history")}>
+        {!moves.data ? (
+          <Skeleton />
+        ) : !moves.data.length ? (
+          <Empty text={a("لا توجد حركات بعد", "No movements yet")} />
+        ) : (
+          <ul className="max-h-96 space-y-1 overflow-y-auto text-xs">
+            {moves.data.map((m) => (
+              <li key={m.id} className="flex flex-wrap gap-x-3 border-b border-gold/10 py-1.5">
+                <span className="text-muted">{fmtDate(m.at, lang)}</span>
+                <span>{m.name_ar} · {m.label_ar}</span>
+                <span className={m.delta > 0 ? "text-emerald-300" : "text-red-300"}>{m.delta > 0 ? `+${m.delta}` : m.delta}</span>
+                <span className="text-muted">{m.reason} {m.ref}</span>
+                <span className="text-muted">{m.by_name}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+// ---------------- Customers ----------------
+export function CustomersTab() {
+  const a = useA();
+  const lang = useLang();
+  const { data } = useQuery({ queryKey: ["customers"], queryFn: () => adminCustomers() });
+  if (!data) return <Skeleton />;
+  return (
+    <div className="space-y-6">
+      <Card
+        title={a(`قائمة البريد (${data.subscribers.length})`, `Email list (${data.subscribers.length})`)}
+        actions={<Btn tone="ghost" onClick={() => downloadCsv("subscribers.csv", [["email", "source", "welcome_code", "date"], ...data.subscribers.map((s) => [s.email, s.source, s.code, s.created_at])])}>{a("تصدير CSV", "Export CSV")}</Btn>}
+      >
+        <p className="mb-3 text-xs text-muted">{a("تشمل المشتركين من نافذة خصم 10% ومن أسفل الموقع. صدّر القائمة لاستخدامها في برنامج الرسائل البريدية.", "Includes sign-ups from the 10% pop-up and the footer. Export it to use in your email tool.")}</p>
+        {data.subscribers.length ? (
+          <ul className="max-h-72 space-y-1 overflow-y-auto text-sm">
+            {data.subscribers.map((s) => (
+              <li key={s.email} className="flex flex-wrap justify-between gap-2 border-b border-gold/10 py-1.5">
+                <span dir="ltr">{s.email}</span>
+                <span className="text-xs text-muted">{s.source === "welcome" ? a("خصم الترحيب", "Welcome offer") : a("الاشتراك", "Newsletter")} {s.code ? `· ${s.code}` : ""}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <Empty text={a("لا يوجد مشتركون بعد", "No subscribers yet")} />}
+      </Card>
+      <Card title={a("العملاء المسجلون", "Registered customers")}>
+        {data.registered.length ? (
+          <ul className="divide-y divide-gold/10 text-sm">
+            {data.registered.map((c) => (
+              <li key={c.id} className="flex flex-wrap justify-between gap-2 py-2">
+                <span>{c.name} <span className="text-muted" dir="ltr">{c.email} {c.phone}</span></span>
+                <span className="text-muted">{c.orders} {a("طلب", "orders")} · {money(c.spent, lang)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <Empty text={a("لا يوجد عملاء مسجلون بعد", "No registered customers yet")} />}
+      </Card>
+      <Card title={a("عملاء بدون حساب", "Guest customers")}>
+        {data.guests.length ? (
+          <ul className="divide-y divide-gold/10 text-sm">
+            {data.guests.map((c) => (
+              <li key={c.phone} className="flex flex-wrap justify-between gap-2 py-2">
+                <span>{c.name} <span className="text-muted" dir="ltr">{c.phone}</span></span>
+                <span className="text-muted">{c.orders} {a("طلب", "orders")} · {money(c.spent, lang)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <Empty text={a("لا يوجد", "None yet")} />}
+      </Card>
+    </div>
+  );
+}
+
+// ---------------- Discounts ----------------
+export function DiscountsTab({ owner }: { owner: boolean }) {
+  const a = useA();
+  const { data, refetch } = useQuery({ queryKey: ["discounts"], queryFn: () => adminDiscounts() });
+  const [d, setD] = useState<Partial<DiscountRow>>({ kind: "percent", value: 10, min_subtotal: 0, max_uses: 0, active: 1, expires_at: "" });
+  const [err, setErr] = useState("");
+  const manual = (data ?? []).filter((x) => !x.code.startsWith("SUHAIL10-"));
+  const welcome = (data ?? []).filter((x) => x.code.startsWith("SUHAIL10-"));
+  async function save() {
+    setErr("");
+    try {
+      const r = await adminSaveDiscount({
+        data: { id: d.id, code: d.code ?? "", kind: (d.kind as "percent" | "fixed") ?? "percent", value: Number(d.value), min_subtotal: Number(d.min_subtotal ?? 0), max_uses: Number(d.max_uses ?? 0), active: !!d.active, expires_at: d.expires_at ?? "" },
+      });
+      if (!r.ok) setErr(a("هذا الكود موجود", "Code already exists"));
+      else {
+        setD({ kind: "percent", value: 10, min_subtotal: 0, max_uses: 0, active: 1, expires_at: "" });
+        await refetch();
+      }
+    } catch {
+      setErr(a("تحقق من الكود (3 أحرف أو أكثر بالإنجليزية والأرقام)", "Check the code (3+ letters/numbers)"));
+    }
+  }
+  return (
+    <div className="space-y-6">
+      {owner ? (
+        <Card title={d.id ? a("تعديل كود", "Edit code") : a("كود خصم جديد", "New discount code")}>
+          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <L label={a("الكود", "Code")}><input dir="ltr" value={d.code ?? ""} onChange={(e) => setD({ ...d, code: e.target.value.toUpperCase() })} className={aInput} placeholder="EID20" /></L>
+            <L label={a("النوع", "Type")}>
+              <select value={d.kind} onChange={(e) => setD({ ...d, kind: e.target.value })} className={aInput}>
+                <option value="percent">%</option>
+                <option value="fixed">{a("مبلغ ثابت", "Fixed amount")}</option>
+              </select>
+            </L>
+            <L label={a("القيمة", "Value")}><input type="number" value={d.value ?? 0} onChange={(e) => setD({ ...d, value: Number(e.target.value) })} className={aInput} /></L>
+            <L label={a("حد أدنى للطلب", "Min order")}><input type="number" value={d.min_subtotal ?? 0} onChange={(e) => setD({ ...d, min_subtotal: Number(e.target.value) })} className={aInput} /></L>
+            <L label={a("عدد الاستخدامات (0 بلا حد)", "Max uses (0 = no limit)")}><input type="number" value={d.max_uses ?? 0} onChange={(e) => setD({ ...d, max_uses: Number(e.target.value) })} className={aInput} /></L>
+            <L label={a("ينتهي في", "Expires")}><input type="date" value={d.expires_at ?? ""} onChange={(e) => setD({ ...d, expires_at: e.target.value })} className={aInput} /></L>
+          </div>
+          <div className="mt-3 flex items-center gap-4">
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!d.active} onChange={(e) => setD({ ...d, active: e.target.checked ? 1 : 0 })} /> {a("مفعل", "Active")}</label>
+            <Btn onClick={() => void save()}>{a("حفظ", "Save")}</Btn>
+            {d.id ? <Btn tone="ghost" onClick={() => setD({ kind: "percent", value: 10, active: 1 })}>{a("إلغاء", "Cancel")}</Btn> : null}
+          </div>
+          {err ? <p className="mt-2 text-sm text-red-300">{err}</p> : null}
+        </Card>
+      ) : null}
+      <Card title={a("الأكواد", "Codes")}>
+        {!data ? <Skeleton /> : !manual.length ? <Empty text={a("لا توجد أكواد", "No codes yet")} /> : (
+          <ul className="divide-y divide-gold/10 text-sm">
+            {manual.map((x) => (
+              <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className={`font-mono ${x.active ? "text-goldhi" : "text-muted line-through"}`} dir="ltr">{x.code}</span>
+                <span>{x.kind === "percent" ? `${x.value}%` : `${x.value} QAR`}</span>
+                <span className="text-muted">{a("استخدم", "Used")} {x.used}{x.max_uses ? `/${x.max_uses}` : ""}</span>
+                <span className="text-muted">{x.expires_at || "-"}</span>
+                {owner ? <button type="button" onClick={() => setD(x)} className="text-goldhi underline">{a("تعديل", "Edit")}</button> : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+      <Card title={a("أكواد الترحيب 10% (تنشأ تلقائيا)", "10% welcome codes (created automatically)")}>
+        <p className="text-sm text-muted">
+          {a(`صدر ${welcome.length} كود، واستخدم منها ${welcome.filter((w) => w.used > 0).length}.`, `${welcome.length} issued, ${welcome.filter((w) => w.used > 0).length} used.`)}
+        </p>
+      </Card>
+    </div>
+  );
+}
+
+// ---------------- Messages ----------------
+export function MessagesTab() {
+  const a = useA();
+  const lang = useLang();
+  const { data, refetch } = useQuery({ queryKey: ["messages"], queryFn: () => adminMessages() });
+  const kinds: Record<string, string> = { general: a("استفسار", "Question"), special: a("طلب خاص", "Special request"), support: a("مساعدة في طلب", "Order help") };
+  if (!data) return <Skeleton />;
+  if (!data.length) return <Empty text={a("لا توجد رسائل", "No messages")} />;
+  return (
+    <ul className="space-y-3">
+      {data.map((m) => (
+        <li key={m.id} className={`rounded-2xl border border-gold/15 bg-navy p-4 ${m.status === "done" ? "opacity-60" : ""}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span className="font-semibold">{m.name} <span className="text-muted" dir="ltr">{m.phone} {m.email}</span></span>
+            <span className="text-xs text-muted">{kinds[m.kind] ?? m.kind} · {fmtDate(m.created_at, lang)}</span>
+          </div>
+          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-cream/85">{m.body}</p>
+          <div className="mt-3 flex gap-2">
+            {m.phone ? <a href={waLink(m.phone.startsWith("+") || m.phone.startsWith("974") ? m.phone : `974${m.phone}`, "")} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[#1f8f55] px-3 py-1.5 text-xs text-[#4fd18b]">WhatsApp</a> : null}
+            <Btn tone="ghost" onClick={async () => { await adminSetMessage({ data: { id: m.id, status: m.status === "open" ? "done" : "open" } }); await refetch(); }}>
+              {m.status === "open" ? a("تم الرد", "Mark done") : a("إعادة فتح", "Reopen")}
+            </Btn>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// ---------------- Settings ----------------
+export function SettingsTab({ owner }: { owner: boolean }) {
+  const { data } = useQuery({ queryKey: ["settings"], queryFn: () => adminGetSettings() });
+  if (!data) return <Skeleton />;
+  return <SettingsForm initial={data} owner={owner} />;
+}
+
+function SettingsForm({ initial, owner }: { initial: StoreSettings; owner: boolean }) {
+  const a = useA();
+  const [s, setS] = useState<StoreSettings>(initial);
+  const [msg, setMsg] = useState("");
+  const set = <K extends keyof StoreSettings>(k: K, v: StoreSettings[K]) => setS((x) => ({ ...x, [k]: v }));
+  return (
+    <div className="space-y-6">
+      {!owner ? <p className="text-sm text-goldhi">{a("الإعدادات للمالك فقط، يمكنك المشاهدة.", "Settings are owner only. View only.")}</p> : null}
+      <Card title={a("التواصل", "Contact")}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <L label={a("رقم واتساب لاستقبال الطلبات (مع رمز الدولة 974)", "WhatsApp number for orders (with 974)")}><input dir="ltr" value={s.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} placeholder="97455555555" className={aInput} /></L>
+          <L label={a("البريد الإلكتروني", "Email")}><input dir="ltr" value={s.email} onChange={(e) => set("email", e.target.value)} className={aInput} /></L>
+          <L label={a("العنوان عربي", "Address AR")}><input value={s.address_ar} onChange={(e) => set("address_ar", e.target.value)} className={aInput} /></L>
+          <L label={a("العنوان إنجليزي", "Address EN")}><input dir="ltr" value={s.address_en} onChange={(e) => set("address_en", e.target.value)} className={aInput} /></L>
+          <L label={a("ساعات العمل عربي", "Hours AR")}><input value={s.hours_ar} onChange={(e) => set("hours_ar", e.target.value)} className={aInput} /></L>
+          <L label={a("ساعات العمل إنجليزي", "Hours EN")}><input dir="ltr" value={s.hours_en} onChange={(e) => set("hours_en", e.target.value)} className={aInput} /></L>
+        </div>
+      </Card>
+      <Card title={a("شريط الإعلان أعلى الموقع", "Announcement bar")}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <L label={a("عربي", "Arabic")}><input value={s.announcement_ar} onChange={(e) => set("announcement_ar", e.target.value)} className={aInput} /></L>
+          <L label={a("إنجليزي", "English")}><input dir="ltr" value={s.announcement_en} onChange={(e) => set("announcement_en", e.target.value)} className={aInput} /></L>
+        </div>
+      </Card>
+      <Card title={a("التوصيل والرسوم", "Delivery and fees")}>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <L label={a("توصيل مجاني فوق (0 لإيقافه)", "Free delivery over (0 = off)")}><input type="number" value={s.freeDeliveryOver} onChange={(e) => set("freeDeliveryOver", Number(e.target.value))} className={aInput} /></L>
+          <L label={a("رسوم تغليف الهدية", "Gift wrap fee")}><input type="number" value={s.giftWrapFee} onChange={(e) => set("giftWrapFee", Number(e.target.value))} className={aInput} /></L>
+          <L label={a("تنبيه المخزون عند", "Low stock alert at")}><input type="number" value={s.lowStock} onChange={(e) => set("lowStock", Number(e.target.value))} className={aInput} /></L>
+        </div>
+        <p className="mb-2 mt-5 text-xs text-muted">{a("مناطق التوصيل", "Delivery areas")}</p>
+        <div className="space-y-2">
+          {s.zones.map((z, i) => (
+            <div key={i} className="grid grid-cols-[1fr_1fr_90px_auto] gap-2">
+              <input value={z.ar} onChange={(e) => set("zones", s.zones.map((x, j) => (j === i ? { ...x, ar: e.target.value } : x)))} className={aInput} />
+              <input dir="ltr" value={z.en} onChange={(e) => set("zones", s.zones.map((x, j) => (j === i ? { ...x, en: e.target.value } : x)))} className={aInput} />
+              <input type="number" value={z.fee} onChange={(e) => set("zones", s.zones.map((x, j) => (j === i ? { ...x, fee: Number(e.target.value) } : x)))} className={aInput} />
+              <button type="button" onClick={() => set("zones", s.zones.filter((_, j) => j !== i))} className="px-2 text-red-300" aria-label="remove">×</button>
+            </div>
+          ))}
+          <Btn tone="ghost" onClick={() => set("zones", [...s.zones, { id: `zone-${s.zones.length + 1}-${Date.now() % 10000}`, ar: "", en: "", fee: 20 }])}>{a("+ منطقة", "+ Area")}</Btn>
+        </div>
+      </Card>
+      {owner ? (
+        <div className="flex items-center gap-3">
+          <Btn
+            onClick={async () => {
+              setMsg("");
+              try {
+                await adminSaveSettings({ data: s });
+                setMsg(a("تم الحفظ", "Saved"));
+              } catch {
+                setMsg(a("تعذر الحفظ، تأكد من الحقول", "Could not save, check the fields"));
+              }
+            }}
+          >
+            {a("حفظ الإعدادات", "Save settings")}
+          </Btn>
+          {msg ? <span className="text-sm text-goldhi">{msg}</span> : null}
+        </div>
+      ) : null}
+      <PasswordCard />
+    </div>
+  );
+}
+
+function PasswordCard() {
+  const a = useA();
+  const [cur, setCur] = useState("");
+  const [next, setNext] = useState("");
+  const [msg, setMsg] = useState("");
+  return (
+    <Card title={a("تغيير كلمة المرور", "Change password")}>
+      <div className="grid max-w-xl gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <L label={a("الحالية", "Current")}><input type="password" value={cur} onChange={(e) => setCur(e.target.value)} className={aInput} /></L>
+        <L label={a("الجديدة (10 أحرف على الأقل)", "New (10+ characters)")}><input type="password" value={next} onChange={(e) => setNext(e.target.value)} className={aInput} /></L>
+        <Btn
+          tone="ghost"
+          onClick={async () => {
+            try {
+              const r = await adminChangePassword({ data: { current: cur, next } });
+              setMsg(r.ok ? a("تم التغيير", "Changed") : a("كلمة المرور الحالية غير صحيحة", "Current password is wrong"));
+            } catch {
+              setMsg(a("كلمة المرور الجديدة قصيرة", "New password is too short"));
+            }
+          }}
+        >
+          {a("تغيير", "Change")}
+        </Btn>
+      </div>
+      {msg ? <p className="mt-2 text-sm text-goldhi">{msg}</p> : null}
+    </Card>
+  );
+}
+
+// ---------------- Staff ----------------
+export function StaffTab() {
+  const a = useA();
+  const lang = useLang();
+  const { data, refetch } = useQuery({ queryKey: ["staff"], queryFn: () => adminStaff() });
+  const [f, setF] = useState({ name: "", email: "", password: "", role: "staff" as "staff" | "owner" });
+  const [msg, setMsg] = useState("");
+  return (
+    <div className="space-y-6">
+      <Card title={a("إضافة موظف", "Add team member")}>
+        <p className="mb-3 text-xs text-muted">{a("الموظف يدير الطلبات والمنتجات والمخزون والرسائل. المالك فقط يغير الإعدادات والخصومات والفريق.", "Staff manage orders, products, stock and messages. Only owners change settings, discounts and the team.")}</p>
+        <div className="grid gap-3 sm:grid-cols-4">
+          <L label={a("الاسم", "Name")}><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={aInput} /></L>
+          <L label={a("البريد", "Email")}><input dir="ltr" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={aInput} /></L>
+          <L label={a("كلمة مرور مؤقتة (10+)", "Temporary password (10+)")}><input type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} className={aInput} /></L>
+          <L label={a("الصلاحية", "Role")}>
+            <select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as "staff" | "owner" })} className={aInput}>
+              <option value="staff">{a("موظف", "Staff")}</option>
+              <option value="owner">{a("مالك", "Owner")}</option>
+            </select>
+          </L>
+        </div>
+        <div className="mt-3 flex items-center gap-3">
+          <Btn
+            onClick={async () => {
+              setMsg("");
+              try {
+                const r = await adminAddStaff({ data: f });
+                if (r.ok) {
+                  setF({ name: "", email: "", password: "", role: "staff" });
+                  await refetch();
+                } else setMsg(a("البريد مستخدم", "Email already used"));
+              } catch {
+                setMsg(a("تحقق من الحقول", "Check the fields"));
+              }
+            }}
+          >
+            {a("إضافة", "Add")}
+          </Btn>
+          {msg ? <span className="text-sm text-red-300">{msg}</span> : null}
+        </div>
+      </Card>
+      <Card title={a("الفريق", "Team")}>
+        {!data ? <Skeleton /> : (
+          <ul className="divide-y divide-gold/10 text-sm">
+            {data.map((m) => (
+              <li key={m.id} className={`flex flex-wrap items-center justify-between gap-2 py-2 ${m.active ? "" : "opacity-50"}`}>
+                <span>{m.name} <span className="text-muted" dir="ltr">{m.email}</span></span>
+                <span className="text-muted">{m.role === "owner" ? a("مالك", "Owner") : a("موظف", "Staff")} · {fmtDate(m.created_at, lang)}</span>
+                <Btn tone={m.active ? "danger" : "ghost"} onClick={async () => { await adminToggleStaff({ data: { id: m.id, active: !m.active } }); await refetch(); }}>
+                  {m.active ? a("إيقاف", "Disable") : a("تفعيل", "Enable")}
+                </Btn>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}

@@ -1,0 +1,173 @@
+import { z } from "zod";
+import { all, first, getSettings } from "./db.server";
+import { TRAYS, type TrayId } from "./site";
+
+export const LineInput = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("item"), variantId: z.number().int().positive(), qty: z.number().int().min(1).max(50) }),
+  z.object({
+    kind: z.literal("gift"),
+    tray: z.enum(["small", "medium", "large"]),
+    variantIds: z.array(z.number().int().positive()).min(1).max(4),
+    message: z.string().max(300).default(""),
+    qty: z.number().int().min(1).max(10),
+  }),
+]);
+
+export const QuoteInput = z.object({
+  lines: z.array(LineInput).min(1).max(60),
+  zone: z.string().max(40).default(""),
+  giftWrap: z.boolean().default(false),
+  code: z.string().max(40).default(""),
+});
+export type QuoteInputT = z.infer<typeof QuoteInput>;
+
+type VRow = {
+  id: number;
+  product_id: number;
+  label_ar: string;
+  label_en: string;
+  price: number;
+  stock: number;
+  active: number;
+  p_active: number;
+  name_ar: string;
+  name_en: string;
+};
+
+export type QuotedItem = {
+  variantId: number;
+  productId: number;
+  name: string;
+  label: string;
+  qty: number;
+  price: number;
+  group: string;
+};
+
+export type Quote = {
+  ok: boolean;
+  errors: string[];
+  items: QuotedItem[];
+  subtotal: number;
+  traysFee: number;
+  giftWrapFee: number;
+  discount: number;
+  discountCode: string;
+  discountError: string;
+  deliveryFee: number;
+  total: number;
+  needs: Record<number, number>;
+};
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+export async function computeQuote(input: QuoteInputT): Promise<Quote> {
+  const settings = await getSettings();
+  const ids = new Set<number>();
+  for (const l of input.lines) {
+    if (l.kind === "item") ids.add(l.variantId);
+    else l.variantIds.forEach((v) => ids.add(v));
+  }
+  const idList = [...ids];
+  const marks = idList.map(() => "?").join(",");
+  const rows = await all<VRow>(
+    `SELECT v.id, v.product_id, v.label_ar, v.label_en, v.price, v.stock, v.active, p.active AS p_active, p.name_ar, p.name_en
+     FROM variants v JOIN products p ON p.id = v.product_id WHERE v.id IN (${marks})`,
+    ...idList,
+  );
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const errors: string[] = [];
+  const items: QuotedItem[] = [];
+  const needs: Record<number, number> = {};
+  let traysFee = 0;
+
+  const add = (vid: number, qty: number, group: string) => {
+    const v = byId.get(vid);
+    if (!v || !v.active || !v.p_active) {
+      errors.push(`unavailable:${vid}`);
+      return;
+    }
+    needs[vid] = (needs[vid] ?? 0) + qty;
+    items.push({
+      variantId: v.id,
+      productId: v.product_id,
+      name: `${v.name_ar} | ${v.name_en}`,
+      label: `${v.label_ar} | ${v.label_en}`,
+      qty,
+      price: v.price,
+      group,
+    });
+  };
+
+  input.lines.forEach((l, i) => {
+    if (l.kind === "item") add(l.variantId, l.qty, "");
+    else {
+      const tray = TRAYS.find((t) => t.id === (l.tray as TrayId));
+      if (!tray) {
+        errors.push("bad_tray");
+        return;
+      }
+      if (l.variantIds.length > tray.slots) errors.push("tray_overflow");
+      traysFee += tray.price * l.qty;
+      const group = `gift-${i + 1}:${tray.id}:${l.message.replace(/[\r\n]+/g, " ").slice(0, 300)}`;
+      l.variantIds.forEach((vid) => add(vid, l.qty, group));
+    }
+  });
+
+  for (const [vid, qty] of Object.entries(needs)) {
+    const v = byId.get(Number(vid));
+    if (v && v.stock < qty) errors.push(`stock:${vid}:${v.stock}`);
+  }
+
+  const itemsTotal = items.reduce((s, it) => s + it.price * it.qty, 0);
+  const subtotal = r2(itemsTotal + traysFee);
+
+  let discount = 0;
+  let discountCode = "";
+  let discountError = "";
+  const code = input.code.trim().toUpperCase();
+  if (code) {
+    const d = await first<{
+      code: string;
+      kind: string;
+      value: number;
+      min_subtotal: number;
+      max_uses: number;
+      used: number;
+      active: number;
+      expires_at: string;
+    }>("SELECT * FROM discounts WHERE code = ?", code);
+    const today = new Date().toISOString().slice(0, 10);
+    if (!d || !d.active) discountError = "invalid";
+    else if (d.expires_at && d.expires_at < today) discountError = "expired";
+    else if (d.max_uses > 0 && d.used >= d.max_uses) discountError = "used_up";
+    else if (subtotal < d.min_subtotal) discountError = `min:${d.min_subtotal}`;
+    else {
+      discount = d.kind === "percent" ? (subtotal * Math.min(d.value, 100)) / 100 : Math.min(d.value, subtotal);
+      discount = r2(discount);
+      discountCode = d.code;
+    }
+  }
+
+  const giftWrapFee = input.giftWrap ? settings.giftWrapFee : 0;
+  const zone = settings.zones.find((z) => z.id === input.zone);
+  const after = subtotal - discount;
+  let deliveryFee = zone ? zone.fee : 0;
+  if (settings.freeDeliveryOver > 0 && after >= settings.freeDeliveryOver) deliveryFee = 0;
+  const total = r2(after + giftWrapFee + deliveryFee);
+
+  return {
+    ok: errors.length === 0,
+    errors,
+    items,
+    subtotal,
+    traysFee: r2(traysFee),
+    giftWrapFee,
+    discount,
+    discountCode,
+    discountError,
+    deliveryFee,
+    total,
+    needs,
+  };
+}

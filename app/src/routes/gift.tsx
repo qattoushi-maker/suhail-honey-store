@@ -1,0 +1,197 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { PageTitle, inputCls } from "../components/store";
+import { useCart, type GiftPiece } from "../lib/cart";
+import { useLang, useT } from "../lib/i18n";
+import { listProducts } from "../lib/store.functions";
+import { CATEGORIES, SITE_URL, TRAYS, money, pick, type CategoryId, type TrayId } from "../lib/site";
+
+export const Route = createFileRoute("/gift")({
+  loader: () => listProducts({ data: {} }),
+  head: () => ({
+    meta: [{ title: "اصنع هديتك | Build a gift | Suhail" }, { name: "description", content: "اختر الصينية والمحتويات وبطاقة الإهداء. Build your own honey gift tray." }],
+    links: [{ rel: "canonical", href: `${SITE_URL}/gift` }],
+  }),
+  component: GiftBuilder,
+});
+
+function GiftBuilder() {
+  const products = Route.useLoaderData();
+  const t = useT();
+  const lang = useLang();
+  const navigate = useNavigate();
+  const { addGift } = useCart();
+  const [step, setStep] = useState(0);
+  const [trayId, setTrayId] = useState<TrayId>("medium");
+  const [slots, setSlots] = useState<GiftPiece[]>([]);
+  const [cat, setCat] = useState<CategoryId>("honey");
+  const [message, setMessage] = useState("");
+  const tray = TRAYS.find((x) => x.id === trayId)!;
+  const total = tray.price + slots.reduce((s, p) => s + p.price, 0);
+  const steps = [t("step_tray"), t("step_items"), t("step_card"), t("step_review")];
+
+  const choose = (pid: number) => {
+    if (slots.length >= tray.slots) return;
+    const p = products.find((x) => x.id === pid);
+    const v = p?.variants.filter((x) => x.stock > 0).sort((a, b) => a.price - b.price)[0];
+    if (!p || !v) return;
+    setSlots((s) => [...s, { variantId: v.id, productId: p.id, name_ar: p.name_ar, name_en: p.name_en, label_ar: v.label_ar, label_en: v.label_en, price: v.price, image: p.image }]);
+  };
+
+  return (
+    <>
+      <PageTitle title={t("gift_title")} sub={t("gift_sub")} />
+      <div className="mx-auto max-w-7xl px-4 md:px-8">
+        <ol className="mt-8 flex flex-wrap gap-2">
+          {steps.map((s, i) => (
+            <li key={s}>
+              <button
+                type="button"
+                onClick={() => (i <= step || (i === 3 && slots.length) ? setStep(i) : undefined)}
+                className={`rounded-full border px-4 py-2 text-sm ${i === step ? "border-gold bg-gold text-ground" : i < step ? "border-gold/50 text-goldhi" : "border-gold/15 text-muted"}`}
+              >
+                {i + 1}. {s}
+              </button>
+            </li>
+          ))}
+        </ol>
+
+        <div className="mt-10 grid gap-10 md:grid-cols-[1.5fr_1fr]">
+          <div>
+            {step === 0 ? (
+              <div className="grid gap-4 sm:grid-cols-3">
+                {TRAYS.map((x) => (
+                  <button
+                    key={x.id}
+                    type="button"
+                    onClick={() => {
+                      setTrayId(x.id);
+                      setSlots((s) => s.slice(0, x.slots));
+                    }}
+                    className={`rounded-2xl border p-6 text-start transition ${x.id === trayId ? "border-gold bg-gold/10" : "border-gold/20 hover:border-gold/50"}`}
+                  >
+                    <div className="flex gap-1.5">
+                      {Array.from({ length: x.slots }).map((_, i) => (
+                        <span key={i} className="h-6 w-6 rounded-full border border-gold/60" />
+                      ))}
+                    </div>
+                    <p className="mt-5 font-display text-2xl text-cream">{pick(lang, x.ar, x.en)}</p>
+                    <p className="text-sm text-muted">
+                      {x.slots} {pick(lang, "أماكن", "slots")} · {money(x.price, lang)}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            {step === 1 ? (
+              <>
+                <div className="flex gap-2">
+                  {CATEGORIES.map((c) => (
+                    <button key={c.id} type="button" onClick={() => setCat(c.id)} className={`rounded-full px-4 py-2 text-sm ${cat === c.id ? "bg-cream text-ground" : "border border-gold/20 text-cream"}`}>
+                      {pick(lang, c.ar, c.en)}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3">
+                  {products
+                    .filter((p) => p.category === cat && p.slug !== "gift-set-classic")
+                    .map((p) => {
+                      const v = p.variants.filter((x) => x.stock > 0).sort((a, b) => a.price - b.price)[0];
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          disabled={!v || slots.length >= tray.slots}
+                          onClick={() => choose(p.id)}
+                          className="group text-start disabled:opacity-40"
+                        >
+                          <img src={p.image} alt="" loading="lazy" width={900} height={900} className="aspect-square w-full rounded-xl bg-blush object-cover transition group-hover:brightness-110" />
+                          <p className="mt-2 text-sm text-cream">{pick(lang, p.name_ar, p.name_en)}</p>
+                          <p className="text-xs text-muted">{v ? `${pick(lang, v.label_ar, v.label_en)} · ${money(v.price, lang)}` : t("sold_out")}</p>
+                        </button>
+                      );
+                    })}
+                </div>
+              </>
+            ) : null}
+
+            {step === 2 ? (
+              <div className="max-w-xl">
+                <label htmlFor="g-msg" className="mb-2 block text-sm text-cream/90">{t("gift_msg")}</label>
+                <textarea id="g-msg" rows={5} maxLength={300} value={message} onChange={(e) => setMessage(e.target.value)} className={inputCls} />
+                <p className="mt-1 text-xs text-muted">{message.length}/300</p>
+                <div className="mt-6 rounded-2xl bg-cream p-8 text-ground">
+                  <img src="/assets/brand/logo-gold.png" alt="" width={700} height={850} className="mx-auto h-16 w-auto" />
+                  <p className="mt-5 min-h-16 whitespace-pre-wrap text-center font-display text-xl leading-relaxed">{message || pick(lang, "رسالتك تظهر هنا", "Your message appears here")}</p>
+                </div>
+              </div>
+            ) : null}
+
+            {step === 3 ? (
+              <div className="space-y-3">
+                <p className="font-display text-2xl text-cream">{pick(lang, tray.ar, tray.en)}</p>
+                <ul className="divide-y divide-gold/15 border-y border-gold/15">
+                  {slots.map((s, i) => (
+                    <li key={i} className="flex items-center justify-between py-3 text-sm">
+                      <span>{pick(lang, s.name_ar, s.name_en)} ({pick(lang, s.label_ar, s.label_en)})</span>
+                      <span className="tabular-nums">{money(s.price, lang)}</span>
+                    </li>
+                  ))}
+                </ul>
+                {message ? <p className="italic text-cream/75">“{message}”</p> : null}
+              </div>
+            ) : null}
+          </div>
+
+          <aside className="h-fit rounded-2xl border border-gold/15 bg-navy p-6 md:sticky md:top-28">
+            <p className="text-sm text-gold">{pick(lang, tray.ar, tray.en)}</p>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              {Array.from({ length: tray.slots }).map((_, i) => {
+                const s = slots[i];
+                return s ? (
+                  <button key={i} type="button" onClick={() => setSlots((cur) => cur.filter((_, j) => j !== i))} className="relative overflow-hidden rounded-xl" aria-label={`${t("remove")} ${pick(lang, s.name_ar, s.name_en)}`}>
+                    <img src={s.image} alt="" width={900} height={900} className="aspect-square w-full bg-blush object-cover" />
+                    <span className="absolute end-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-ground/80 text-xs">×</span>
+                  </button>
+                ) : (
+                  <div key={i} className="grid aspect-square place-items-center rounded-xl border border-dashed border-gold/40 text-xs text-muted">
+                    {t("empty_slot")}
+                  </div>
+                );
+              })}
+            </div>
+            <p className="mt-5 flex justify-between text-lg">
+              <span>{t("total")}</span>
+              <span className="text-goldhi tabular-nums">{money(total, lang)}</span>
+            </p>
+            <div className="mt-5 flex gap-3">
+              {step > 0 ? (
+                <button type="button" onClick={() => setStep(step - 1)} className="rounded-xl border border-gold/30 px-4 py-3 text-sm">
+                  {t("back")}
+                </button>
+              ) : null}
+              {step < 3 ? (
+                <button type="button" disabled={step === 1 && !slots.length} onClick={() => setStep(step + 1)} className="flex-1 rounded-xl bg-cream py-3 font-semibold text-ground disabled:opacity-40">
+                  {t("next")}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!slots.length}
+                  onClick={() => {
+                    addGift({ tray: tray.id, trayPrice: tray.price, items: slots, message });
+                    void navigate({ to: "/cart" });
+                  }}
+                  className="flex-1 rounded-xl bg-gold py-3 font-semibold text-ground hover:bg-goldhi disabled:opacity-40"
+                >
+                  {t("add_gift")}
+                </button>
+              )}
+            </div>
+          </aside>
+        </div>
+      </div>
+    </>
+  );
+}

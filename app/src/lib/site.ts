@@ -1,0 +1,174 @@
+// Shared, client-safe constants for the Suhail store.
+export const SITE_URL = "https://suhailhoneys.com";
+export const BRAND_AR = "سهيل";
+export const BRAND_EN = "Suhail";
+export const TAGLINE_AR = "في السماء دلالة وفي الأرض شفاء";
+export const TAGLINE_EN = "A sign in the sky, a cure on earth";
+
+export type Lang = "ar" | "en";
+
+export type CategoryId = "honey" | "beauty" | "special";
+export const CATEGORIES: {
+  id: CategoryId;
+  ar: string;
+  en: string;
+  sub_ar: string;
+  sub_en: string;
+  image: string;
+}[] = [
+  {
+    id: "honey",
+    ar: "عسل",
+    en: "Honey",
+    sub_ar: "سدر، سمر، لبان وتركيبات سهيل",
+    sub_en: "Sidr, samar, frankincense and Suhail blends",
+    image: "/assets/products/sidr-honey.jpg",
+  },
+  {
+    id: "beauty",
+    ar: "تجميل",
+    en: "Beauty",
+    sub_ar: "بشرة، شعر، جسم وعطور",
+    sub_en: "Skin, hair, body and scent",
+    image: "/assets/products/oud-honey-mist.jpg",
+  },
+  {
+    id: "special",
+    ar: "منتجات خاصة",
+    en: "Special",
+    sub_ar: "أعشاب، زعفران وهدايا",
+    sub_en: "Herbs, saffron and gifts",
+    image: "/assets/products/gift-set-classic.jpg",
+  },
+];
+
+export type TrayId = "small" | "medium" | "large";
+export const TRAYS: { id: TrayId; slots: number; price: number; ar: string; en: string }[] = [
+  { id: "small", slots: 2, price: 25, ar: "صينية صغيرة", en: "Small tray" },
+  { id: "medium", slots: 3, price: 40, ar: "صينية متوسطة", en: "Medium tray" },
+  { id: "large", slots: 4, price: 55, ar: "صينية كبيرة", en: "Large tray" },
+];
+
+export const ORDER_STATUSES = [
+  "new",
+  "confirmed",
+  "preparing",
+  "out_for_delivery",
+  "delivered",
+  "cancelled",
+  "returned",
+] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export const STATUS_LABELS: Record<OrderStatus, { ar: string; en: string }> = {
+  new: { ar: "جديد", en: "New" },
+  confirmed: { ar: "مؤكد", en: "Confirmed" },
+  preparing: { ar: "قيد التجهيز", en: "Preparing" },
+  out_for_delivery: { ar: "مع المندوب", en: "Out for delivery" },
+  delivered: { ar: "تم التوصيل", en: "Delivered" },
+  cancelled: { ar: "ملغي", en: "Cancelled" },
+  returned: { ar: "مرتجع", en: "Returned" },
+};
+
+export const SLOTS: { id: string; ar: string; en: string }[] = [
+  { id: "morning", ar: "صباحا (9 - 12)", en: "Morning (9 - 12)" },
+  { id: "afternoon", ar: "عصرا (2 - 5)", en: "Afternoon (2 - 5)" },
+  { id: "evening", ar: "مساء (6 - 9)", en: "Evening (6 - 9)" },
+];
+
+export type Zone = { id: string; ar: string; en: string; fee: number };
+
+export type PublicSettings = {
+  whatsapp: string;
+  email: string;
+  freeDeliveryOver: number;
+  giftWrapFee: number;
+  zones: Zone[];
+  announcement_ar: string;
+  announcement_en: string;
+  cardPayments: boolean;
+  hours_ar: string;
+  hours_en: string;
+  address_ar: string;
+  address_en: string;
+};
+
+export type StoreSettings = PublicSettings & { lowStock: number };
+
+export const DEFAULT_SETTINGS: StoreSettings = {
+  whatsapp: "",
+  email: "",
+  freeDeliveryOver: 250,
+  giftWrapFee: 10,
+  zones: [
+    { id: "doha", ar: "الدوحة", en: "Doha", fee: 15 },
+    { id: "wakrah", ar: "الوكرة", en: "Al Wakrah", fee: 15 },
+    { id: "rayyan", ar: "الريان", en: "Al Rayyan", fee: 20 },
+    { id: "lusail", ar: "لوسيل", en: "Lusail", fee: 20 },
+    { id: "khor", ar: "الخور", en: "Al Khor", fee: 30 },
+    { id: "other", ar: "مناطق أخرى", en: "Other areas", fee: 35 },
+  ],
+  announcement_ar: "توصيل مجاني داخل قطر للطلبات فوق 250 ر.ق",
+  announcement_en: "Free delivery in Qatar on orders over QAR 250",
+  cardPayments: false,
+  hours_ar: "السبت إلى الخميس، 9 صباحا إلى 9 مساء",
+  hours_en: "Saturday to Thursday, 9am to 9pm",
+  address_ar: "سوق واقف الوكرة، قطر",
+  address_en: "Souq Waqif Al Wakrah, Qatar",
+  lowStock: 5,
+};
+
+export type Variant = {
+  id: number;
+  product_id: number;
+  label_ar: string;
+  label_en: string;
+  price: number;
+  compare_at: number | null;
+  stock: number;
+  sku: string | null;
+  sort: number;
+  active: number;
+};
+
+export type Product = {
+  id: number;
+  slug: string;
+  category: CategoryId;
+  name_ar: string;
+  name_en: string;
+  desc_ar: string;
+  desc_en: string;
+  image: string;
+  tags: string;
+  featured: number;
+  active: number;
+  sort: number;
+  created_at: string;
+  variants: Variant[];
+};
+
+export function pick<T>(lang: Lang, ar: T, en: T): T {
+  return lang === "ar" ? ar : en;
+}
+
+export function money(n: number, lang: Lang): string {
+  const v = Math.round(n * 100) / 100;
+  const s = Number.isInteger(v) ? String(v) : v.toFixed(2);
+  return lang === "ar" ? `${s} ر.ق` : `QAR ${s}`;
+}
+
+export function minPrice(p: Product): number {
+  const active = p.variants.filter((v) => v.active);
+  if (!active.length) return 0;
+  return Math.min(...active.map((v) => v.price));
+}
+
+export function inStock(p: Product): boolean {
+  return p.variants.some((v) => v.active && v.stock > 0);
+}
+
+export function waLink(number: string, text: string): string {
+  const digits = number.replace(/\D/g, "");
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+}

@@ -1,0 +1,214 @@
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { useRef } from "react";
+
+import { ProductCard } from "../components/store";
+import { useLang, useT } from "../lib/i18n";
+import { listProducts } from "../lib/store.functions";
+import { CATEGORIES, SITE_URL, pick } from "../lib/site";
+
+export const Route = createFileRoute("/")({
+  loader: async () => {
+    try {
+      return { featured: await listProducts({ data: { featured: true } }) };
+    } catch {
+      return { featured: [] };
+    }
+  },
+  head: () => ({ links: [{ rel: "canonical", href: `${SITE_URL}/` }] }),
+  component: Home,
+});
+
+function Home() {
+  const { featured } = Route.useLoaderData();
+  const t = useT();
+  const lang = useLang();
+  const rail = useRef<HTMLDivElement>(null);
+  const scrollRail = (dir: 1 | -1) => {
+    const el = rail.current;
+    if (!el) return;
+    const rtl = lang === "ar" ? -1 : 1;
+    el.scrollBy({ left: dir * rtl * el.clientWidth * 0.8, behavior: "smooth" });
+  };
+
+  return (
+    <>
+      {/* Hero: image-first, text over the calm sky */}
+      <section className="relative isolate overflow-hidden">
+        <img
+          src="/assets/brand/hero.jpg"
+          alt=""
+          width={2000}
+          height={1125}
+          className="absolute inset-0 -z-10 h-full w-full object-cover object-[75%_center]"
+          fetchPriority="high"
+        />
+        <div className="absolute inset-0 -z-10 bg-ground/45 md:bg-transparent md:bg-[linear-gradient(to_right,rgba(8,21,43,.95),rgba(8,21,43,.55)_45%,transparent_75%)]" />
+        <div dir="ltr" className="mx-auto flex min-h-[78dvh] max-w-7xl items-center justify-start px-4 py-20 md:px-8">
+          <div className="max-w-xl" dir={lang === "ar" ? "rtl" : "ltr"}>
+            <h1 className="font-display text-5xl leading-[1.15] text-cream md:text-7xl">{t("hero_title")}</h1>
+            <p className="mt-5 max-w-[42ch] text-lg leading-relaxed text-cream/80">{t("hero_sub")}</p>
+            <div className="mt-9 flex flex-wrap items-center gap-6">
+              <HeroShopLink label={t("hero_cta")} />
+              <Link to="/gift" className="text-sm text-cream/75 underline decoration-gold/40 underline-offset-8 hover:text-goldhi">
+                {t("hero_cta2")}
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Categories: three panels of different widths */}
+      <section className="mx-auto max-w-7xl px-4 pt-20 md:px-8">
+        <h2 className="font-display text-3xl text-cream md:text-4xl">{t("shop_by")}</h2>
+        <div className="mt-8 grid gap-4 md:grid-cols-[1.4fr_1fr_1fr]">
+          {CATEGORIES.map((c, i) => (
+            <Link
+              key={c.id}
+              to="/c/$category"
+              params={{ category: c.id }}
+              className={`group relative overflow-hidden rounded-2xl bg-blush ${i === 0 ? "md:row-span-1 md:min-h-[460px]" : "md:min-h-[460px]"} min-h-[300px]`}
+            >
+              <img src={c.image} alt="" loading="lazy" width={900} height={900} className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]" />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ground/90 via-ground/50 to-transparent p-6 pt-24">
+                <p className="font-display text-3xl text-cream">{pick(lang, c.ar, c.en)}</p>
+                <p className="mt-1 text-sm text-cream/75">{pick(lang, c.sub_ar, c.sub_en)}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Featured rail */}
+      <section className="mx-auto max-w-7xl px-4 pt-24 md:px-8">
+        <div className="flex items-end justify-between gap-4">
+          <h2 className="font-display text-3xl text-cream md:text-4xl">{t("featured")}</h2>
+          <div className="flex items-center gap-2">
+            <RailArrow dir={-1} onClick={() => scrollRail(-1)} />
+            <RailArrow dir={1} onClick={() => scrollRail(1)} />
+            <Link to="/shop" className="ms-3 text-sm text-goldhi hover:underline">
+              {t("view_all")}
+            </Link>
+          </div>
+        </div>
+        <div ref={rail} className="mt-8 flex snap-x gap-6 overflow-x-auto pb-4 [scrollbar-width:none]">
+          {featured.map((p) => (
+            <div key={p.id} className="w-[72%] shrink-0 snap-start sm:w-[40%] lg:w-[23%]">
+              <ProductCard p={p} />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Gift builder band */}
+      <section className="mx-auto mt-24 max-w-7xl px-4 md:px-8">
+        <div className="grid overflow-hidden rounded-3xl border border-gold/15 bg-navy md:grid-cols-2">
+          <img src="/assets/brand/gift-tray.jpg" alt="" loading="lazy" width={1400} height={1050} className="h-full min-h-[320px] w-full object-cover" />
+          <div className="p-8 md:p-14">
+            <h2 className="font-display text-4xl leading-tight text-cream">{t("gift_title")}</h2>
+            <p className="mt-4 max-w-[46ch] leading-relaxed text-muted">{t("gift_sub")}</p>
+            <ol className="mt-8 space-y-5">
+              {(
+                [
+                  ["step_tray", "step_tray_d"],
+                  ["step_items", "step_items_d"],
+                  ["step_card", "step_card_d"],
+                  ["step_review", "step_review_d"],
+                ] as const
+              ).map(([k, d], i) => (
+                <li key={k} className="flex gap-4">
+                  <span className="font-display text-3xl leading-none text-gold">{i + 1}</span>
+                  <div>
+                    <p className="font-semibold text-cream">{t(k)}</p>
+                    <p className="text-sm text-muted">{t(d)}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <GiftBlockCta label={t("gift_cta")} />
+          </div>
+        </div>
+      </section>
+
+      {/* Quiz band: full-bleed photo with oversized question */}
+      <section className="relative isolate mt-24 overflow-hidden">
+        <img src="/assets/brand/quiz.jpg" alt="" loading="lazy" width={1400} height={1050} className="absolute inset-0 -z-10 h-full w-full object-cover" />
+        <div className="absolute inset-0 -z-10 bg-ground/70" />
+        <div className="mx-auto flex max-w-7xl flex-col items-center px-4 py-28 text-center md:px-8">
+          <h2 className="max-w-3xl font-display text-4xl leading-tight text-cream md:text-6xl">{t("quiz_title")}</h2>
+          <p className="mt-5 max-w-[48ch] text-cream/80">{t("quiz_sub")}</p>
+          <Link to="/quiz" className="mt-9 rounded-full border border-goldhi px-8 py-3 text-goldhi transition hover:bg-goldhi hover:text-ground active:scale-[0.98]">
+            {t("quiz_cta")}
+          </Link>
+        </div>
+      </section>
+
+      {/* Story: offset editorial with the star numeral */}
+      <section className="mx-auto max-w-7xl px-4 pt-24 md:px-8">
+        <div className="grid items-center gap-10 md:grid-cols-[1fr_1.1fr]">
+          <div className="relative">
+            <img src="/assets/brand/story.jpg" alt="" loading="lazy" width={1400} height={1050} className="w-full rounded-3xl object-cover" />
+            <img src="/assets/brand/jars.jpg" alt="" loading="lazy" width={1400} height={933} className="absolute -bottom-10 end-[-6%] hidden w-[46%] rounded-2xl border-4 border-ground object-cover md:block" />
+          </div>
+          <div className="md:ps-10">
+            <img src="/assets/icons/star.png" alt="" width={160} height={160} className="h-14 w-14" />
+            <h2 className="mt-4 font-display text-4xl leading-tight text-cream">{t("story_title")}</h2>
+            <p className="mt-5 max-w-[56ch] text-lg leading-loose text-cream/80">{t("story_body")}</p>
+            <Link to="/info/$page" params={{ page: "about" }} className="mt-7 inline-flex items-center gap-2 text-goldhi hover:gap-3">
+              {t("story_cta")} <span aria-hidden>{lang === "ar" ? "←" : "→"}</span>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Trust strip */}
+      <section className="mx-auto max-w-7xl px-4 pt-28 md:px-8">
+        <ul className="grid grid-cols-2 divide-gold/15 border-y border-gold/15 md:grid-cols-4 md:divide-x rtl:md:divide-x-reverse">
+          {(
+            [
+              ["delivery", "trust_delivery", "trust_delivery_d"],
+              ["cash", "trust_cod", "trust_cod_d"],
+              ["returns", "trust_returns", "trust_returns_d"],
+              ["gift", "trust_gift", "trust_gift_d"],
+            ] as const
+          ).map(([icon, k, d]) => (
+            <li key={k} className="flex flex-col items-start gap-3 px-5 py-8">
+              <img src={`/assets/icons/${icon}.png`} alt="" width={160} height={160} className="h-11 w-11" />
+              <p className="font-semibold text-cream">{t(k)}</p>
+              <p className="text-sm text-muted">{t(d)}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+function HeroShopLink({ label }: { label: string }) {
+  const lang = useLang();
+  return (
+    <Link to="/c/$category" params={{ category: "honey" }} className="group inline-flex items-center gap-3 text-lg text-goldhi">
+      <span className="border-b-2 border-gold pb-1 transition group-hover:border-goldhi">{label}</span>
+      <span aria-hidden className="transition group-hover:translate-x-1 rtl:group-hover:-translate-x-1">
+        {lang === "ar" ? "←" : "→"}
+      </span>
+    </Link>
+  );
+}
+
+function GiftBlockCta({ label }: { label: string }) {
+  return (
+    <Link to="/gift" className="mt-10 inline-block rounded-xl bg-gold px-7 py-3.5 font-semibold text-ground shadow-[0_8px_30px_-10px_rgba(196,154,108,.7)] transition hover:bg-goldhi active:translate-y-[1px]">
+      {label}
+    </Link>
+  );
+}
+
+function RailArrow({ dir, onClick }: { dir: 1 | -1; onClick: () => void }) {
+  const lang = useLang();
+  const glyph = (dir === 1) === (lang === "ar") ? "←" : "→";
+  return (
+    <button type="button" onClick={onClick} aria-label={dir === 1 ? "next" : "previous"} className="grid h-10 w-10 place-items-center rounded-full border border-gold/30 text-cream hover:border-goldhi hover:text-goldhi">
+      {glyph}
+    </button>
+  );
+}

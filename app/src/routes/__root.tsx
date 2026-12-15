@@ -1,0 +1,200 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  HeadContent,
+  Link,
+  Outlet,
+  Scripts,
+  createRootRouteWithContext,
+  useRouter,
+  useRouterState,
+} from "@tanstack/react-router";
+import { useEffect, type ReactNode } from "react";
+
+import appCss from "../styles.css?url";
+import appMetaJson from "../app-meta.json";
+import { reportHiggsfieldError } from "../lib/higgsfield-error-reporting";
+import { CartProvider, WishlistProvider } from "../lib/cart";
+import { LangProvider, useT } from "../lib/i18n";
+import { getLang, getPublicSettings } from "../lib/store.functions";
+import { SITE_URL, type Lang, type PublicSettings } from "../lib/site";
+import { Footer, Header, Toast } from "../components/store";
+import { WelcomeOffer } from "../components/welcome";
+
+declare const __HF_DESIGN_INSPECTOR__: boolean;
+
+type AppMeta = {
+  og_title?: string | null;
+  og_description?: string | null;
+  og_image_url?: string | null;
+  favicon_url?: string | null;
+  og_video_url?: string | null;
+};
+const appMeta = appMetaJson as AppMeta;
+
+const TITLE = appMeta.og_title ?? "سهيل للعسل | Suhail Honey";
+const DESCRIPTION =
+  appMeta.og_description ?? "عسل عماني وخليجي مختار وتجميل بالعسل، توصيل داخل قطر والدفع عند الاستلام.";
+const OG_IMAGE = "/assets/brand/og.jpg";
+
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  beforeLoad: async () => {
+    let lang: Lang = "ar";
+    try {
+      lang = await getLang();
+    } catch {
+      lang = "ar";
+    }
+    return { lang };
+  },
+  loader: async () => {
+    let settings: PublicSettings | null = null;
+    try {
+      settings = await getPublicSettings();
+    } catch {
+      settings = null;
+    }
+    return { settings };
+  },
+  head: () => ({
+    meta: [
+      { charSet: "utf-8" },
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { title: TITLE },
+      { name: "description", content: DESCRIPTION },
+      { name: "theme-color", content: "#0B1B36" },
+      { property: "og:site_name", content: "Suhail | سهيل" },
+      { property: "og:title", content: TITLE },
+      { property: "og:description", content: DESCRIPTION },
+      { property: "og:type", content: "website" },
+      { property: "og:image", content: `${SITE_URL}${OG_IMAGE}` },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: `${SITE_URL}${OG_IMAGE}` },
+    ],
+    links: [
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap",
+      },
+      { rel: "stylesheet", href: appCss },
+      { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
+      { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32.png" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+      { rel: "manifest", href: "/site.webmanifest" },
+    ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Store",
+          name: "Suhail Honey | سهيل للعسل",
+          url: SITE_URL,
+          image: `${SITE_URL}${OG_IMAGE}`,
+          logo: `${SITE_URL}/assets/brand/logo-gold.png`,
+          address: { "@type": "PostalAddress", addressLocality: "Al Wakrah", addressCountry: "QA" },
+          priceRange: "QAR",
+        }),
+      },
+    ],
+  }),
+  shellComponent: RootShell,
+  component: RootComponent,
+  notFoundComponent: NotFoundComponent,
+  errorComponent: ErrorComponent,
+});
+
+function RootShell({ children }: { children: ReactNode }) {
+  const { lang } = Route.useRouteContext();
+  return (
+    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} style={{ colorScheme: "dark" }}>
+      <head>
+        <HeadContent />
+      </head>
+      <body className="min-h-dvh bg-ground font-body text-cream antialiased">
+        {children}
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
+function RootComponent() {
+  const { queryClient, lang } = Route.useRouteContext();
+  const { settings } = Route.useLoaderData();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isAdmin = pathname.startsWith("/admin");
+
+  useEffect(() => {
+    if (!__HF_DESIGN_INSPECTOR__) return;
+    void import("../module/design-inspector/runtime")
+      .then(({ installHiggsfieldDesignInspector }) => installHiggsfieldDesignInspector())
+      .catch((error) => {
+        reportHiggsfieldError(error instanceof Error ? error : new Error("Failed to load design inspector"), {
+          boundary: "higgsfield_design_inspector_import",
+        });
+      });
+  }, []);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <LangProvider lang={lang}>
+        <CartProvider>
+          <WishlistProvider>
+            {isAdmin ? null : <Header settings={settings} />}
+            <main id="main">
+              <Outlet />
+            </main>
+            {isAdmin ? null : <Footer settings={settings} />}
+            {isAdmin ? null : <Toast />}
+            {isAdmin ? null : <WelcomeOffer />}
+          </WishlistProvider>
+        </CartProvider>
+      </LangProvider>
+    </QueryClientProvider>
+  );
+}
+
+function NotFoundComponent() {
+  const t = useT();
+  return (
+    <div className="mx-auto flex min-h-[60dvh] max-w-xl flex-col items-center justify-center px-6 text-center">
+      <img src="/assets/icons/star.png" alt="" width={96} height={96} className="h-20 w-20" />
+      <h1 className="mt-6 font-display text-4xl text-cream">{t("page_not_found")}</h1>
+      <Link to="/" className="mt-6 border-b border-gold pb-0.5 text-goldhi">
+        {t("go_home")}
+      </Link>
+    </div>
+  );
+}
+
+function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+  const router = useRouter();
+  useEffect(() => {
+    console.error(error);
+    reportHiggsfieldError(error, { boundary: "tanstack_root_error_component" });
+  }, [error]);
+  return (
+    <div className="flex min-h-dvh items-center justify-center bg-ground px-4 text-cream">
+      <div className="max-w-md text-center">
+        <h1 className="font-display text-3xl">حدث خطأ | Something went wrong</h1>
+        <div className="mt-6 flex justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              void router.invalidate();
+              reset();
+            }}
+            className="rounded-xl bg-gold px-5 py-2.5 font-semibold text-ground"
+          >
+            حاول مجددا | Try again
+          </button>
+          <a href="/" className="rounded-xl border border-gold/40 px-5 py-2.5">
+            الرئيسية | Home
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}

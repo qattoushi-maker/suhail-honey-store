@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "suhail-store",
+  "main": "dist/server/server.js",
+  "compatibility_date": "2025-05-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "assets": { "directory": "./dist/client", "binding": "ASSETS", "not_found_handling": "none" },
+  "vars": { "HF_ENV": "production", "APP_SLUG": "suhail-store" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "suhail-store-db", "database_id": "a03762dc-4506-4a9e-a2ec-40dae3c7c5b1", "migrations_dir": "migrations" }
+  ],
+  "kv_namespaces": [{ "binding": "KV", "id": "09fac5f8789f43db802ce7d9373c4b7d" }]
+}

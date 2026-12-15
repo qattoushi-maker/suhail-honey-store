@@ -1,0 +1,355 @@
+import { createServerFn } from "@tanstack/react-start";
+import { getCookie, setCookie } from "@tanstack/react-start/server";
+import { z } from "zod";
+
+import {
+  createSession,
+  currentCustomer,
+  destroySession,
+  hashPassword,
+  recordFailure,
+  tooManyAttempts,
+  verifyPassword,
+} from "./auth.server";
+import { all, attachVariants, first, getSettings, normPhone, run } from "./db.server";
+import { computeQuote, QuoteInput } from "./orders.server";
+import { ORDER_STATUSES, type Lang, type Product, type PublicSettings } from "./site";
+
+type ProductRow = Omit<Product, "variants">;
+
+// ---------- language ----------
+export const getLang = createServerFn({ method: "GET" }).handler(async (): Promise<Lang> => {
+  return getCookie("lang") === "en" ? "en" : "ar";
+});
+
+export const setLang = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ lang: z.enum(["ar", "en"]) }))
+  .handler(async ({ data }) => {
+    setCookie("lang", data.lang, { path: "/", maxAge: 365 * 86400, sameSite: "lax", secure: true });
+    return { ok: true };
+  });
+
+// ---------- catalog ----------
+export const getPublicSettings = createServerFn({ method: "GET" }).handler(
+  async (): Promise<PublicSettings> => {
+    const s = await getSettings();
+    const { lowStock: _low, ...pub } = s;
+    return pub;
+  },
+);
+
+export const listProducts = createServerFn({ method: "GET" })
+  .inputValidator(
+    z.object({
+      category: z.string().max(20).optional(),
+      q: z.string().max(80).optional(),
+      sort: z.enum(["featured", "price_asc", "price_desc", "new"]).optional(),
+      featured: z.boolean().optional(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const where: string[] = ["active = 1"];
+    const params: unknown[] = [];
+    if (data.category) {
+      where.push("category = ?");
+      params.push(data.category);
+    }
+    if (data.featured) where.push("featured = 1");
+    if (data.q && data.q.trim()) {
+      const like = `%${data.q.trim()}%`;
+      where.push("(name_ar LIKE ? OR name_en LIKE ? OR desc_ar LIKE ? OR desc_en LIKE ?)");
+      params.push(like, like, like, like);
+    }
+    const order = data.sort === "new" ? "created_at DESC, id DESC" : "featured DESC, sort, id";
+    const rows = await all<ProductRow>(
+      `SELECT * FROM products WHERE ${where.join(" AND ")} ORDER BY ${order}`,
+      ...params,
+    );
+    const products = await attachVariants(rows);
+    const mp = (p: Product) => Math.min(...p.variants.map((v) => v.price), 1e9);
+    if (data.sort === "price_asc") products.sort((a, b) => mp(a) - mp(b));
+    if (data.sort === "price_desc") products.sort((a, b) => mp(b) - mp(a));
+    return products.filter((p) => p.variants.length > 0);
+  });
+
+export const getProduct = createServerFn({ method: "GET" })
+  .inputValidator(z.object({ slug: z.string().max(80) }))
+  .handler(async ({ data }) => {
+    const row = await first<ProductRow>("SELECT * FROM products WHERE slug = ? AND active = 1", data.slug);
+    if (!row) return null;
+    const [product] = await attachVariants([row]);
+    const relRows = await all<ProductRow>(
+      "SELECT * FROM products WHERE category = ? AND id != ? AND active = 1 ORDER BY featured DESC, sort LIMIT 4",
+      row.category,
+      row.id,
+    );
+    const related = await attachVariants(relRows);
+    return { product, related };
+  });
+
+// ---------- checkout ----------
+export const quoteOrder = createServerFn({ method: "POST" })
+  .inputValidator(QuoteInput)
+  .handler(async ({ data }) => {
+    const q = await computeQuote(data);
+    return { ...q, needs: undefined };
+  });
+
+const PlaceInput = QuoteInput.extend({
+  name: z.string().trim().min(2).max(80),
+  phone: z.string().trim().min(8).max(20),
+  email: z.string().trim().max(120).default(""),
+  address: z.string().trim().min(4).max(400),
+  slot: z.string().max(20).default(""),
+  notes: z.string().max(500).default(""),
+  giftMessage: z.string().max(300).default(""),
+});
+
+function orderNumber(): string {
+  const d = new Date();
+  const ymd = `${String(d.getUTCFullYear()).slice(2)}${String(d.getUTCMonth() + 1).padStart(2, "0")}${String(d.getUTCDate()).padStart(2, "0")}`;
+  const rnd = crypto.getRandomValues(new Uint32Array(1))[0] % 10000;
+  return `SH-${ymd}-${String(rnd).padStart(4, "0")}`;
+}
+
+export const placeOrder = createServerFn({ method: "POST" })
+  .inputValidator(PlaceInput)
+  .handler(async ({ data }) => {
+    const settings = await getSettings();
+    if (!settings.zones.some((z) => z.id === data.zone)) return { ok: false as const, errors: ["zone"] };
+    const q = await computeQuote(data);
+    if (!q.ok) return { ok: false as const, errors: q.errors };
+    if (data.code && !q.discountCode) return { ok: false as const, errors: [`discount:${q.discountError}`] };
+
+    // Reserve stock; roll back on any failure.
+    const reserved: [number, number][] = [];
+    for (const [vid, qty] of Object.entries(q.needs)) {
+      const res = await run("UPDATE variants SET stock = stock - ? WHERE id = ? AND stock >= ?", qty, Number(vid), qty);
+      if (!res.meta.changes) {
+        for (const [rv, rq] of reserved) await run("UPDATE variants SET stock = stock + ? WHERE id = ?", rq, rv);
+        return { ok: false as const, errors: [`stock:${vid}:0`] };
+      }
+      reserved.push([Number(vid), qty]);
+    }
+
+    const customer = await currentCustomer();
+    let number = orderNumber();
+    for (let i = 0; i < 5; i++) {
+      const exists = await first("SELECT 1 FROM orders WHERE number = ?", number);
+      if (!exists) break;
+      number = orderNumber();
+    }
+    const zone = settings.zones.find((z) => z.id === data.zone)!;
+    const ins = await run(
+      `INSERT INTO orders (number, customer_id, name, phone, email, zone, address, slot, notes, gift_wrap, gift_message,
+        subtotal, discount, discount_code, delivery_fee, extras_fee, total, payment, payment_status, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'cod', 'unpaid', 'new')`,
+      number,
+      customer?.id ?? null,
+      data.name,
+      data.phone,
+      data.email,
+      `${zone.ar} | ${zone.en}`,
+      data.address,
+      data.slot,
+      data.notes,
+      data.giftWrap ? 1 : 0,
+      data.giftMessage,
+      q.subtotal,
+      q.discount,
+      q.discountCode,
+      q.deliveryFee,
+      q.giftWrapFee,
+      q.total,
+    );
+    const orderId = Number(ins.meta.last_row_id);
+    for (const it of q.items) {
+      await run(
+        "INSERT INTO order_items (order_id, variant_id, product_id, name, variant_label, qty, price, gift_group) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        orderId,
+        it.variantId,
+        it.productId,
+        it.name,
+        it.label,
+        it.qty,
+        it.price,
+        it.group,
+      );
+    }
+    if (q.traysFee > 0) {
+      await run(
+        "INSERT INTO order_items (order_id, variant_id, product_id, name, variant_label, qty, price, gift_group) VALUES (?, 0, 0, ?, '', 1, ?, 'trays')",
+        orderId,
+        "صواني الهدايا | Gift trays",
+        q.traysFee,
+      );
+    }
+    for (const [vid, qty] of reserved) {
+      await run("INSERT INTO stock_moves (variant_id, delta, reason, ref, by_name) VALUES (?, ?, 'order', ?, 'store')", vid, -qty, number);
+    }
+    await run("INSERT INTO order_events (order_id, status, note, by_name) VALUES (?, 'new', '', 'customer')", orderId);
+    if (q.discountCode) await run("UPDATE discounts SET used = used + 1 WHERE code = ?", q.discountCode);
+
+    return { ok: true as const, number, total: q.total, whatsapp: settings.whatsapp };
+  });
+
+export const trackOrder = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ number: z.string().trim().max(30), phone: z.string().trim().max(20) }))
+  .handler(async ({ data }) => {
+    type TrackRow = {
+      id: number; number: string; name: string; phone: string; zone: string; address: string; slot: string; status: string;
+      total: number; subtotal: number; discount: number; delivery_fee: number; extras_fee: number; created_at: string;
+    };
+    const o = await first<TrackRow>(
+      "SELECT id, number, name, phone, zone, address, slot, status, total, subtotal, discount, delivery_fee, extras_fee, created_at FROM orders WHERE number = ?",
+      data.number.toUpperCase(),
+    );
+    if (!o || normPhone(o.phone) !== normPhone(data.phone)) return null;
+    const items = await all<{ name: string; variant_label: string; qty: number; price: number; gift_group: string }>(
+      "SELECT name, variant_label, qty, price, gift_group FROM order_items WHERE order_id = ?",
+      o.id,
+    );
+    const events = await all<{ status: string; at: string }>(
+      "SELECT status, at FROM order_events WHERE order_id = ? ORDER BY id",
+      o.id,
+    );
+    const { id: _id, phone: _phone, ...order } = o;
+    return { order, items, events, statuses: [...ORDER_STATUSES] as string[] };
+  });
+
+// ---------- customers ----------
+const Email = z.string().trim().toLowerCase().email().max(120);
+
+export const me = createServerFn({ method: "GET" }).handler(async () => currentCustomer());
+
+export const register = createServerFn({ method: "POST" })
+  .inputValidator(
+    z.object({ name: z.string().trim().min(2).max(80), email: Email, phone: z.string().trim().max(20).default(""), password: z.string().min(8).max(100) }),
+  )
+  .handler(async ({ data }) => {
+    const exists = await first("SELECT 1 FROM customers WHERE email = ?", data.email);
+    if (exists) return { ok: false, error: "email_taken" };
+    const pass = await hashPassword(data.password);
+    const r = await run("INSERT INTO customers (name, email, phone, pass) VALUES (?, ?, ?, ?)", data.name, data.email, data.phone, pass);
+    await createSession("customer", Number(r.meta.last_row_id));
+    return { ok: true, error: "" };
+  });
+
+export const login = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ email: Email, password: z.string().min(1).max(100) }))
+  .handler(async ({ data }) => {
+    const key = `c:${data.email}`;
+    if (await tooManyAttempts(key)) return { ok: false, error: "too_many" };
+    const c = await first<{ id: number; pass: string }>("SELECT id, pass FROM customers WHERE email = ?", data.email);
+    if (!c || !(await verifyPassword(data.password, c.pass))) {
+      await recordFailure(key);
+      return { ok: false, error: "wrong" };
+    }
+    await createSession("customer", c.id);
+    return { ok: true, error: "" };
+  });
+
+export const logout = createServerFn({ method: "POST" }).handler(async () => {
+  await destroySession("customer");
+  return { ok: true };
+});
+
+export const updateProfile = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ name: z.string().trim().min(2).max(80), phone: z.string().trim().max(20) }))
+  .handler(async ({ data }) => {
+    const c = await currentCustomer();
+    if (!c) return { ok: false };
+    await run("UPDATE customers SET name = ?, phone = ? WHERE id = ?", data.name, data.phone, c.id);
+    return { ok: true };
+  });
+
+export const myOrders = createServerFn({ method: "GET" }).handler(async () => {
+  const c = await currentCustomer();
+  if (!c) return [];
+  return all<{ number: string; status: string; total: number; created_at: string; phone: string }>(
+    "SELECT number, status, total, created_at, phone FROM orders WHERE customer_id = ? ORDER BY id DESC LIMIT 50",
+    c.id,
+  );
+});
+
+// ---------- wishlist ----------
+export const wishlistIds = createServerFn({ method: "GET" }).handler(async () => {
+  const c = await currentCustomer();
+  if (!c) return null;
+  const rows = await all<{ product_id: number }>("SELECT product_id FROM wishlist WHERE customer_id = ?", c.id);
+  return rows.map((r) => r.product_id);
+});
+
+export const setWishlist = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ productId: z.number().int().positive(), saved: z.boolean() }))
+  .handler(async ({ data }) => {
+    const c = await currentCustomer();
+    if (!c) return { ok: false };
+    if (data.saved) await run("INSERT OR IGNORE INTO wishlist (customer_id, product_id) VALUES (?, ?)", c.id, data.productId);
+    else await run("DELETE FROM wishlist WHERE customer_id = ? AND product_id = ?", c.id, data.productId);
+    return { ok: true };
+  });
+
+export const mergeWishlist = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ ids: z.array(z.number().int().positive()).max(100) }))
+  .handler(async ({ data }) => {
+    const c = await currentCustomer();
+    if (!c) return { ok: false };
+    for (const id of data.ids) await run("INSERT OR IGNORE INTO wishlist (customer_id, product_id) VALUES (?, ?)", c.id, id);
+    return { ok: true };
+  });
+
+export const productsByIds = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ ids: z.array(z.number().int().positive()).max(100) }))
+  .handler(async ({ data }) => {
+    if (!data.ids.length) return [];
+    const marks = data.ids.map(() => "?").join(",");
+    const rows = await all<ProductRow>(`SELECT * FROM products WHERE active = 1 AND id IN (${marks})`, ...data.ids);
+    return attachVariants(rows);
+  });
+
+// ---------- contact ----------
+export const sendMessage = createServerFn({ method: "POST" })
+  .inputValidator(
+    z.object({
+      kind: z.enum(["general", "special", "support"]),
+      name: z.string().trim().min(2).max(80),
+      phone: z.string().trim().max(20).default(""),
+      email: z.string().trim().max(120).default(""),
+      body: z.string().trim().min(5).max(2000),
+      website: z.string().max(0).default(""), // honeypot
+    }),
+  )
+  .handler(async ({ data }) => {
+    await run("INSERT INTO messages (kind, name, phone, email, body) VALUES (?, ?, ?, ?, ?)", data.kind, data.name, data.phone, data.email, data.body);
+    return { ok: true };
+  });
+
+export const claimWelcome = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ email: Email }))
+  .handler(async ({ data }) => {
+    const existing = await first<{ code: string }>("SELECT code FROM subscribers WHERE email = ?", data.email);
+    if (existing?.code) {
+      const d = await first<{ used: number }>("SELECT used FROM discounts WHERE code = ?", existing.code);
+      return { ok: true, code: existing.code, used: (d?.used ?? 0) > 0 };
+    }
+    const prior = await first("SELECT 1 FROM orders WHERE lower(email) = ?", data.email);
+    if (prior) return { ok: false, code: "", used: true };
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const bytes = crypto.getRandomValues(new Uint8Array(6));
+    const code = "SUHAIL10-" + Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
+    await run("INSERT INTO discounts (code, kind, value, min_subtotal, max_uses, active) VALUES (?, 'percent', 10, 0, 1, 1)", code);
+    await run(
+      "INSERT INTO subscribers (email, code, source) VALUES (?, ?, 'welcome') ON CONFLICT(email) DO UPDATE SET code = excluded.code, source = 'welcome'",
+      data.email,
+      code,
+    );
+    return { ok: true, code, used: false };
+  });
+
+export const subscribe = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ email: Email }))
+  .handler(async ({ data }) => {
+    await run("INSERT OR IGNORE INTO subscribers (email) VALUES (?)", data.email);
+    return { ok: true };
+  });
