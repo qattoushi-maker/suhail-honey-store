@@ -157,7 +157,7 @@ function Home() {
         <div className="grid items-center gap-10 md:grid-cols-[1fr_1.1fr]">
           <div className="relative">
             <img src="/assets/brand/story.jpg" alt="" loading="lazy" width={1400} height={1050} className="w-full rounded-3xl object-cover" />
-            <img src="/assets/brand/jars.jpg" alt="" loading="lazy" width={1400} height={933} className="absolute -bottom-6 end-[-4%] hidden w-[40%] rounded-2xl border-4 border-ground object-cover md:block" />
+            <img src="/assets/brand/jars.jpg?v=2" alt="" loading="lazy" width={1400} height={933} className="absolute -bottom-6 end-[-4%] hidden w-[40%] rounded-2xl border-4 border-ground object-cover md:block" />
           </div>
           <div className="md:ps-10">
             <img src="/assets/icons/star.png" alt="" width={160} height={160} className="h-14 w-14" />
