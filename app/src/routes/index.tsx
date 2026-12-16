@@ -245,38 +245,83 @@ function RailArrow({ dir, onClick }: { dir: 1 | -1; onClick: () => void }) {
 
 function StoryFilm({ lang }: { lang: "ar" | "en" }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const card = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, on: false });
+
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (playing || e.pointerType !== "mouse") return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const r = card.current?.getBoundingClientRect();
+    if (!r) return;
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    setTilt({ rx: (0.5 - y) * 10, ry: (x - 0.5) * 14, gx: x * 100, gy: y * 100, on: true });
+  };
+  const reset = () => setTilt({ rx: 0, ry: 0, gx: 50, gy: 50, on: false });
+  const play = () => {
+    reset();
+    setPlaying(true);
+    void ref.current?.play();
+  };
+
   return (
-    <div className="relative mt-8 overflow-hidden rounded-3xl border border-gold/20 bg-black shadow-2xl">
-      <video
-        ref={ref}
-        src="/assets/video/suhail-story.mp4"
-        poster="/assets/video/suhail-story.jpg?v=2"
-        preload="none"
-        playsInline
-        controls={playing}
-        onPlay={() => setPlaying(true)}
-        onEnded={() => setPlaying(false)}
-        className="aspect-video w-full object-cover"
+    <div className="mt-8 [perspective:1200px]">
+      <div
+        ref={card}
+        onPointerMove={onMove}
+        onPointerLeave={reset}
+        style={{
+          transform: playing ? "none" : `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) scale(${tilt.on ? 1.02 : 1})`,
+          transition: tilt.on ? "transform 80ms linear" : "transform 500ms cubic-bezier(.2,.8,.2,1)",
+          transformStyle: "preserve-3d",
+        }}
+        className={`relative overflow-hidden rounded-3xl border border-gold/20 bg-black shadow-2xl will-change-transform ${tilt.on ? "shadow-[0_40px_80px_-20px_rgba(196,154,108,.35)]" : ""}`}
       >
-        <track kind="captions" />
-      </video>
-      {!playing ? (
-        <button
-          type="button"
-          onClick={() => {
-            setPlaying(true);
-            void ref.current?.play();
+        <video
+          ref={ref}
+          src="/assets/video/suhail-story.mp4"
+          poster="/assets/video/suhail-story.jpg?v=2"
+          preload="none"
+          playsInline
+          controls={playing}
+          onPlay={() => setPlaying(true)}
+          onEnded={() => setPlaying(false)}
+          className="aspect-video w-full object-cover"
+          style={{
+            transform: !playing && tilt.on ? `scale(1.06) translate(${(tilt.gx - 50) * -0.12}%, ${(tilt.gy - 50) * -0.12}%)` : "none",
+            transition: "transform 300ms ease-out",
           }}
-          aria-label={lang === "ar" ? "تشغيل الفيلم" : "Play the film"}
-          className="group absolute inset-0 grid place-items-center bg-gradient-to-t from-ground/70 via-transparent to-transparent"
         >
-          <span className="grid h-20 w-20 place-items-center rounded-full bg-gold/90 text-ground shadow-xl transition group-hover:scale-105 group-hover:bg-goldhi md:h-24 md:w-24">
-            <svg viewBox="0 0 24 24" className="ms-1 h-9 w-9" fill="currentColor" aria-hidden><path d="M8 5.5v13l11-6.5z" /></svg>
-          </span>
-          <span className="absolute bottom-5 text-sm text-cream/90">{lang === "ar" ? "شاهد القصة · 43 ثانية" : "Watch the story · 43 sec"}</span>
-        </button>
-      ) : null}
+          <track kind="captions" />
+        </video>
+        {!playing ? (
+          <button
+            type="button"
+            onClick={play}
+            aria-label={lang === "ar" ? "تشغيل الفيلم" : "Play the film"}
+            className="group absolute inset-0 grid cursor-pointer place-items-center bg-gradient-to-t from-ground/70 via-transparent to-transparent"
+          >
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+              style={{
+                opacity: tilt.on ? 1 : 0,
+                background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(227,192,142,.28), transparent 45%)`,
+              }}
+            />
+            <span
+              className="grid h-20 w-20 place-items-center rounded-full bg-gold/90 text-ground shadow-xl transition group-hover:scale-110 group-hover:bg-goldhi md:h-24 md:w-24"
+              style={{ transform: `translateZ(60px) translate(${(tilt.gx - 50) * 0.08}px, ${(tilt.gy - 50) * 0.08}px)` }}
+            >
+              <svg viewBox="0 0 24 24" className="ms-1 h-9 w-9" fill="currentColor" aria-hidden><path d="M8 5.5v13l11-6.5z" /></svg>
+            </span>
+            <span className="absolute bottom-5 text-sm text-cream/90" style={{ transform: "translateZ(40px)" }}>
+              {lang === "ar" ? "شاهد القصة · 43 ثانية" : "Watch the story · 43 sec"}
+            </span>
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }
