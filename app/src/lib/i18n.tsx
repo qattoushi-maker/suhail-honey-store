@@ -19,7 +19,7 @@ const ar = {
   close: "إغلاق",
   lang_switch: "English",
   hero_title: "في الأرض دلالة\nوفي السماء شفاء",
-  hero_sub: "عسل عماني وخليجي مختار بعناية، يعبأ في الوكرة ويصل إلى بابك في قطر.",
+  hero_sub: "From the far corners of the world to Qatar, we bring you rare honey in every drop.",
   hero_cta: "تسوق العسل",
   hero_cta2: "اصنع هديتك",
   shop_by: "تسوق حسب التصنيف",
