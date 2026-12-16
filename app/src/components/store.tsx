@@ -13,6 +13,8 @@ import { useCurrency, useLang, useMoney, useT } from "../lib/i18n";
 import { setCurrency, setLang, subscribe } from "../lib/store.functions";
 import {
   CATEGORIES,
+  LIVE_CATEGORIES,
+  isComingSoon,
   TAGLINE_AR,
   TAGLINE_EN,
   inStock,
@@ -98,8 +100,6 @@ export function Header({ settings, inQatar = true }: { settings: PublicSettings 
   }, [open]);
   const links: { to: string; label: string }[] = [
     { to: "/c/honey", label: t("nav_honey") },
-    { to: "/c/beauty", label: t("nav_beauty") },
-    { to: "/c/special", label: t("nav_special") },
     { to: "/gift", label: t("nav_gift") },
     { to: "/quiz", label: t("nav_quiz") },
     { to: "/blog", label: t("nav_blog") },
@@ -257,7 +257,7 @@ export function Footer({ settings }: { settings: PublicSettings | null }) {
         <div>
           <p className="text-sm font-semibold text-gold">{t("footer_store")}</p>
           <ul className="mt-4 space-y-2.5 text-sm text-cream/80">
-            {CATEGORIES.map((c) => (
+            {LIVE_CATEGORIES.map((c) => (
               <li key={c.id}>
                 <Link to="/c/$category" params={{ category: c.id }} className="hover:text-goldhi">
                   {pick(lang, c.ar, c.en)}
@@ -331,10 +331,11 @@ export function ProductCard({ p }: { p: Product }) {
   const fmt = useMoney();
   const t = useT();
   const { addItem } = useCart();
-  const available = inStock(p);
+  const soon = isComingSoon(p.category);
+  const available = inStock(p) && !soon;
   const first = p.variants.find((v) => v.stock > 0) ?? p.variants[0];
   return (
-    <article className="group flex flex-col">
+    <article className={`group flex flex-col ${soon ? "opacity-60" : ""}`}>
       <Link to="/p/$slug" params={{ slug: p.slug }} className="relative block overflow-hidden rounded-2xl bg-blush">
         <img
           src={p.image}
@@ -342,10 +343,12 @@ export function ProductCard({ p }: { p: Product }) {
           loading="lazy"
           width={900}
           height={900}
-          className="aspect-square w-full object-cover transition duration-700 group-hover:scale-[1.04]"
+          className={`aspect-square w-full object-cover transition duration-700 ${soon ? "grayscale" : "group-hover:scale-[1.04]"}`}
         />
         <WishButton productId={p.id} className="absolute end-3 top-3" />
-        {!available ? (
+        {soon ? (
+          <span className="absolute start-3 top-3 rounded-full bg-gold px-3 py-1 text-xs font-semibold text-ground">{t("coming_soon")}</span>
+        ) : !available ? (
           <span className="absolute start-3 top-3 rounded-full bg-ground px-3 py-1 text-xs text-cream">{t("sold_out")}</span>
         ) : null}
       </Link>
@@ -363,7 +366,7 @@ export function ProductCard({ p }: { p: Product }) {
           onClick={() => first && addItem(p, first)}
           className="mt-3 self-start border-b border-gold/50 pb-0.5 text-sm text-cream transition hover:border-goldhi hover:text-goldhi disabled:opacity-40"
         >
-          {available ? t("add") : t("sold_out")}
+          {soon ? t("coming_soon") : available ? t("add") : t("sold_out")}
         </button>
       </div>
     </article>

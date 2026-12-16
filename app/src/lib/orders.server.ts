@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { all, first, getSettings } from "./db.server";
-import { TRAYS, gccFee, unitWeightKg, type TrayId } from "./site";
+import { TRAYS, gccFee, unitWeightKg, type TrayId , isComingSoon } from "./site";
 
 export const LineInput = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("item"), variantId: z.number().int().positive(), qty: z.number().int().min(1).max(50) }),
@@ -31,6 +31,7 @@ type VRow = {
   stock: number;
   active: number;
   p_active: number;
+  category: string;
   name_ar: string;
   name_en: string;
 };
@@ -75,7 +76,7 @@ export async function computeQuote(input: QuoteInputT): Promise<Quote> {
   const idList = [...ids];
   const marks = idList.map(() => "?").join(",");
   const rows = await all<VRow>(
-    `SELECT v.id, v.product_id, v.label_ar, v.label_en, v.price, v.stock, v.active, p.active AS p_active, p.name_ar, p.name_en
+    `SELECT v.id, v.product_id, v.label_ar, v.label_en, v.price, v.stock, v.active, p.active AS p_active, p.category, p.name_ar, p.name_en
      FROM variants v JOIN products p ON p.id = v.product_id WHERE v.id IN (${marks})`,
     ...idList,
   );
@@ -88,7 +89,7 @@ export async function computeQuote(input: QuoteInputT): Promise<Quote> {
 
   const add = (vid: number, qty: number, group: string) => {
     const v = byId.get(vid);
-    if (!v || !v.active || !v.p_active) {
+    if (!v || !v.active || !v.p_active || isComingSoon(v.category)) {
       errors.push(`unavailable:${vid}`);
       return;
     }

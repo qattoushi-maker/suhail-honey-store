@@ -269,3 +269,8 @@ export const SEO_NAMES: Record<string, string[]> = {
   "suhail-thyme-blend": ["عسل بالزعتر", "عسل زعتر بري", "Thyme honey", "Honey with thyme"],
   "suhail-saffron-blend": ["عسل بالزعفران", "عسل زعفران", "Saffron honey", "Honey with saffron"],
 };
+
+/** Categories shown greyed out with a "coming soon" label; they cannot be ordered yet. */
+export const COMING_SOON: CategoryId[] = ["beauty", "special"];
+export const isComingSoon = (c: string) => (COMING_SOON as string[]).includes(c);
+export const LIVE_CATEGORIES = CATEGORIES.filter((c) => !isComingSoon(c.id));

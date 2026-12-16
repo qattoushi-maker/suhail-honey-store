@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { ProductCard } from "../components/store";
 import { useLang, useT } from "../lib/i18n";
 import { listProducts } from "../lib/store.functions";
-import { CATEGORIES, SITE_URL, pick } from "../lib/site";
+import { CATEGORIES, SITE_URL, isComingSoon, pick } from "../lib/site";
 
 export const Route = createFileRoute("/")({
   loader: async () => {
@@ -71,20 +71,25 @@ function Home() {
       <section className="mx-auto max-w-7xl px-4 pt-20 md:px-8">
         <h2 className="font-display text-3xl text-cream md:text-4xl">{t("shop_by")}</h2>
         <div className="mt-8 grid gap-4 md:grid-cols-[1.4fr_1fr_1fr]">
-          {CATEGORIES.map((c, i) => (
-            <Link
-              key={c.id}
-              to="/c/$category"
-              params={{ category: c.id }}
-              className={`group relative overflow-hidden rounded-2xl bg-blush ${i === 0 ? "md:row-span-1 md:min-h-[460px]" : "md:min-h-[460px]"} min-h-[300px]`}
-            >
-              <img src={c.image} alt="" loading="lazy" width={900} height={900} className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]" />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ground/90 via-ground/50 to-transparent p-6 pt-24">
-                <p className="font-display text-3xl text-cream">{pick(lang, c.ar, c.en)}</p>
-                <p className="mt-1 text-sm text-cream/75">{pick(lang, c.sub_ar, c.sub_en)}</p>
-              </div>
-            </Link>
-          ))}
+          {CATEGORIES.map((c, i) => {
+            const soon = isComingSoon(c.id);
+            const cls = `group relative overflow-hidden rounded-2xl bg-blush ${i === 0 ? "md:row-span-1 md:min-h-[460px]" : "md:min-h-[460px]"} min-h-[300px] ${soon ? "cursor-default opacity-70" : ""}`;
+            const body = (
+              <>
+                <img src={c.image} alt="" loading="lazy" width={900} height={900} className={`absolute inset-0 h-full w-full object-cover transition duration-700 ${soon ? "grayscale" : "group-hover:scale-[1.04]"}`} />
+                {soon ? <span className="absolute start-5 top-5 rounded-full bg-gold px-4 py-1.5 text-sm font-semibold text-ground">{t("coming_soon")}</span> : null}
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ground/90 via-ground/50 to-transparent p-6 pt-24">
+                  <p className="font-display text-3xl text-cream">{pick(lang, c.ar, c.en)}</p>
+                  <p className="mt-1 text-sm text-cream/75">{pick(lang, c.sub_ar, c.sub_en)}</p>
+                </div>
+              </>
+            );
+            return soon ? (
+              <div key={c.id} className={cls} aria-label={`${pick(lang, c.ar, c.en)}: ${t("coming_soon")}`}>{body}</div>
+            ) : (
+              <Link key={c.id} to="/c/$category" params={{ category: c.id }} className={cls}>{body}</Link>
+            );
+          })}
         </div>
       </section>
 
@@ -101,7 +106,7 @@ function Home() {
           </div>
         </div>
         <div ref={rail} className="mt-8 flex snap-x gap-6 overflow-x-auto pb-4 [scrollbar-width:none]">
-          {featured.map((p) => (
+          {[...featured].sort((a, b) => Number(isComingSoon(a.category)) - Number(isComingSoon(b.category))).map((p) => (
             <div key={p.id} className="w-[72%] shrink-0 snap-start sm:w-[40%] lg:w-[23%]">
               <ProductCard p={p} />
             </div>

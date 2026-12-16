@@ -5,7 +5,7 @@ import { ProductCard, WishButton } from "../../components/store";
 import { useCart } from "../../lib/cart";
 import { useLang, useMoney, useT } from "../../lib/i18n";
 import { getProduct } from "../../lib/store.functions";
-import { CATEGORIES, SEO_NAMES, SITE_URL, money, pick } from "../../lib/site";
+import { CATEGORIES, SEO_NAMES, SITE_URL, isComingSoon, money, pick } from "../../lib/site";
 
 export const Route = createFileRoute("/p/$slug")({
   loader: async ({ params }) => {
@@ -121,7 +121,8 @@ function ProductPage() {
   const [qty, setQty] = useState(1);
   const v = p.variants.find((x) => x.id === vid) ?? firstAvail;
   const cat = CATEGORIES.find((c) => c.id === p.category);
-  const soldOut = !v || v.stock <= 0;
+  const soon = isComingSoon(p.category);
+  const soldOut = soon || !v || v.stock <= 0;
   const maxQty = v ? Math.max(1, Math.min(50, v.stock)) : 1;
 
   return (
@@ -137,9 +138,12 @@ function ProductPage() {
           ) : null}
         </nav>
         <div className="mt-6 grid gap-10 md:grid-cols-[1.1fr_1fr] md:gap-16">
-          <Gallery images={[p.image, ...(p.gallery ?? "").split("\n").filter(Boolean)]} name={pick(lang, p.name_ar, p.name_en)} lang={lang}>
-            <WishButton productId={p.id} className="absolute end-4 top-4 h-12 w-12" />
-          </Gallery>
+          <div className={soon ? "opacity-70 grayscale" : ""}>
+            <Gallery images={[p.image, ...(p.gallery ?? "").split("\n").filter(Boolean)]} name={pick(lang, p.name_ar, p.name_en)} lang={lang}>
+              <WishButton productId={p.id} className="absolute end-4 top-4 h-12 w-12" />
+              {soon ? <span className="absolute start-4 top-4 rounded-full bg-gold px-4 py-1.5 text-sm font-semibold text-ground">{t("coming_soon")}</span> : null}
+            </Gallery>
+          </div>
           <div className="flex flex-col">
             <h1 className="font-display text-4xl leading-tight text-cream md:text-5xl">{pick(lang, p.name_ar, p.name_en)}</h1>
             <p className="mt-1 text-muted">{pick(lang, p.name_en, p.name_ar)}</p>
@@ -192,7 +196,7 @@ function ProductPage() {
                 onClick={() => v && addItem(p, v, qty)}
                 className="flex-1 rounded-xl bg-gold py-3.5 text-base font-semibold text-ground transition hover:bg-goldhi active:translate-y-[1px] disabled:bg-surface disabled:text-muted"
               >
-                {soldOut ? t("sold_out") : t("add")}
+                {soon ? t("coming_soon") : soldOut ? t("sold_out") : t("add")}
               </button>
             </div>
             {v && v.stock > 0 && v.stock <= 5 ? <p className="mt-3 text-sm text-goldhi">{t("only_left")}</p> : null}

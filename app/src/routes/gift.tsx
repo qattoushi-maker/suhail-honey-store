@@ -4,7 +4,7 @@ import { PageTitle, inputCls } from "../components/store";
 import { useCart, type GiftPiece } from "../lib/cart";
 import { useLang, useMoney, useT } from "../lib/i18n";
 import { listProducts } from "../lib/store.functions";
-import { CATEGORIES, SITE_URL, TRAYS, money, pick, type CategoryId, type TrayId } from "../lib/site";
+import { LIVE_CATEGORIES, SITE_URL, TRAYS, money, pick, type CategoryId, type TrayId } from "../lib/site";
 
 export const Route = createFileRoute("/gift")({
   loader: () => listProducts({ data: {} }),
@@ -87,7 +87,7 @@ function GiftBuilder() {
             {step === 1 ? (
               <>
                 <div className="flex gap-2">
-                  {CATEGORIES.map((c) => (
+                  {LIVE_CATEGORIES.length > 1 && LIVE_CATEGORIES.map((c) => (
                     <button key={c.id} type="button" onClick={() => setCat(c.id)} className={`rounded-full px-4 py-2 text-sm ${cat === c.id ? "bg-cream text-ground" : "border border-gold/20 text-cream"}`}>
                       {pick(lang, c.ar, c.en)}
                     </button>

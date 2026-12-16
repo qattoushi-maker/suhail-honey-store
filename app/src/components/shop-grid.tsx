@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ProductCard, SearchIcon, inputCls } from "./store";
 import { useT } from "../lib/i18n";
-import type { Product } from "../lib/site";
+import { isComingSoon, type Product } from "../lib/site";
 
 export type ShopSearch = { q?: string; sort?: "featured" | "price_asc" | "price_desc" | "new" };
 
@@ -45,7 +45,7 @@ export function ShopGrid({ products, search, basePath }: { products: Product[]; 
       </p>
       {products.length ? (
         <div className="mt-6 grid grid-cols-2 gap-x-5 gap-y-12 md:grid-cols-3 lg:grid-cols-4">
-          {products.map((p) => (
+          {[...products].sort((a, b) => Number(isComingSoon(a.category)) - Number(isComingSoon(b.category))).map((p) => (
             <ProductCard key={p.id} p={p} />
           ))}
         </div>
