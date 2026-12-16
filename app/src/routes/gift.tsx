@@ -132,12 +132,20 @@ function GiftBuilder() {
               <div className="space-y-3">
                 <p className="font-display text-2xl text-cream">{pick(lang, tray.ar, tray.en)}</p>
                 <ul className="divide-y divide-gold/15 border-y border-gold/15">
+                  <li className="flex items-center justify-between py-3 text-sm">
+                    <span>{pick(lang, tray.ar, tray.en)} ({tray.slots} {pick(lang, "أماكن", "slots")})</span>
+                    <span className="tabular-nums">{fmt(tray.price)}</span>
+                  </li>
                   {slots.map((s, i) => (
                     <li key={i} className="flex items-center justify-between py-3 text-sm">
                       <span>{pick(lang, s.name_ar, s.name_en)} ({pick(lang, s.label_ar, s.label_en)})</span>
                       <span className="tabular-nums">{fmt(s.price)}</span>
                     </li>
                   ))}
+                  <li className="flex items-center justify-between py-3 font-semibold">
+                    <span>{t("total")}</span>
+                    <span className="tabular-nums text-goldhi">{fmt(total)}</span>
+                  </li>
                 </ul>
                 {message ? <p className="italic text-cream/75">“{message}”</p> : null}
               </div>

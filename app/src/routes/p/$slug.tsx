@@ -1,11 +1,11 @@
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { ProductCard, WishButton } from "../../components/store";
 import { useCart } from "../../lib/cart";
 import { useLang, useMoney, useT } from "../../lib/i18n";
 import { getProduct } from "../../lib/store.functions";
-import { CATEGORIES, SITE_URL, money, pick } from "../../lib/site";
+import { CATEGORIES, SEO_NAMES, SITE_URL, money, pick } from "../../lib/site";
 
 export const Route = createFileRoute("/p/$slug")({
   loader: async ({ params }) => {
@@ -22,19 +22,23 @@ export const Route = createFileRoute("/p/$slug")({
     const cat = CATEGORIES.find((c) => c.id === p.category);
     const prices = p.variants.map((v) => v.price);
     const from = prices.length ? Math.min(...prices) : 0;
+    const honey = p.category === "honey";
+    const kw = SEO_NAMES[p.slug];
     const title =
       lang === "en"
-        ? `${p.name_en} | Suhail Honey Qatar | ${p.name_ar}`
-        : `${p.name_ar} | سهيل للعسل قطر | ${p.name_en}`;
+        ? `${p.name_en}${honey ? " in Qatar" : ""} | Suhail Honey | ${p.name_ar}`
+        : `${p.name_ar}${honey ? " الأصلي في قطر" : ""} | سهيل للعسل | ${p.name_en}`;
     const desc =
       lang === "en"
-        ? `${p.desc_en.slice(0, 120)} From QAR ${from}. Delivery across Qatar, cash on delivery.`
-        : `${p.desc_ar.slice(0, 120)} ابتداء من ${from} ر.ق. توصيل لكل قطر والدفع عند الاستلام.`;
+        ? `Buy ${p.name_en} from Suhail Honey, Qatar. ${p.desc_en.slice(0, 100)} From QAR ${from}. Delivery across Qatar and the GCC.`
+        : `اشتر ${p.name_ar} من سهيل للعسل في قطر. ${p.desc_ar.slice(0, 100)} ابتداء من ${from} ر.ق. توصيل لكل قطر والخليج.`;
+    const gallery = (p.gallery ?? "").split("\n").filter(Boolean).map((g) => (g.startsWith("http") ? g : `${SITE_URL}${g}`));
     const year = new Date().getFullYear();
     return {
       meta: [
         { title },
         { name: "description", content: desc },
+        ...(kw ? [{ name: "keywords", content: [p.name_ar, p.name_en, ...kw, "سهيل للعسل", "Suhail Honey", "عسل قطر"].join(", ") }] : []),
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
         { property: "og:image", content: img },
@@ -51,10 +55,10 @@ export const Route = createFileRoute("/p/$slug")({
               {
                 "@type": "Product",
                 "@id": `${url}#product`,
-                name: p.name_en,
-                alternateName: p.name_ar,
-                description: p.desc_en,
-                image: [img],
+                name: lang === "en" ? p.name_en : p.name_ar,
+                alternateName: [lang === "en" ? p.name_ar : p.name_en, ...(kw ?? [])],
+                description: lang === "en" ? p.desc_en : p.desc_ar,
+                image: [img, ...gallery],
                 url,
                 sku: p.variants[0]?.sku || p.slug,
                 category: cat?.en,
@@ -133,10 +137,9 @@ function ProductPage() {
           ) : null}
         </nav>
         <div className="mt-6 grid gap-10 md:grid-cols-[1.1fr_1fr] md:gap-16">
-          <div className="relative overflow-hidden rounded-3xl bg-blush">
-            <img src={p.image} alt={pick(lang, p.name_ar, p.name_en)} width={900} height={900} className="aspect-square w-full object-cover" />
+          <Gallery images={[p.image, ...(p.gallery ?? "").split("\n").filter(Boolean)]} name={pick(lang, p.name_ar, p.name_en)} lang={lang}>
             <WishButton productId={p.id} className="absolute end-4 top-4 h-12 w-12" />
-          </div>
+          </Gallery>
           <div className="flex flex-col">
             <h1 className="font-display text-4xl leading-tight text-cream md:text-5xl">{pick(lang, p.name_ar, p.name_en)}</h1>
             <p className="mt-1 text-muted">{pick(lang, p.name_en, p.name_ar)}</p>
@@ -197,6 +200,11 @@ function ProductPage() {
             <div className="mt-10 border-t border-gold/15 pt-6">
               <h2 className="text-sm font-semibold text-gold">{t("desc")}</h2>
               <p className="mt-3 max-w-[60ch] leading-loose text-cream/85">{pick(lang, p.desc_ar, p.desc_en)}</p>
+              {ARTICLE_SLUGS.has(p.slug) ? (
+                <Link to="/blog/$slug" params={{ slug: `about-${p.slug}` }} className="mt-4 inline-block border-b border-gold pb-0.5 text-sm text-goldhi">
+                  {pick(lang, `اقرأ عن ${p.name_ar}: مصدره وطعمه وطرق تقديمه`, `Read about ${p.name_en}: source, taste and serving ideas`)}
+                </Link>
+              ) : null}
             </div>
             <ul className="mt-8 space-y-3 text-sm text-cream/80">
               <li className="flex items-center gap-3">
@@ -226,5 +234,58 @@ function ProductPage() {
         </section>
       ) : null}
     </>
+  );
+}
+
+const ARTICLE_SLUGS = new Set(["sidr-honey", "samar-honey", "luban-honey", "tuf-honey", "sarb-honey", "gum-arabic-honey", "arabic-comb-honey", "sal-honey", "marar-honey", "aloe-honey", "majra-honey", "eucalyptus-honey", "parsley-honey", "arugula-honey"]);
+
+const GALLERY_ALT = [
+  ["", ""],
+  ["بطاقة تعريف العسل: المصدر واللون والقوام والطعم", "Honey profile: source, colour, texture and taste"],
+  ["شهادة أصالة من سهيل للعسل", "Suhail certificate of authenticity"],
+];
+
+function Gallery({ images, name, lang, children }: { images: string[]; name: string; lang: "ar" | "en"; children?: ReactNode }) {
+  const [i, setI] = useState(0);
+  const track = useRef<HTMLDivElement>(null);
+  const go = (n: number) => {
+    setI(n);
+    const el = track.current;
+    if (el) el.scrollTo({ left: (lang === "ar" ? -1 : 1) * n * el.clientWidth, behavior: "smooth" });
+  };
+  const alt = (k: number) => (k === 0 ? name : `${name}: ${pick(lang, GALLERY_ALT[k]?.[0] || "صورة إضافية", GALLERY_ALT[k]?.[1] || "Extra photo")}`);
+  return (
+    <div>
+      <div className="relative overflow-hidden rounded-3xl bg-blush">
+        <div
+          ref={track}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            const n = Math.round(Math.abs(el.scrollLeft) / el.clientWidth);
+            if (n !== i) setI(n);
+          }}
+          className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {images.map((src, k) => (
+            <img key={src + k} src={src} alt={alt(k)} width={900} height={900} loading={k ? "lazy" : "eager"} className="aspect-square w-full shrink-0 snap-center object-cover" />
+          ))}
+        </div>
+        {children}
+        {images.length > 1 ? (
+          <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-1.5 md:hidden">
+            {images.map((_, k) => <span key={k} className={`h-1.5 rounded-full transition-all ${k === i ? "w-5 bg-gold" : "w-1.5 bg-ground/40"}`} />)}
+          </div>
+        ) : null}
+      </div>
+      {images.length > 1 ? (
+        <div className="mt-3 flex gap-3">
+          {images.map((src, k) => (
+            <button key={src + k} type="button" onClick={() => go(k)} aria-label={alt(k)} aria-current={k === i} className={`h-20 w-20 overflow-hidden rounded-xl border-2 transition md:h-24 md:w-24 ${k === i ? "border-gold" : "border-transparent opacity-70 hover:opacity-100"}`}>
+              <img src={src} alt="" width={96} height={96} loading="lazy" className="h-full w-full object-cover" />
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }

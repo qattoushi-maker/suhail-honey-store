@@ -126,6 +126,7 @@ export const adminSaveProduct = createServerFn({ method: "POST" })
       desc_ar: z.string().max(3000).default(""),
       desc_en: z.string().max(3000).default(""),
       image: z.string().max(300).default(""),
+      gallery: z.string().max(2000).default(""),
       tags: z.string().max(200).default(""),
       featured: z.boolean().default(false),
       active: z.boolean().default(true),
@@ -140,14 +141,14 @@ export const adminSaveProduct = createServerFn({ method: "POST" })
     let id = data.id ?? 0;
     if (id) {
       await run(
-        `UPDATE products SET slug=?, category=?, name_ar=?, name_en=?, desc_ar=?, desc_en=?, image=?, tags=?, featured=?, active=?, sort=? WHERE id=?`,
-        data.slug, data.category, data.name_ar, data.name_en, data.desc_ar, data.desc_en, data.image, data.tags,
+        `UPDATE products SET slug=?, category=?, name_ar=?, name_en=?, desc_ar=?, desc_en=?, image=?, gallery=?, tags=?, featured=?, active=?, sort=? WHERE id=?`,
+        data.slug, data.category, data.name_ar, data.name_en, data.desc_ar, data.desc_en, data.image, data.gallery, data.tags,
         data.featured ? 1 : 0, data.active ? 1 : 0, data.sort, id,
       );
     } else {
       const r = await run(
-        `INSERT INTO products (slug, category, name_ar, name_en, desc_ar, desc_en, image, tags, featured, active, sort) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-        data.slug, data.category, data.name_ar, data.name_en, data.desc_ar, data.desc_en, data.image, data.tags,
+        `INSERT INTO products (slug, category, name_ar, name_en, desc_ar, desc_en, image, gallery, tags, featured, active, sort) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+        data.slug, data.category, data.name_ar, data.name_en, data.desc_ar, data.desc_en, data.image, data.gallery, data.tags,
         data.featured ? 1 : 0, data.active ? 1 : 0, data.sort,
       );
       id = Number(r.meta.last_row_id);

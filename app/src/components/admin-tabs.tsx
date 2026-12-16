@@ -405,13 +405,13 @@ function OrderDrawer({ id, onClose }: { id: number; onClose: () => void }) {
 type VDraft = { id?: number; label_ar: string; label_en: string; price: number; compare_at: number | null; stock: number; sku: string; active: boolean };
 type PDraft = {
   id?: number; slug: string; category: "honey" | "beauty" | "special"; name_ar: string; name_en: string; desc_ar: string; desc_en: string;
-  image: string; tags: string; featured: boolean; active: boolean; sort: number; variants: VDraft[];
+  image: string; gallery: string[]; tags: string; featured: boolean; active: boolean; sort: number; variants: VDraft[];
 };
 
 function toDraft(p?: Product): PDraft {
-  if (!p) return { slug: "", category: "honey", name_ar: "", name_en: "", desc_ar: "", desc_en: "", image: "", tags: "", featured: false, active: true, sort: 100, variants: [{ label_ar: "250 غ", label_en: "250 g", price: 0, compare_at: null, stock: 0, sku: "", active: true }] };
+  if (!p) return { slug: "", category: "honey", name_ar: "", name_en: "", desc_ar: "", desc_en: "", image: "", gallery: [], tags: "", featured: false, active: true, sort: 100, variants: [{ label_ar: "250 غ", label_en: "250 g", price: 0, compare_at: null, stock: 0, sku: "", active: true }] };
   return {
-    id: p.id, slug: p.slug, category: p.category, name_ar: p.name_ar, name_en: p.name_en, desc_ar: p.desc_ar, desc_en: p.desc_en, image: p.image,
+    id: p.id, slug: p.slug, category: p.category, name_ar: p.name_ar, name_en: p.name_en, desc_ar: p.desc_ar, desc_en: p.desc_en, image: p.image, gallery: (p.gallery ?? "").split("\n").filter(Boolean),
     tags: p.tags, featured: !!p.featured, active: !!p.active, sort: p.sort,
     variants: p.variants.map((v) => ({ id: v.id, label_ar: v.label_ar, label_en: v.label_en, price: v.price, compare_at: v.compare_at, stock: v.stock, sku: v.sku ?? "", active: !!v.active })),
   };
@@ -422,15 +422,31 @@ export function ProductsTab() {
   const lang = useLang();
   const { data, refetch } = useQuery({ queryKey: ["products"], queryFn: () => adminProducts() });
   const [edit, setEdit] = useState<PDraft | null>(null);
-  if (edit) return <ProductEditor draft={edit} onClose={async () => { setEdit(null); await refetch(); }} />;
+  const [cat, setCat] = useState<"all" | PDraft["category"]>("all");
+  if (edit) return <ProductEditor draft={{ ...edit, category: edit.id ? edit.category : cat === "all" ? edit.category : cat }} onClose={async () => { setEdit(null); await refetch(); }} />;
+  const groups = CATEGORIES.filter((c) => cat === "all" || c.id === cat).map((c) => ({ c, items: (data ?? []).filter((p) => p.category === c.id) }));
   return (
     <div className="space-y-4">
-      <Btn onClick={() => setEdit(toDraft())}>{a("+ منتج جديد", "+ New product")}</Btn>
+      <div className="flex flex-wrap items-center gap-2">
+        <Btn onClick={() => setEdit(toDraft())}>{a("+ منتج جديد", "+ New product")}</Btn>
+        <div className="flex flex-wrap gap-1.5 rounded-xl border border-gold/15 bg-navy p-1">
+          {([["all", a("الكل", "All")], ...CATEGORIES.map((c) => [c.id, pick(lang, c.ar, c.en)])] as [typeof cat, string][]).map(([id, label]) => (
+            <button key={id} type="button" onClick={() => setCat(id)} className={`rounded-lg px-3 py-1.5 text-sm ${cat === id ? "bg-gold font-semibold text-ground" : "text-cream/80 hover:text-goldhi"}`}>
+              {label}
+              {data ? <span className="ms-1.5 opacity-70">({id === "all" ? data.length : data.filter((p) => p.category === id).length})</span> : null}
+            </button>
+          ))}
+        </div>
+      </div>
       {!data ? (
         <Skeleton />
       ) : (
+        groups.map(({ c, items }) => (
+        <section key={c.id} className="space-y-3">
+          <h3 className="font-display text-xl text-goldhi">{pick(lang, c.ar, c.en)} <span className="text-sm text-muted">({items.length})</span></h3>
+          {items.length ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {data.map((p) => (
+          {items.map((p) => (
             <button key={p.id} type="button" onClick={() => setEdit(toDraft(p))} className={`flex gap-3 rounded-2xl border border-gold/15 bg-navy p-3 text-start hover:border-gold/50 ${p.active ? "" : "opacity-50"}`}>
               <img src={p.image || "/assets/icons/comb.png"} alt="" width={72} height={72} className="h-18 w-18 shrink-0 rounded-xl bg-blush object-cover" />
               <div className="min-w-0">
@@ -441,12 +457,15 @@ export function ProductsTab() {
                   {p.active ? "" : ` · ${a("مخفي", "Hidden")}`}
                 </p>
                 <p className="mt-1 text-xs text-muted">
-                  {p.variants.map((v, i) => (<span key={v.id ?? i} className="me-2 inline-block"><bdi>{pick(lang, v.label_ar, v.label_en)}</bdi>{a(": متوفر ", ": ")}<bdi>{v.stock}</bdi>{lang === "en" ? " in stock" : ""}</span>))}
+                  {p.variants.filter((v) => v.active).map((v, i) => (<span key={v.id ?? i} className="me-2 inline-block"><bdi>{pick(lang, v.label_ar, v.label_en)}</bdi>{a(": متوفر ", ": ")}<bdi>{v.stock}</bdi>{lang === "en" ? " in stock" : ""}</span>))}
                 </p>
               </div>
             </button>
           ))}
         </div>
+          ) : <Empty text={a("لا توجد منتجات في هذا التصنيف", "No products in this category")} />}
+        </section>
+        ))
       )}
     </div>
   );
@@ -461,7 +480,7 @@ function ProductEditor({ draft, onClose }: { draft: PDraft; onClose: () => Promi
   const set = <K extends keyof PDraft>(k: K, v: PDraft[K]) => setD((x) => ({ ...x, [k]: v }));
   const setV = (i: number, patch: Partial<VDraft>) => setD((x) => ({ ...x, variants: x.variants.map((v, j) => (j === i ? { ...v, ...patch } : v)) }));
 
-  async function upload(file: File) {
+  async function upload(file: File, toGallery = false) {
     setUploading(true);
     setErr("");
     try {
@@ -469,7 +488,10 @@ function ProductEditor({ draft, onClose }: { draft: PDraft; onClose: () => Promi
       form.append("file", file);
       const r = await fetch("/api/admin/upload", { method: "POST", body: form });
       const j = (await r.json()) as { ok: boolean; url?: string; error?: string };
-      if (j.ok && j.url) set("image", j.url);
+      if (j.ok && j.url) {
+        if (toGallery) setD((x) => ({ ...x, gallery: [...x.gallery, j.url!].slice(0, 8) }));
+        else set("image", j.url);
+      }
       else setErr(j.error === "too_big" ? a("الصورة أكبر من 5 ميغا", "Image is over 5 MB") : a("تعذر رفع الصورة", "Upload failed"));
     } catch {
       setErr(a("تعذر رفع الصورة", "Upload failed"));
@@ -482,7 +504,7 @@ function ProductEditor({ draft, onClose }: { draft: PDraft; onClose: () => Promi
     setBusy(true);
     setErr("");
     try {
-      const r = await adminSaveProduct({ data: { ...d, slug: d.slug || d.name_en.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") } });
+      const r = await adminSaveProduct({ data: { ...d, gallery: d.gallery.join("\n"), slug: d.slug || d.name_en.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") } });
       if (!r.ok) setErr(r.error === "slug_taken" ? a("الرابط مستخدم لمنتج آخر", "That URL name is used by another product") : a("تعذر الحفظ", "Could not save"));
       else await onClose();
     } catch {
@@ -505,6 +527,26 @@ function ProductEditor({ draft, onClose }: { draft: PDraft; onClose: () => Promi
             {uploading ? a("جار الرفع...", "Uploading...") : a("رفع صورة جديدة", "Upload new image")}
             <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} />
           </label>
+          <div>
+            <p className="mb-2 text-xs text-muted">{a("صور إضافية (تظهر بعد الصورة الرئيسية)", "Extra photos (shown after the main photo)")}</p>
+            <div className="grid grid-cols-3 gap-2">
+              {d.gallery.map((g, i) => (
+                <div key={g + i} className="relative">
+                  <img src={g} alt="" width={80} height={80} className="aspect-square w-full rounded-lg bg-blush object-cover" />
+                  <button type="button" onClick={() => setD((x) => ({ ...x, gallery: x.gallery.filter((_, j) => j !== i) }))} aria-label={a("حذف الصورة", "Remove photo")} className="absolute end-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-ground/85 text-xs">×</button>
+                  {i > 0 ? (
+                    <button type="button" onClick={() => setD((x) => { const g2 = [...x.gallery]; [g2[i - 1], g2[i]] = [g2[i], g2[i - 1]]; return { ...x, gallery: g2 }; })} aria-label={a("تقديم", "Move earlier")} className="absolute bottom-1 start-1 grid h-6 w-6 place-items-center rounded-full bg-ground/85 text-xs">↑</button>
+                  ) : null}
+                </div>
+              ))}
+              {d.gallery.length < 8 ? (
+                <label className="grid aspect-square cursor-pointer place-items-center rounded-lg border border-dashed border-gold/40 text-2xl text-gold hover:border-gold" aria-label={a("إضافة صورة", "Add photo")}>
+                  +
+                  <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0], true)} />
+                </label>
+              ) : null}
+            </div>
+          </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <L label={a("الاسم بالعربية", "Name (Arabic)")}><input value={d.name_ar} onChange={(e) => set("name_ar", e.target.value)} className={aInput} /></L>
@@ -598,8 +640,12 @@ export function StockTab() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gold/10">
-              {data.flatMap((p) =>
-                p.variants.map((v) => (
+              {CATEGORIES.flatMap((c) => [
+                <tr key={`cat-${c.id}`} className="bg-ground/60">
+                  <td colSpan={4} className="p-2 font-display text-base text-goldhi md:p-3">{pick(lang, c.ar, c.en)}</td>
+                </tr>,
+                ...data.filter((p) => p.category === c.id && p.active).flatMap((p) =>
+                p.variants.filter((v) => v.active).map((v) => (
                   <tr key={v.id}>
                     <td className="p-2 md:p-3">
                       {pick(lang, p.name_ar, p.name_en)}
@@ -616,7 +662,7 @@ export function StockTab() {
                     </td>
                   </tr>
                 )),
-              )}
+              )])}
             </tbody>
           </table>
         </div>

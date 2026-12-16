@@ -501,7 +501,10 @@ export const claimWelcome = createServerFn({ method: "POST" })
       return { ok: true, code: existing.code, used: (d?.used ?? 0) > 0 };
     }
     const prior = await first("SELECT 1 FROM orders WHERE lower(email) = ?", data.email);
-    if (prior) return { ok: false, code: "", used: true };
+    if (prior) {
+      await run("INSERT INTO subscribers (email, code, source) VALUES (?, '', 'welcome') ON CONFLICT(email) DO UPDATE SET source = 'welcome'", data.email);
+      return { ok: false, code: "", used: true };
+    }
     const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     const bytes = crypto.getRandomValues(new Uint8Array(6));
     const code = "SUHAIL10-" + Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
@@ -517,7 +520,7 @@ export const claimWelcome = createServerFn({ method: "POST" })
 export const subscribe = createServerFn({ method: "POST" })
   .inputValidator(z.object({ email: Email }))
   .handler(async ({ data }) => {
-    await run("INSERT OR IGNORE INTO subscribers (email) VALUES (?)", data.email);
+    await run("INSERT OR IGNORE INTO subscribers (email, source) VALUES (?, 'footer')", data.email);
     return { ok: true };
   });
 

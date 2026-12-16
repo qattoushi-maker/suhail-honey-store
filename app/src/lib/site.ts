@@ -184,6 +184,7 @@ export type Product = {
   desc_ar: string;
   desc_en: string;
   image: string;
+  gallery?: string;
   tags: string;
   featured: number;
   active: number;
@@ -248,3 +249,23 @@ export function waLink(number: string, text: string): string {
   const digits = number.replace(/\D/g, "");
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
+
+/** Other names people search for, per product (used in titles, keywords and structured data). */
+export const SEO_NAMES: Record<string, string[]> = {
+  "sidr-honey": ["عسل سدر", "عسل السدر الأصلي", "عسل سدر عماني", "عسل سدر قطر", "Sidr honey", "Sidr honey Qatar", "Omani sidr honey"],
+  "samar-honey": ["عسل سمر", "عسل السمر الأصلي", "Samar honey", "Acacia honey", "Samar honey Qatar"],
+  "luban-honey": ["عسل لبان", "عسل اللبان العماني", "Frankincense honey", "Luban honey"],
+  "tuf-honey": ["عسل طوف", "عسل الطوف", "Tuf honey"],
+  "sarb-honey": ["عسل صرب", "عسل الصرب", "Sarb honey", "Autumn sidr honey"],
+  "gum-arabic-honey": ["عسل الصمغ العربي", "عسل صمغ", "عسل الهشاب", "Gum arabic honey", "Acacia gum honey"],
+  "arabic-comb-honey": ["عسل مشط", "عسل المشط العربي", "عسل شمع", "Comb honey", "Arabic comb honey", "Honeycomb Qatar"],
+  "sal-honey": ["عسل صال", "عسل الصال", "Sal honey"],
+  "marar-honey": ["عسل مرار", "عسل المرار", "Marar honey", "Bitter honey"],
+  "aloe-honey": ["عسل صبر", "عسل الصبر", "عسل الصبار", "Aloe honey", "Sabr honey"],
+  "majra-honey": ["عسل مجرى", "عسل المجرى", "Majra honey"],
+  "eucalyptus-honey": ["عسل كاليتوس", "عسل الكافور", "عسل اليوكاليبتوس", "Eucalyptus honey"],
+  "parsley-honey": ["عسل بقدونس", "عسل البقدونس", "Parsley honey"],
+  "arugula-honey": ["عسل جرجير", "عسل الجرجير", "Arugula honey", "Rocket honey", "Jarjeer honey"],
+  "suhail-thyme-blend": ["عسل بالزعتر", "عسل زعتر بري", "Thyme honey", "Honey with thyme"],
+  "suhail-saffron-blend": ["عسل بالزعفران", "عسل زعفران", "Saffron honey", "Honey with saffron"],
+};

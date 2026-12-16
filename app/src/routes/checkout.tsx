@@ -7,6 +7,7 @@ import { toOrderLines, useCart } from "../lib/cart";
 import { useCurrency, useLang, useT } from "../lib/i18n";
 import { getPaymentInfo, getPublicSettings, me, placeOrder, quoteOrder } from "../lib/store.functions";
 import { COUNTRY_CURRENCY, QATAR, SLOTS, money, moneyAs, pick } from "../lib/site";
+import { TRAYS } from "../lib/site";
 
 export const Route = createFileRoute("/checkout")({
   loader: async () => {
@@ -302,7 +303,11 @@ function Checkout() {
                       {pick(lang, l.name_ar, l.name_en)} <bdi className="text-muted">{pick(lang, l.label_ar, l.label_en)}</bdi>
                     </>
                   ) : (
-                    t("gift_line")
+                    <>
+                      {t("gift_line")}: {pick(lang, TRAYS.find((x) => x.id === l.tray)?.ar ?? "", TRAYS.find((x) => x.id === l.tray)?.en ?? "")}{" "}
+                      <bdi className="text-muted">({m(l.trayPrice)})</bdi>
+                      <span className="block text-xs text-muted">{l.items.map((i) => `${pick(lang, i.name_ar, i.name_en)} ${m(i.price)}`).join(" · ")}</span>
+                    </>
                   )}{" "}
                   <bdi>×{l.qty}</bdi>
                 </span>
@@ -320,7 +325,7 @@ function Checkout() {
           {quote ? (
             <dl className="space-y-2 border-t border-gold/15 pt-4 text-sm">
               <Row k={t("subtotal")} v={m(quote.subtotal)} />
-              {quote.traysFee ? <Row k={t("trays_fee")} v={pick(lang, "ضمن المجموع", "included")} /> : null}
+              {quote.traysFee ? <Row k={`${t("trays_fee")} ${pick(lang, "(ضمن المجموع)", "(included)")}`} v={m(quote.traysFee)} /> : null}
               {quote.discount ? <Row k={`${t("discount")} (${quote.discountCode})`} v={`- ${m(quote.discount)}`} /> : null}
               {quote.giftWrapFee ? <Row k={t("wrap_fee")} v={m(quote.giftWrapFee)} /> : null}
               <Row k={isQA ? t("delivery_fee") : pick(lang, `الشحن (${quote.weightKg} كغ)`, `Shipping (${quote.weightKg} kg)`)} v={isQA && !zone ? "..." : quote.deliveryFee ? m(quote.deliveryFee) : t("free")} />
