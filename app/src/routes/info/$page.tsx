@@ -13,12 +13,12 @@ const PAGES: Record<string, Page> = {
     ar: [
       { p: ["سهيل متجر عسل وأعشاب ومنتجات عناية في سوق واقف الوكرة بقطر. نختار العسل من مناحل نعرفها في سلطنة عمان والمنطقة، ونعبئه ونجهز تركيباتنا في متجرنا."] },
       { h: "لماذا سهيل؟", p: ["سهيل نجم يعرفه أهل الجزيرة، إذا طلع بردت الليالي وبدأت مواسم الخير. أردنا أن يحمل اسمنا هذا المعنى: دلالة في السماء، وشفاء في الأرض."] },
-      { h: "ما نقدمه", p: ["عسل السدر والسمر واللبان والزهور البرية، تركيبات سهيل بالزعتر والزعفران، منتجات تجميل بالعسل، أعشاب مختارة، وهدايا نجهزها حسب طلبك."] },
+      { h: "ما نقدمه", p: ["عسل السدر والسمر واللبان والصرب والمشط العربي والبقدونس والجرجير وغيرها، تركيبات سهيل بالزعتر والزعفران، منتجات تجميل بالعسل، أعشاب مختارة، وهدايا نجهزها حسب طلبك."] },
     ],
     en: [
       { p: ["Suhail is a honey, herbs and care shop in Souq Waqif Al Wakrah, Qatar. We choose honey from apiaries we know in Oman and the region, and fill and blend it in our shop."] },
       { h: "Why Suhail?", p: ["Suhail is a star known across Arabia: when it rises, the nights cool and the good seasons begin. Our name carries that meaning: a sign in the sky, a cure on earth."] },
-      { h: "What we offer", p: ["Sidr, samar, frankincense and wildflower honey, Suhail thyme and saffron blends, honey beauty products, selected herbs, and gifts prepared to order."] },
+      { h: "What we offer", p: ["Sidr, samar, frankincense, sarb, Arabic comb, parsley and arugula honey and more, Suhail thyme and saffron blends, honey beauty products, selected herbs, and gifts prepared to order."] },
     ],
   },
   delivery: {

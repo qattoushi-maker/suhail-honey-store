@@ -36,10 +36,10 @@ function Home() {
       <section className="relative isolate overflow-hidden">
         <div className="relative h-[52dvh] min-h-[320px] md:absolute md:inset-0 md:-z-10 md:h-full">
           <picture>
-            <source media="(max-width: 767px)" srcSet="/assets/brand/hero-mobile.jpg?v=6" />
+            <source media="(max-width: 767px)" srcSet="/assets/brand/hero-mobile.jpg?v=7" />
             <img
-              src="/assets/brand/hero.jpg?v=6"
-              alt={lang === "ar" ? "عسل سهيل: اللبان والجرجير والزهور البرية تحت نجم سهيل" : "Suhail frankincense, arugula and wildflower honey under the Suhail star"}
+              src="/assets/brand/hero.jpg?v=7"
+              alt={lang === "ar" ? "عسل سهيل: الجرجير واللبان والسدر تحت نجم سهيل" : "Suhail arugula, frankincense and sidr honey under the Suhail star"}
               width={2400}
               height={1128}
               className="h-full w-full object-cover object-center"
@@ -184,8 +184,8 @@ function Home() {
         <h2 className="font-display text-3xl text-cream md:text-4xl">{lang === "ar" ? "سهيل للعسل، عسل طبيعي يصلك في قطر" : "Suhail Honey, natural honey delivered in Qatar"}</h2>
         <p className="mx-auto mt-5 max-w-[70ch] leading-loose text-cream/75">
           {lang === "ar"
-            ? "سهيل للعسل متجر عسل من سوق واقف الوكرة. نقدم عسل السدر العماني، عسل السمر، عسل اللبان، عسل الزهور البرية والعسل الحولي، مع تركيبات سهيل بالزعتر البري والزعفران، ومنتجات تجميل بالعسل، وأعشاب مختارة، وعلب هدايا تصممها بنفسك. نوصل إلى الدوحة والوكرة والريان ولوسيل والخور وكل مناطق قطر، والدفع عند الاستلام."
-            : "Suhail Honey is a honey shop from Souq Waqif Al Wakrah. We offer Omani Sidr honey, Samar honey, frankincense honey, wildflower and seasonal honey, Suhail blends with wild thyme and saffron, honey beauty products, selected herbs and gift trays you design yourself. We deliver to Doha, Al Wakrah, Al Rayyan, Lusail, Al Khor and all of Qatar, with cash on delivery."}
+            ? "سهيل للعسل متجر عسل من سوق واقف الوكرة. نقدم عسل السدر والسمر واللبان والصرب والطوف، وعسل المشط العربي والصمغ العربي، وعسل مرار وصبر ومجرى والصال والكاليتوس، وعسل البقدونس والجرجير، مع تركيبات سهيل بالزعتر والزعفران، ومنتجات تجميل بالعسل وعلب هدايا تصممها بنفسك. نوصل إلى كل مناطق قطر ودول الخليج."
+            : "Suhail Honey is a honey shop from Souq Waqif Al Wakrah. We offer sidr, samar, frankincense, sarb and tuf honey, Arabic comb honey and gum arabic honey, marar, aloe, majra, sal and eucalyptus honey, parsley and arugula honey, Suhail thyme and saffron blends, honey beauty products and gift boxes you design yourself. We deliver across Qatar and the GCC."}
         </p>
       </section>
 

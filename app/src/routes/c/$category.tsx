@@ -20,8 +20,8 @@ export const Route = createFileRoute("/c/$category")({
     const { cat, products } = loaderData;
     const SEO: Record<string, { ar: [string, string]; en: [string, string] }> = {
       honey: {
-        ar: ["عسل طبيعي في قطر: سدر، سمر، لبان | سهيل للعسل", "تسوق عسل السدر العماني وعسل السمر واللبان والزهور البرية من سهيل للعسل. عسل طبيعي 100% بأحجام 250 غ و500 غ و1 كغ، توصيل لكل قطر والدفع عند الاستلام."],
-        en: ["Natural Honey in Qatar: Sidr, Samar, Frankincense | Suhail Honey", "Shop Omani Sidr, Samar, frankincense and wildflower honey from Suhail Honey. 100% natural honey in 250 g, 500 g and 1 kg, delivered across Qatar with cash on delivery."],
+        ar: ["عسل طبيعي في قطر: سدر، سمر، لبان، صرب، جرجير | سهيل للعسل", "تسوق عسل السدر والسمر واللبان والصرب والمشط العربي والصمغ العربي والبقدونس والجرجير وغيرها من سهيل للعسل. عسل طبيعي بحجمي 250 غ و500 غ، توصيل لكل قطر والخليج."],
+        en: ["Natural Honey in Qatar: Sidr, Samar, Frankincense, Sarb | Suhail Honey", "Shop sidr, samar, frankincense, sarb, Arabic comb, gum arabic, parsley and arugula honey and more from Suhail Honey. Natural honey in 250 g and 500 g, delivered across Qatar and the GCC."],
       },
       beauty: {
         ar: ["منتجات تجميل بالعسل في قطر | سهيل للعسل", "قناع العسل للبشرة، زيت العسل للشعر، مقشر الجسم ورذاذ العود والعسل من سهيل. توصيل لكل قطر."],
