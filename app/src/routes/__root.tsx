@@ -15,7 +15,7 @@ import appMetaJson from "../app-meta.json";
 import { reportHiggsfieldError } from "../lib/higgsfield-error-reporting";
 import { CartProvider, WishlistProvider } from "../lib/cart";
 import { LangProvider, useT } from "../lib/i18n";
-import { getLang, getPublicSettings } from "../lib/store.functions";
+import { getLang, getPublicSettings, getVisitor } from "../lib/store.functions";
 import { SITE_URL, type Lang, type PublicSettings } from "../lib/site";
 import { Footer, Header, Toast } from "../components/store";
 import { setLang } from "../lib/store.functions";
@@ -92,17 +92,24 @@ const SITE_LD = {
   ],
 };
 
+let visitorCache: Awaited<ReturnType<typeof getVisitor>> | null = null;
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   beforeLoad: async ({ location }) => {
     const q = (location.search as Record<string, unknown> | undefined)?.lang;
-    if (q === "en" || q === "ar") return { lang: q as Lang };
+    const visitor =
+      typeof window !== "undefined" && visitorCache
+        ? visitorCache
+        : await getVisitor().catch(() => ({ currency: "QAR" as const, country: "" }));
+    if (typeof window !== "undefined") visitorCache = visitor;
+    if (q === "en" || q === "ar") return { lang: q as Lang, visitor };
     let lang: Lang = "ar";
     try {
       lang = await getLang();
     } catch {
       lang = "ar";
     }
-    return { lang };
+    return { lang, visitor };
   },
   loader: async () => {
     let settings: PublicSettings | null = null;
@@ -189,7 +196,7 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
-  const { queryClient, lang } = Route.useRouteContext();
+  const { queryClient, lang, visitor } = Route.useRouteContext();
   const { settings } = Route.useLoaderData();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isAdmin = pathname.startsWith("/admin");
@@ -216,7 +223,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <LangProvider lang={lang}>
+      <LangProvider lang={lang} currency={visitor.currency}>
         <CartProvider>
           <WishlistProvider>
             {isAdmin ? null : <Header settings={settings} />}

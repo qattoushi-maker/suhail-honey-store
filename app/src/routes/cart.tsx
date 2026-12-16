@@ -1,7 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { PageTitle } from "../components/store";
 import { lineUnitPrice, useCart } from "../lib/cart";
-import { useLang, useT } from "../lib/i18n";
+import { useLang, useMoney, useT } from "../lib/i18n";
 import { TRAYS, money, pick } from "../lib/site";
 
 export const Route = createFileRoute("/cart")({
@@ -12,6 +12,7 @@ export const Route = createFileRoute("/cart")({
 function CartPage() {
   const t = useT();
   const lang = useLang();
+  const fmt = useMoney();
   const { lines, subtotal, setQty, remove, ready } = useCart();
 
   if (ready && !lines.length) {
@@ -67,14 +68,14 @@ function CartPage() {
                   </button>
                 </div>
               </div>
-              <p className="shrink-0 text-goldhi tabular-nums">{money(lineUnitPrice(l) * l.qty, lang)}</p>
+              <p className="shrink-0 text-goldhi tabular-nums">{fmt(lineUnitPrice(l) * l.qty)}</p>
             </li>
           ))}
         </ul>
         <aside className="h-fit rounded-2xl border border-gold/15 bg-navy p-6">
           <div className="flex justify-between text-lg">
             <span>{t("subtotal")}</span>
-            <span className="text-goldhi tabular-nums">{money(subtotal, lang)}</span>
+            <span className="text-goldhi tabular-nums">{fmt(subtotal)}</span>
           </div>
           <p className="mt-2 text-sm text-muted">{pick(lang, "رسوم التوصيل والخصومات تحسب في الخطوة التالية.", "Delivery and discounts are calculated at checkout.")}</p>
           <Link to="/checkout" className="mt-6 block rounded-xl bg-gold py-3.5 text-center font-semibold text-ground hover:bg-goldhi active:translate-y-[1px]">

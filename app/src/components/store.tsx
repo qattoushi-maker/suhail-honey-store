@@ -9,16 +9,18 @@ import MenuIcon from "@material-symbols/svg-400/outlined/menu.svg?react";
 import CloseIcon from "@material-symbols/svg-400/outlined/close.svg?react";
 
 import { useCart, useWishlist } from "../lib/cart";
-import { useLang, useT } from "../lib/i18n";
-import { setLang, subscribe } from "../lib/store.functions";
+import { useCurrency, useLang, useMoney, useT } from "../lib/i18n";
+import { setCurrency, setLang, subscribe } from "../lib/store.functions";
 import {
   CATEGORIES,
   TAGLINE_AR,
   TAGLINE_EN,
   inStock,
   minPrice,
+  CURRENCIES,
   money,
   pick,
+  type CurrencyCode,
   type Product,
   type PublicSettings,
 } from "../lib/site";
@@ -46,6 +48,39 @@ function LangButton() {
     >
       {t("lang_switch")}
     </button>
+  );
+}
+
+const CUR_FLAGS: { code: CurrencyCode; flag: string }[] = [
+  { code: "QAR", flag: "🇶🇦" },
+  { code: "SAR", flag: "🇸🇦" },
+  { code: "AED", flag: "🇦🇪" },
+  { code: "KWD", flag: "🇰🇼" },
+  { code: "BHD", flag: "🇧🇭" },
+  { code: "OMR", flag: "🇴🇲" },
+];
+
+function CurrencyPicker({ full = false }: { full?: boolean }) {
+  const cur = useCurrency();
+  const lang = useLang();
+  return (
+    <label className={full ? "flex items-center gap-3 text-cream/80" : "relative"}>
+      <span className={full ? "text-sm" : "sr-only"}>{lang === "ar" ? "العملة" : "Currency"}</span>
+      <select
+        value={cur}
+        onChange={async (e) => {
+          await setCurrency({ data: { currency: e.target.value as CurrencyCode } });
+          window.location.reload();
+        }}
+        className="cursor-pointer rounded-full border border-gold/20 bg-transparent px-2 py-1 text-sm text-cream/85 hover:border-gold/50 focus:outline-none [&>option]:bg-navy"
+      >
+        {CUR_FLAGS.map((c) => (
+          <option key={c.code} value={c.code}>
+            {c.flag} {lang === "ar" ? CURRENCIES[c.code].ar : c.code}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 
@@ -107,6 +142,9 @@ export function Header({ settings }: { settings: PublicSettings | null }) {
             <UserIcon className="h-6 w-6" />
           </Link>
           <span className="hidden sm:block">
+            <CurrencyPicker />
+          </span>
+          <span className="hidden sm:block">
             <LangButton />
           </span>
           <Link to="/cart" aria-label={t("cart")} className="relative flex items-center gap-2 rounded-full border border-gold/40 px-3 py-1.5 text-cream hover:border-goldhi">
@@ -131,8 +169,9 @@ export function Header({ settings }: { settings: PublicSettings | null }) {
               </Link>
             ))}
           </nav>
-          <div className="mt-10">
+          <div className="mt-10 flex flex-wrap items-center gap-5">
             <LangButton />
+            <CurrencyPicker full />
           </div>
         </div>
       ) : null}
@@ -287,6 +326,7 @@ export function WishButton({ productId, className = "" }: { productId: number; c
 
 export function ProductCard({ p }: { p: Product }) {
   const lang = useLang();
+  const fmt = useMoney();
   const t = useT();
   const { addItem } = useCart();
   const available = inStock(p);
@@ -313,7 +353,7 @@ export function ProductCard({ p }: { p: Product }) {
         </Link>
         <p className="mt-1 text-sm text-muted">
           {p.variants.length > 1 ? `${t("from")} ` : ""}
-          <span className="text-goldhi">{money(minPrice(p), lang)}</span>
+          <span className="text-goldhi">{fmt(minPrice(p))}</span>
         </p>
         <button
           type="button"

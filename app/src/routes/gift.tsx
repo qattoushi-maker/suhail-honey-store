@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageTitle, inputCls } from "../components/store";
 import { useCart, type GiftPiece } from "../lib/cart";
-import { useLang, useT } from "../lib/i18n";
+import { useLang, useMoney, useT } from "../lib/i18n";
 import { listProducts } from "../lib/store.functions";
 import { CATEGORIES, SITE_URL, TRAYS, money, pick, type CategoryId, type TrayId } from "../lib/site";
 
@@ -18,6 +18,7 @@ function GiftBuilder() {
   const products = Route.useLoaderData();
   const t = useT();
   const lang = useLang();
+  const fmt = useMoney();
   const navigate = useNavigate();
   const { addGift } = useCart();
   const [step, setStep] = useState(0);
@@ -76,7 +77,7 @@ function GiftBuilder() {
                     </div>
                     <p className="mt-5 font-display text-2xl text-cream">{pick(lang, x.ar, x.en)}</p>
                     <p className="text-sm text-muted">
-                      {x.slots} {pick(lang, "أماكن", "slots")} · {money(x.price, lang)}
+                      {x.slots} {pick(lang, "أماكن", "slots")} · {fmt(x.price)}
                     </p>
                   </button>
                 ))}
@@ -107,7 +108,7 @@ function GiftBuilder() {
                         >
                           <img src={p.image} alt="" loading="lazy" width={900} height={900} className="aspect-square w-full rounded-xl bg-blush object-cover transition group-hover:brightness-110" />
                           <p className="mt-2 text-sm text-cream">{pick(lang, p.name_ar, p.name_en)}</p>
-                          <p className="text-xs text-muted">{v ? `${pick(lang, v.label_ar, v.label_en)} · ${money(v.price, lang)}` : t("sold_out")}</p>
+                          <p className="text-xs text-muted">{v ? `${pick(lang, v.label_ar, v.label_en)} · ${fmt(v.price)}` : t("sold_out")}</p>
                         </button>
                       );
                     })}
@@ -134,7 +135,7 @@ function GiftBuilder() {
                   {slots.map((s, i) => (
                     <li key={i} className="flex items-center justify-between py-3 text-sm">
                       <span>{pick(lang, s.name_ar, s.name_en)} ({pick(lang, s.label_ar, s.label_en)})</span>
-                      <span className="tabular-nums">{money(s.price, lang)}</span>
+                      <span className="tabular-nums">{fmt(s.price)}</span>
                     </li>
                   ))}
                 </ul>
@@ -162,7 +163,7 @@ function GiftBuilder() {
             </div>
             <p className="mt-2 flex justify-between text-base md:mt-5 md:text-lg">
               <span>{t("total")}</span>
-              <span className="text-goldhi tabular-nums">{money(total, lang)}</span>
+              <span className="text-goldhi tabular-nums">{fmt(total)}</span>
             </p>
             <div className="mt-2 flex gap-3 md:mt-5">
               {step > 0 ? (

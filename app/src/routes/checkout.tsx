@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Field, PhoneInput, inputCls, splitPhone } from "../components/store";
 import { WELCOME_KEY } from "../components/welcome";
 import { toOrderLines, useCart } from "../lib/cart";
-import { useLang, useT } from "../lib/i18n";
+import { useCurrency, useLang, useT } from "../lib/i18n";
 import { getPaymentInfo, getPublicSettings, me, placeOrder, quoteOrder } from "../lib/store.functions";
 import { COUNTRY_CURRENCY, QATAR, SLOTS, money, moneyAs, pick } from "../lib/site";
 
@@ -28,14 +28,18 @@ function Checkout() {
 
   const [name, setName] = useState(customer?.name ?? "");
   const initPhone = splitPhone(customer?.phone ?? "");
-  const [dialCode, setDialCode] = useState(initPhone.code);
+  const geoDial = ({ QAR: "+974", SAR: "+966", AED: "+971", KWD: "+965", BHD: "+973", OMR: "+968" } as const)[useCurrency()] ?? "+974";
+  const [dialCode, setDialCode] = useState(customer?.phone ? initPhone.code : geoDial);
   const [phoneLocal, setPhoneLocal] = useState(initPhone.local);
   const [codeTouched, setCodeTouched] = useState(!!customer?.phone);
   const phone = `${dialCode} ${phoneLocal.replace(/\s/g, "")}`;
   const localDigits = phoneLocal.replace(/\D/g, "").replace(/^0+/, "");
   const [email, setEmail] = useState(customer?.email ?? "");
   const [zone, setZone] = useState("");
-  const [country, setCountry] = useState<"QA" | "SA" | "AE" | "KW" | "BH" | "OM">("QA");
+  const visitorCur = useCurrency();
+  const geoCountry = ({ QAR: "QA", SAR: "SA", AED: "AE", KWD: "KW", BHD: "BH", OMR: "OM" } as const)[visitorCur] ?? "QA";
+  const geoOk = geoCountry === "QA" || !!settings.gcc?.enabled && settings.gcc.countries.some((c) => c.id === geoCountry && c.enabled);
+  const [country, setCountry] = useState<"QA" | "SA" | "AE" | "KW" | "BH" | "OM">(geoOk ? geoCountry : "QA");
   const [city, setCity] = useState("");
   const [payment, setPayment] = useState<"cod" | "card">("cod");
   const [address, setAddress] = useState("");

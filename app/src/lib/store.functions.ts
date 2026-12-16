@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getCookie, setCookie } from "@tanstack/react-start/server";
+import { getCookie, getRequest, getRequestHeader, setCookie } from "@tanstack/react-start/server";
 import { z } from "zod";
 
 import {
@@ -30,6 +30,32 @@ export const setLang = createServerFn({ method: "POST" })
   .inputValidator(z.object({ lang: z.enum(["ar", "en"]) }))
   .handler(async ({ data }) => {
     setCookie("lang", data.lang, { path: "/", maxAge: 365 * 86400, sameSite: "lax", secure: true });
+    return { ok: true };
+  });
+
+// ---------- visitor currency (from location, like Amazon) ----------
+const GEO_CUR: Record<string, CurrencyCode> = { QA: "QAR", SA: "SAR", AE: "AED", KW: "KWD", BH: "BHD", OM: "OMR" };
+
+export const getVisitor = createServerFn({ method: "GET" }).handler(async (): Promise<{ currency: CurrencyCode; country: string }> => {
+  let country = "";
+  try {
+    country = (getRequestHeader("cf-ipcountry") || "").toUpperCase();
+    if (!country) {
+      const cf = (getRequest() as unknown as { cf?: { country?: string } }).cf;
+      country = (cf?.country || "").toUpperCase();
+    }
+  } catch {
+    country = "";
+  }
+  const chosen = getCookie("cur");
+  const currency = chosen && chosen in CURRENCIES ? (chosen as CurrencyCode) : GEO_CUR[country] ?? "QAR";
+  return { currency, country };
+});
+
+export const setCurrency = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ currency: z.enum(["QAR", "SAR", "AED", "KWD", "BHD", "OMR"]) }))
+  .handler(async ({ data }) => {
+    setCookie("cur", data.currency, { path: "/", maxAge: 365 * 86400, sameSite: "lax", secure: true });
     return { ok: true };
   });
 

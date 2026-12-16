@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { ProductCard, WishButton } from "../../components/store";
 import { useCart } from "../../lib/cart";
-import { useLang, useT } from "../../lib/i18n";
+import { useLang, useMoney, useT } from "../../lib/i18n";
 import { getProduct } from "../../lib/store.functions";
 import { CATEGORIES, SITE_URL, money, pick } from "../../lib/site";
 
@@ -109,6 +109,7 @@ export const Route = createFileRoute("/p/$slug")({
 function ProductPage() {
   const { product: p, related } = Route.useLoaderData();
   const lang = useLang();
+  const fmt = useMoney();
   const t = useT();
   const { addItem } = useCart();
   const firstAvail = p.variants.find((v) => v.stock > 0) ?? p.variants[0];
@@ -140,9 +141,9 @@ function ProductPage() {
             <h1 className="font-display text-4xl leading-tight text-cream md:text-5xl">{pick(lang, p.name_ar, p.name_en)}</h1>
             <p className="mt-1 text-muted">{pick(lang, p.name_en, p.name_ar)}</p>
             <div className="mt-6 flex items-baseline gap-3">
-              <span className="text-3xl text-goldhi">{v ? money(v.price, lang) : ""}</span>
+              <span className="text-3xl text-goldhi">{v ? fmt(v.price) : ""}</span>
               {v?.compare_at && v.compare_at > v.price ? (
-                <span className="text-lg text-muted line-through">{money(v.compare_at, lang)}</span>
+                <span className="text-lg text-muted line-through">{fmt(v.compare_at)}</span>
               ) : null}
             </div>
 
@@ -165,7 +166,7 @@ function ProductPage() {
                       }`}
                     >
                       <bdi>{pick(lang, x.label_ar, x.label_en)}</bdi>
-                      <span className="ms-2 text-muted"><bdi>{money(x.price, lang)}</bdi></span>
+                      <span className="ms-2 text-muted"><bdi>{fmt(x.price)}</bdi></span>
                     </button>
                   ))}
                 </div>

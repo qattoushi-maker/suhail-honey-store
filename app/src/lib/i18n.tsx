@@ -1,3 +1,4 @@
+import { moneyAs, type CurrencyCode } from "./site";
 import { createContext, useContext, type ReactNode } from "react";
 import type { Lang } from "./site";
 
@@ -368,8 +369,26 @@ const DICTS: Record<Lang, Dict> = { ar, en };
 
 const LangCtx = createContext<Lang>("ar");
 
-export function LangProvider({ lang, children }: { lang: Lang; children: ReactNode }) {
-  return <LangCtx.Provider value={lang}>{children}</LangCtx.Provider>;
+export function LangProvider({ lang, children, currency = "QAR" }: { lang: Lang; children: ReactNode; currency?: CurrencyCode }) {
+  return (
+    <LangCtx.Provider value={lang}>
+      <CurCtx.Provider value={currency}>{children}</CurCtx.Provider>
+    </LangCtx.Provider>
+  );
+}
+
+const CurCtx = createContext<CurrencyCode>("QAR");
+
+/** The visitor's display currency (from their location, or their own choice). */
+export function useCurrency(): CurrencyCode {
+  return useContext(CurCtx);
+}
+
+/** Formats a QAR amount in the visitor's currency. */
+export function useMoney() {
+  const lang = useLang();
+  const cur = useCurrency();
+  return (qar: number) => moneyAs(qar, cur, lang);
 }
 
 export function useLang(): Lang {
