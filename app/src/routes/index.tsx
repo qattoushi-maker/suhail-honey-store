@@ -42,7 +42,7 @@ function Home() {
               alt={lang === "ar" ? "عسل سهيل: اللبان والجرجير والزهور البرية تحت نجم سهيل" : "Suhail frankincense, arugula and wildflower honey under the Suhail star"}
               width={2400}
               height={1343}
-              className="h-full w-full object-cover object-center md:object-center"
+              className="h-full w-full object-cover object-[88%_center] md:object-center"
               fetchPriority="high"
             />
           </picture>
