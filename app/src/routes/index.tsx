@@ -35,14 +35,17 @@ function Home() {
       {/* Hero: image-first, text over the calm sky */}
       <section className="relative isolate overflow-hidden">
         <div className="relative h-[52dvh] min-h-[320px] md:absolute md:inset-0 md:-z-10 md:h-full">
-          <img
-            src="/assets/brand/hero.jpg"
-            alt=""
-            width={2000}
-            height={1125}
-            className="h-full w-full object-cover object-[80%_center] md:object-[75%_center]"
-            fetchPriority="high"
-          />
+          <picture>
+            <source media="(max-width: 767px)" srcSet="/assets/brand/hero-mobile.jpg?v=2" />
+            <img
+              src="/assets/brand/hero.jpg?v=2"
+              alt={lang === "ar" ? "عسل سهيل: اللبان والجرجير والزهور البرية تحت نجم سهيل" : "Suhail frankincense, arugula and wildflower honey under the Suhail star"}
+              width={2400}
+              height={1343}
+              className="h-full w-full object-cover object-center md:object-[70%_center]"
+              fetchPriority="high"
+            />
+          </picture>
           <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-ground to-transparent md:hidden" />
           <div className="absolute inset-0 hidden md:block md:bg-[linear-gradient(to_right,rgba(8,21,43,.95),rgba(8,21,43,.6)_40%,transparent_70%)]" />
         </div>
