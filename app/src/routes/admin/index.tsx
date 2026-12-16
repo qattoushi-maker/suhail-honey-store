@@ -2,6 +2,7 @@ import { Link, createFileRoute, useNavigate, useRouter } from "@tanstack/react-r
 import { useState } from "react";
 import { aInput, useA } from "../../components/admin-ui";
 import { OrderAlert } from "../../components/order-alert";
+import { BlogTab } from "../../components/admin-blog";
 import {
   CustomersTab,
   DashboardTab,
@@ -17,7 +18,7 @@ import { adminLogin, adminLogout, adminSetup, adminStatus } from "../../lib/admi
 import { useLang } from "../../lib/i18n";
 import { setLang } from "../../lib/store.functions";
 
-const TABS = ["dashboard", "orders", "products", "stock", "customers", "discounts", "messages", "settings", "staff"] as const;
+const TABS = ["dashboard", "orders", "products", "stock", "customers", "discounts", "messages", "blog", "settings", "staff"] as const;
 type Tab = (typeof TABS)[number];
 
 export const Route = createFileRoute("/admin/")({
@@ -45,6 +46,7 @@ function AdminPage() {
     customers: a("العملاء والبريد", "Customers and emails"),
     discounts: a("الخصومات", "Discounts"),
     messages: a("الرسائل", "Messages"),
+    blog: a("المدونة", "Blog"),
     settings: a("الإعدادات", "Settings"),
     staff: a("الفريق", "Team"),
   };
@@ -85,6 +87,7 @@ function AdminPage() {
         {tab === "customers" ? <CustomersTab /> : null}
         {tab === "discounts" ? <DiscountsTab owner={owner} /> : null}
         {tab === "messages" ? <MessagesTab /> : null}
+        {tab === "blog" ? <BlogTab owner={owner} /> : null}
         {tab === "settings" ? <SettingsTab owner={owner} /> : null}
         {tab === "staff" && owner ? <StaffTab meId={(admin as { id?: number }).id} /> : null}
       </div>

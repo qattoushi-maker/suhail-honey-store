@@ -528,3 +528,59 @@ export const adminPayLink = createServerFn({ method: "POST" })
       return { ok: false as const, error: "gateway_error" };
     }
   });
+
+// ---------- blog ----------
+export type AdminPost = {
+  id: number; slug: string; title_ar: string; title_en: string; excerpt_ar: string; excerpt_en: string;
+  body_ar: string; body_en: string; image: string; tags: string; health: number; published: number; published_at: string;
+};
+
+export const adminPosts = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdmin();
+  return all<AdminPost>("SELECT id, slug, title_ar, title_en, excerpt_ar, excerpt_en, body_ar, body_en, image, tags, health, published, published_at FROM posts ORDER BY published_at DESC");
+});
+
+export const adminSavePost = createServerFn({ method: "POST" })
+  .inputValidator(
+    z.object({
+      id: z.number().int().positive().optional(),
+      slug: z.string().trim().min(2).max(100).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+      title_ar: z.string().trim().min(2).max(200),
+      title_en: z.string().trim().max(200).default(""),
+      excerpt_ar: z.string().trim().max(400).default(""),
+      excerpt_en: z.string().trim().max(400).default(""),
+      body_ar: z.string().max(40000).default(""),
+      body_en: z.string().max(40000).default(""),
+      image: z.string().trim().max(400).default(""),
+      tags: z.enum(["health", "guide", "beauty", "news"]).default("guide"),
+      health: z.boolean().default(false),
+      published: z.boolean().default(true),
+    }),
+  )
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    const clash = await first<{ id: number }>("SELECT id FROM posts WHERE slug = ? AND id != ?", data.slug, data.id ?? 0);
+    if (clash) return { ok: false as const, error: "slug_taken" };
+    const vals = [data.slug, data.title_ar, data.title_en, data.excerpt_ar, data.excerpt_en, data.body_ar, data.body_en, data.image, data.tags, data.health ? 1 : 0, data.published ? 1 : 0];
+    if (data.id) {
+      await run(
+        "UPDATE posts SET slug=?, title_ar=?, title_en=?, excerpt_ar=?, excerpt_en=?, body_ar=?, body_en=?, image=?, tags=?, health=?, published=?, updated_at=datetime('now') WHERE id=?",
+        ...vals,
+        data.id,
+      );
+      return { ok: true as const, id: data.id };
+    }
+    const r = await run(
+      "INSERT INTO posts (slug, title_ar, title_en, excerpt_ar, excerpt_en, body_ar, body_en, image, tags, health, published) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+      ...vals,
+    );
+    return { ok: true as const, id: Number(r.meta.last_row_id) };
+  });
+
+export const adminDeletePost = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ id: z.number().int().positive() }))
+  .handler(async ({ data }) => {
+    await requireAdmin("owner");
+    await run("DELETE FROM posts WHERE id = ?", data.id);
+    return { ok: true };
+  });

@@ -520,3 +520,29 @@ export const subscribe = createServerFn({ method: "POST" })
     await run("INSERT OR IGNORE INTO subscribers (email) VALUES (?)", data.email);
     return { ok: true };
   });
+
+
+// ---------- blog ----------
+export type PostRow = {
+  id: number; slug: string; title_ar: string; title_en: string; excerpt_ar: string; excerpt_en: string;
+  body_ar: string; body_en: string; image: string; tags: string; health: number; published: number;
+  published_at: string; updated_at: string;
+};
+
+export const listPosts = createServerFn({ method: "GET" }).handler(async () => {
+  return all<Omit<PostRow, "body_ar" | "body_en">>(
+    "SELECT id, slug, title_ar, title_en, excerpt_ar, excerpt_en, image, tags, health, published, published_at, updated_at FROM posts WHERE published = 1 ORDER BY published_at DESC LIMIT 100",
+  ).catch(() => []);
+});
+
+export const getPost = createServerFn({ method: "GET" })
+  .inputValidator(z.object({ slug: z.string().max(120) }))
+  .handler(async ({ data }) => {
+    const post = await first<PostRow>("SELECT * FROM posts WHERE slug = ? AND published = 1", data.slug);
+    if (!post) return null;
+    const more = await all<Pick<PostRow, "slug" | "title_ar" | "title_en" | "image" | "excerpt_ar" | "excerpt_en">>(
+      "SELECT slug, title_ar, title_en, image, excerpt_ar, excerpt_en FROM posts WHERE published = 1 AND id != ? ORDER BY published_at DESC LIMIT 3",
+      post.id,
+    );
+    return { post, more };
+  });

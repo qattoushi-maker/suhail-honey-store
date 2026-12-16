@@ -102,6 +102,7 @@ export function Header({ settings, inQatar = true }: { settings: PublicSettings 
     { to: "/c/special", label: t("nav_special") },
     { to: "/gift", label: t("nav_gift") },
     { to: "/quiz", label: t("nav_quiz") },
+    { to: "/blog", label: t("nav_blog") },
     { to: "/track", label: t("nav_track") },
   ];
   const announcement = settings && inQatar ? pick(lang, settings.announcement_ar, settings.announcement_en) : "";
@@ -265,6 +266,7 @@ export function Footer({ settings }: { settings: PublicSettings | null }) {
             ))}
             <li><Link to="/gift" className="hover:text-goldhi">{t("nav_gift")}</Link></li>
             <li><Link to="/quiz" className="hover:text-goldhi">{t("nav_quiz")}</Link></li>
+            <li><Link to="/blog" className="hover:text-goldhi">{t("nav_blog")}</Link></li>
             <li><Link to="/contact" className="hover:text-goldhi">{t("nav_contact")}</Link></li>
           </ul>
         </div>

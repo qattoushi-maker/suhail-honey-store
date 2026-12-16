@@ -21,12 +21,14 @@ import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as PSlugRouteImport } from './routes/p/$slug'
 import { Route as OrderNumberRouteImport } from './routes/order/$number'
 import { Route as MediaSplatRouteImport } from './routes/media.$'
 import { Route as InfoPageRouteImport } from './routes/info/$page'
 import { Route as CCategoryRouteImport } from './routes/c/$category'
+import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as ApiPayReturnRouteImport } from './routes/api/pay/return'
 import { Route as ApiAdminUploadRouteImport } from './routes/api/admin/upload'
 import { Route as AdminInvoiceNumberRouteImport } from './routes/admin/invoice.$number'
@@ -91,6 +93,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BlogIndexRoute = BlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/admin/',
   path: '/admin/',
@@ -119,6 +126,11 @@ const InfoPageRoute = InfoPageRouteImport.update({
 const CCategoryRoute = CCategoryRouteImport.update({
   id: '/c/$category',
   path: '/c/$category',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/blog/$slug',
+  path: '/blog/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPayReturnRoute = ApiPayReturnRouteImport.update({
@@ -150,12 +162,14 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/track': typeof TrackRoute
   '/wishlist': typeof WishlistRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/c/$category': typeof CCategoryRoute
   '/info/$page': typeof InfoPageRoute
   '/media/$': typeof MediaSplatRoute
   '/order/$number': typeof OrderNumberRoute
   '/p/$slug': typeof PSlugRoute
   '/admin/': typeof AdminIndexRoute
+  '/blog/': typeof BlogIndexRoute
   '/admin/invoice/$number': typeof AdminInvoiceNumberRoute
   '/api/admin/upload': typeof ApiAdminUploadRoute
   '/api/pay/return': typeof ApiPayReturnRoute
@@ -173,12 +187,14 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/track': typeof TrackRoute
   '/wishlist': typeof WishlistRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/c/$category': typeof CCategoryRoute
   '/info/$page': typeof InfoPageRoute
   '/media/$': typeof MediaSplatRoute
   '/order/$number': typeof OrderNumberRoute
   '/p/$slug': typeof PSlugRoute
   '/admin': typeof AdminIndexRoute
+  '/blog': typeof BlogIndexRoute
   '/admin/invoice/$number': typeof AdminInvoiceNumberRoute
   '/api/admin/upload': typeof ApiAdminUploadRoute
   '/api/pay/return': typeof ApiPayReturnRoute
@@ -197,12 +213,14 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/track': typeof TrackRoute
   '/wishlist': typeof WishlistRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/c/$category': typeof CCategoryRoute
   '/info/$page': typeof InfoPageRoute
   '/media/$': typeof MediaSplatRoute
   '/order/$number': typeof OrderNumberRoute
   '/p/$slug': typeof PSlugRoute
   '/admin/': typeof AdminIndexRoute
+  '/blog/': typeof BlogIndexRoute
   '/admin/invoice/$number': typeof AdminInvoiceNumberRoute
   '/api/admin/upload': typeof ApiAdminUploadRoute
   '/api/pay/return': typeof ApiPayReturnRoute
@@ -222,12 +240,14 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/track'
     | '/wishlist'
+    | '/blog/$slug'
     | '/c/$category'
     | '/info/$page'
     | '/media/$'
     | '/order/$number'
     | '/p/$slug'
     | '/admin/'
+    | '/blog/'
     | '/admin/invoice/$number'
     | '/api/admin/upload'
     | '/api/pay/return'
@@ -245,12 +265,14 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/track'
     | '/wishlist'
+    | '/blog/$slug'
     | '/c/$category'
     | '/info/$page'
     | '/media/$'
     | '/order/$number'
     | '/p/$slug'
     | '/admin'
+    | '/blog'
     | '/admin/invoice/$number'
     | '/api/admin/upload'
     | '/api/pay/return'
@@ -268,12 +290,14 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/track'
     | '/wishlist'
+    | '/blog/$slug'
     | '/c/$category'
     | '/info/$page'
     | '/media/$'
     | '/order/$number'
     | '/p/$slug'
     | '/admin/'
+    | '/blog/'
     | '/admin/invoice/$number'
     | '/api/admin/upload'
     | '/api/pay/return'
@@ -292,12 +316,14 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TrackRoute: typeof TrackRoute
   WishlistRoute: typeof WishlistRoute
+  BlogSlugRoute: typeof BlogSlugRoute
   CCategoryRoute: typeof CCategoryRoute
   InfoPageRoute: typeof InfoPageRoute
   MediaSplatRoute: typeof MediaSplatRoute
   OrderNumberRoute: typeof OrderNumberRoute
   PSlugRoute: typeof PSlugRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  BlogIndexRoute: typeof BlogIndexRoute
   AdminInvoiceNumberRoute: typeof AdminInvoiceNumberRoute
   ApiAdminUploadRoute: typeof ApiAdminUploadRoute
   ApiPayReturnRoute: typeof ApiPayReturnRoute
@@ -389,6 +415,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/blog/': {
+      id: '/blog/'
+      path: '/blog'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof BlogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/': {
       id: '/admin/'
       path: '/admin'
@@ -431,6 +464,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CCategoryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/blog/$slug': {
+      id: '/blog/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/pay/return': {
       id: '/api/pay/return'
       path: '/api/pay/return'
@@ -468,12 +508,14 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TrackRoute: TrackRoute,
   WishlistRoute: WishlistRoute,
+  BlogSlugRoute: BlogSlugRoute,
   CCategoryRoute: CCategoryRoute,
   InfoPageRoute: InfoPageRoute,
   MediaSplatRoute: MediaSplatRoute,
   OrderNumberRoute: OrderNumberRoute,
   PSlugRoute: PSlugRoute,
   AdminIndexRoute: AdminIndexRoute,
+  BlogIndexRoute: BlogIndexRoute,
   AdminInvoiceNumberRoute: AdminInvoiceNumberRoute,
   ApiAdminUploadRoute: ApiAdminUploadRoute,
   ApiPayReturnRoute: ApiPayReturnRoute,
