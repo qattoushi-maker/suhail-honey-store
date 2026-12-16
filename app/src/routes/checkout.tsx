@@ -44,6 +44,8 @@ function Checkout() {
   const [city, setCity] = useState("");
   const [payment, setPayment] = useState<"cod" | "card">("cod");
   const [address, setAddress] = useState("");
+  const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
+  const [pinState, setPinState] = useState<"" | "busy" | "denied">("");
   const [slot, setSlot] = useState(SLOTS[0].id);
   const [notes, setNotes] = useState("");
   const [giftWrap, setGiftWrap] = useState(false);
@@ -144,6 +146,8 @@ function Checkout() {
           slot,
           notes,
           giftMessage: giftWrap ? giftMessage : "",
+          destLat: isQA && pin ? pin.lat : null,
+          destLng: isQA && pin ? pin.lng : null,
         },
       });
       if (!r.ok) {
@@ -164,7 +168,7 @@ function Checkout() {
         `${z ? pick(lang, z.ar, z.en) : ""}${!isQA && city ? `, ${city}` : ""}, ${address}`,
       ].join("\n");
       try {
-        window.sessionStorage.setItem("suhail_last_order", JSON.stringify({ number: r.number, text, whatsapp: r.whatsapp, total: r.total }));
+        window.sessionStorage.setItem("suhail_last_order", JSON.stringify({ number: r.number, text, whatsapp: r.whatsapp, total: r.total, track: r.trackToken }));
         if (quote?.discountCode) window.localStorage.removeItem(WELCOME_KEY);
       } catch {
         /* ignore */
@@ -238,6 +242,36 @@ function Checkout() {
             <Field label={t("address")} htmlFor="c-address" error={errs.address}>
               <textarea id="c-address" rows={3} value={address} onChange={(e) => setAddress(e.target.value)} placeholder={isQA ? t("address_ph") : pick(lang, "الحي، الشارع، رقم المبنى أو الشقة، والرمز البريدي إن وجد", "District, street, building or flat, and postcode if any")} className={inputCls} />
             </Field>
+            {isQA ? (
+              <div className="-mt-2 flex flex-wrap items-center gap-3 text-sm">
+                <button
+                  type="button"
+                  disabled={pinState === "busy"}
+                  onClick={() => {
+                    if (!("geolocation" in navigator)) return setPinState("denied");
+                    setPinState("busy");
+                    navigator.geolocation.getCurrentPosition(
+                      (p) => {
+                        setPin({ lat: Math.round(p.coords.latitude * 1e6) / 1e6, lng: Math.round(p.coords.longitude * 1e6) / 1e6 });
+                        setPinState("");
+                      },
+                      () => setPinState("denied"),
+                      { enableHighAccuracy: true, timeout: 15000 },
+                    );
+                  }}
+                  className="inline-flex items-center gap-2 rounded-xl border border-gold/40 px-4 py-2 text-goldhi hover:bg-gold/10 disabled:opacity-60"
+                >
+                  📍 {pin ? pick(lang, "تم تحديد موقعك، حدّث الموقع", "Location set, update it") : pinState === "busy" ? pick(lang, "جار تحديد موقعك...", "Finding you...") : pick(lang, "أرسل موقعي الحالي للمندوب", "Share my location with the driver")}
+                </button>
+                {pin ? (
+                  <a href={`https://www.google.com/maps?q=${pin.lat},${pin.lng}`} target="_blank" rel="noopener noreferrer" className="text-muted underline underline-offset-4">
+                    {pick(lang, "عرض على الخريطة", "View on map")}
+                  </a>
+                ) : null}
+                {pinState === "denied" ? <span className="text-red-300">{pick(lang, "لم نتمكن من الوصول لموقعك. اكتب العنوان فقط.", "We could not get your location. The written address is enough.")}</span> : null}
+                <span className="w-full text-xs text-muted">{pick(lang, "اختياري: يساعد المندوب على الوصول إليك أسرع.", "Optional: it helps the driver reach you faster.")}</span>
+              </div>
+            ) : null}
             {isQA ? (
             <fieldset>
               <legend className="mb-2 text-sm text-cream/90">{t("slot")}</legend>

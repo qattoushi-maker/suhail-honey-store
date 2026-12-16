@@ -14,6 +14,7 @@ import {
 } from "./auth.server";
 import { all, attachVariants, first, getSettings, normPhone, run } from "./db.server";
 import { notifyOwner } from "./notify.server";
+import { ensureTrackToken } from "./delivery.server";
 import { findOrder, markPaid } from "./order-pay.server";
 import { createInvoice, createSession as createPaySession, mfConfig, sessionResult } from "./payments.server";
 import { computeQuote, QuoteInput } from "./orders.server";
@@ -233,6 +234,8 @@ const PlaceInput = QuoteInput.extend({
   slot: z.string().max(20).default(""),
   notes: z.string().max(500).default(""),
   giftMessage: z.string().max(300).default(""),
+  destLat: z.number().min(-90).max(90).nullable().default(null),
+  destLng: z.number().min(-180).max(180).nullable().default(null),
 });
 
 function orderNumber(): string {
@@ -318,6 +321,10 @@ export const placeOrder = createServerFn({ method: "POST" })
       totalLocal,
     );
     const orderId = Number(ins.meta.last_row_id);
+    const trackToken = await ensureTrackToken(orderId);
+    if (data.destLat != null && data.destLng != null) {
+      await run("UPDATE orders SET dest_lat = ?, dest_lng = ? WHERE id = ?", data.destLat, data.destLng, orderId);
+    }
     for (const it of q.items) {
       await run(
         "INSERT INTO order_items (order_id, variant_id, product_id, name, variant_label, qty, price, gift_group) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -357,7 +364,7 @@ export const placeOrder = createServerFn({ method: "POST" })
       `${SITE_URL}/admin?tab=orders`,
     ]);
 
-    return { ok: true as const, number, total: q.total, totalLocal, currency, whatsapp: settings.whatsapp, payment, payNow: payment === "card" };
+    return { ok: true as const, number, total: q.total, totalLocal, currency, whatsapp: settings.whatsapp, payment, payNow: payment === "card", trackToken };
   });
 
 export const trackOrder = createServerFn({ method: "POST" })
@@ -381,7 +388,8 @@ export const trackOrder = createServerFn({ method: "POST" })
       o.id,
     );
     const { id: _id, phone: _phone, ...order } = o;
-    return { order, items, events, statuses: [...ORDER_STATUSES] as string[] };
+    const trackToken = await ensureTrackToken(o.id);
+    return { order, items, events, statuses: [...ORDER_STATUSES] as string[], trackToken };
   });
 
 // ---------- customers ----------

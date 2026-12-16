@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Field, PageTitle, inputCls } from "../components/store";
 import { useLang, useT } from "../lib/i18n";
@@ -61,6 +61,11 @@ function Track() {
                 {t("status")}: <span className="text-goldhi">{pick(lang, STATUS_LABELS[status].ar, STATUS_LABELS[status].en)}</span>
               </p>
             </div>
+            {res.trackToken && status !== "cancelled" && status !== "returned" ? (
+              <Link to="/t/$token" params={{ token: res.trackToken }} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gold px-5 py-3 font-semibold text-ground hover:bg-goldhi">
+                📍 {status === "out_for_delivery" ? pick(lang, "شاهد موقع المندوب على الخريطة", "See the driver on the map") : pick(lang, "صفحة التتبع المباشر", "Live tracking page")}
+              </Link>
+            ) : null}
             {idx >= 0 ? (
               <ol className="mt-8 grid grid-cols-5 gap-2">
                 {flow.map((s, i) => (

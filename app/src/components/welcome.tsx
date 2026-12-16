@@ -57,7 +57,7 @@ export function WelcomeOffer() {
   const [err, setErr] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const blocked = pathname.startsWith("/admin") || pathname.startsWith("/checkout") || pathname.startsWith("/order");
+  const blocked = pathname.startsWith("/admin") || pathname.startsWith("/checkout") || pathname.startsWith("/order") || pathname.startsWith("/driver") || pathname.startsWith("/t/");
 
   useEffect(() => {
     if (blocked) return;

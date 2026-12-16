@@ -19,12 +19,12 @@ function OrderDone() {
   const st = Route.useLoaderData();
   const t = useT();
   const lang = useLang();
-  const [info, setInfo] = useState<{ text: string; whatsapp: string } | null>(null);
+  const [info, setInfo] = useState<{ text: string; whatsapp: string; track?: string } | null>(null);
   useEffect(() => {
     try {
       const raw = window.sessionStorage.getItem("suhail_last_order");
       if (raw) {
-        const d = JSON.parse(raw) as { number: string; text: string; whatsapp: string };
+        const d = JSON.parse(raw) as { number: string; text: string; whatsapp: string; track?: string };
         if (d.number === number) setInfo(d);
       }
     } catch {
@@ -81,9 +81,15 @@ function OrderDone() {
             {t("send_wa")}
           </a>
         ) : null}
-        <Link to="/track" search={{ n: number }} className="border-b border-gold pb-0.5 text-goldhi">
-          {t("nav_track")}
-        </Link>
+        {info?.track ? (
+          <Link to="/t/$token" params={{ token: info.track }} className="border-b border-gold pb-0.5 text-goldhi">
+            {pick(lang, "تتبع طلبك ومكان المندوب", "Track your order and driver")}
+          </Link>
+        ) : (
+          <Link to="/track" search={{ n: number }} className="border-b border-gold pb-0.5 text-goldhi">
+            {t("nav_track")}
+          </Link>
+        )}
         <Link to="/shop" className="text-sm text-cream/70 hover:text-cream">{t("continue_shopping")}</Link>
       </div>
     </div>

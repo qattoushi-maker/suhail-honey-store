@@ -1,0 +1,10 @@
+ALTER TABLE orders ADD COLUMN track_token TEXT NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN driver_token TEXT NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN driver_lat REAL;
+ALTER TABLE orders ADD COLUMN driver_lng REAL;
+ALTER TABLE orders ADD COLUMN driver_at TEXT NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN dest_lat REAL;
+ALTER TABLE orders ADD COLUMN dest_lng REAL;
+ALTER TABLE orders ADD COLUMN tracking_no TEXT NOT NULL DEFAULT '';
+CREATE INDEX IF NOT EXISTS idx_orders_track ON orders(track_token);
+CREATE INDEX IF NOT EXISTS idx_orders_driver ON orders(driver_token);
