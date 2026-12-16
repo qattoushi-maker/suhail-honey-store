@@ -1,0 +1,15 @@
+UPDATE posts SET image = '/assets/blog/about-sidr-honey.jpg' WHERE slug = 'about-sidr-honey';
+UPDATE posts SET image = '/assets/blog/about-samar-honey.jpg' WHERE slug = 'about-samar-honey';
+UPDATE posts SET image = '/assets/blog/about-luban-honey.jpg' WHERE slug = 'about-luban-honey';
+UPDATE posts SET image = '/assets/blog/about-tuf-honey.jpg' WHERE slug = 'about-tuf-honey';
+UPDATE posts SET image = '/assets/blog/about-sarb-honey.jpg' WHERE slug = 'about-sarb-honey';
+UPDATE posts SET image = '/assets/blog/about-gum-arabic-honey.jpg' WHERE slug = 'about-gum-arabic-honey';
+UPDATE posts SET image = '/assets/blog/about-arabic-comb-honey.jpg' WHERE slug = 'about-arabic-comb-honey';
+UPDATE posts SET image = '/assets/blog/about-sal-honey.jpg' WHERE slug = 'about-sal-honey';
+UPDATE posts SET image = '/assets/blog/about-marar-honey.jpg' WHERE slug = 'about-marar-honey';
+UPDATE posts SET image = '/assets/blog/about-aloe-honey.jpg' WHERE slug = 'about-aloe-honey';
+UPDATE posts SET image = '/assets/blog/about-majra-honey.jpg' WHERE slug = 'about-majra-honey';
+UPDATE posts SET image = '/assets/blog/about-eucalyptus-honey.jpg' WHERE slug = 'about-eucalyptus-honey';
+UPDATE posts SET image = '/assets/blog/about-parsley-honey.jpg' WHERE slug = 'about-parsley-honey';
+UPDATE posts SET image = '/assets/blog/about-arugula-honey.jpg' WHERE slug = 'about-arugula-honey';
+UPDATE posts SET image = '/assets/blog/honey-types-guide.jpg' WHERE slug = 'honey-types-guide';
