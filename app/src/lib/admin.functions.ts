@@ -73,19 +73,19 @@ export const adminDashboard = createServerFn({ method: "GET" }).handler(async ()
   const sum = async (days: number) =>
     first<{ revenue: number; orders: number }>(
       `SELECT COALESCE(SUM(total),0) AS revenue, COUNT(*) AS orders FROM orders
-       WHERE status NOT IN ('cancelled','returned') AND created_at >= datetime('now', ?)`,
+       WHERE status NOT IN ('cancelled','returned') AND pay_test = 0 AND NOT (payment IN ('card','link') AND payment_status != 'paid') AND created_at >= datetime('now', ?)`,
       `-${days} days`,
     );
   const [today, week, month] = await Promise.all([sum(1), sum(7), sum(30)]);
   const byStatus = await all<{ status: string; n: number }>("SELECT status, COUNT(*) AS n FROM orders GROUP BY status");
   const daily = await all<{ day: string; revenue: number; orders: number }>(
     `SELECT date(created_at) AS day, SUM(total) AS revenue, COUNT(*) AS orders FROM orders
-     WHERE status NOT IN ('cancelled','returned') AND created_at >= datetime('now','-30 days')
+     WHERE status NOT IN ('cancelled','returned') AND pay_test = 0 AND NOT (payment IN ('card','link') AND payment_status != 'paid') AND created_at >= datetime('now','-30 days')
      GROUP BY date(created_at) ORDER BY day`,
   );
   const top = await all<{ name: string; qty: number; revenue: number }>(
     `SELECT i.name, SUM(i.qty) AS qty, SUM(i.qty * i.price) AS revenue FROM order_items i JOIN orders o ON o.id = i.order_id
-     WHERE i.variant_id > 0 AND o.status NOT IN ('cancelled','returned') GROUP BY i.product_id ORDER BY qty DESC LIMIT 6`,
+     WHERE i.variant_id > 0 AND o.status NOT IN ('cancelled','returned') AND o.pay_test = 0 AND NOT (o.payment IN ('card','link') AND o.payment_status != 'paid') GROUP BY i.product_id ORDER BY qty DESC LIMIT 6`,
   );
   const low = await all<{ id: number; name_ar: string; name_en: string; label_ar: string; label_en: string; stock: number }>(
     `SELECT v.id, p.name_ar, p.name_en, v.label_ar, v.label_en, v.stock FROM variants v JOIN products p ON p.id = v.product_id

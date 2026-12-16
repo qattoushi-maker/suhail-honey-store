@@ -214,7 +214,35 @@ export function OrdersTab() {
       ) : !data.length ? (
         <Empty text={a("لا توجد طلبات", "No orders")} />
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-gold/15">
+        <>
+        <ul className="space-y-3 md:hidden">
+          {data.map((o) => (
+            <li key={o.id}>
+              <button type="button" onClick={() => setOpen(o.id)} className="w-full rounded-2xl border border-gold/15 bg-navy/60 p-4 text-start active:bg-navy">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-mono text-sm text-goldhi" dir="ltr">{o.number}</span>
+                  <StatusPill s={o.status} />
+                </div>
+                <div className="mt-2 flex items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-cream">{o.name}</p>
+                    <p className="text-xs text-muted" dir="ltr">{o.phone}</p>
+                    <p className="text-xs text-muted">
+                      {pick(lang, o.zone.split(" | ")[0], o.zone.split(" | ")[1] ?? o.zone)}
+                      {o.city ? ` · ${o.city}` : ""} · {fmtDate(o.created_at, lang)}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-end tabular-nums">
+                    <p className="text-cream">{money(o.total, lang)}</p>
+                    {o.currency && o.currency !== "QAR" && o.total_local ? <p className="text-xs text-muted" dir="ltr">{o.total_local} {o.currency}</p> : null}
+                    <PayChip o={o} />
+                  </div>
+                </div>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden overflow-x-auto rounded-2xl border border-gold/15 md:block">
           <table className="w-full min-w-[760px] text-sm">
             <thead className="bg-navy text-muted">
               <tr className="text-start">
@@ -250,6 +278,7 @@ export function OrdersTab() {
             </tbody>
           </table>
         </div>
+        </>
       )}
       {open ? <OrderDrawer id={open} onClose={() => setOpen(null)} /> : null}
     </div>
@@ -559,12 +588,12 @@ export function StockTab() {
         <Skeleton />
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-gold/15">
-          <table className="w-full min-w-[640px] text-sm">
+          <table className="w-full text-sm md:min-w-[640px]">
             <thead className="bg-navy text-muted">
               <tr>
                 <th className="p-3 text-start">{a("المنتج", "Product")}</th>
-                <th className="p-3 text-start">{a("الحجم", "Size")}</th>
-                <th className="p-3 text-start">{a("المتوفر", "In stock")}</th>
+                <th className="hidden p-3 text-start md:table-cell">{a("الحجم", "Size")}</th>
+                <th className="p-2 text-start md:p-3">{a("المتوفر", "In stock")}</th>
                 <th className="p-3 text-start">{a("تعديل", "Adjust")}</th>
               </tr>
             </thead>
@@ -572,14 +601,17 @@ export function StockTab() {
               {data.flatMap((p) =>
                 p.variants.map((v) => (
                   <tr key={v.id}>
-                    <td className="p-3">{pick(lang, p.name_ar, p.name_en)}</td>
-                    <td className="p-3 text-muted">{pick(lang, v.label_ar, v.label_en)}</td>
-                    <td className={`p-3 font-semibold tabular-nums ${v.stock === 0 ? "text-red-300" : v.stock <= 5 ? "text-goldhi" : ""}`}>{v.stock}</td>
-                    <td className="p-3">
-                      <div className="flex items-center gap-2">
-                        <input type="number" min={0} value={amounts[v.id] ?? ""} onChange={(e) => setAmounts((m) => ({ ...m, [v.id]: e.target.value }))} className={`${aInput} w-20`} placeholder="0" />
-                        <button type="button" onClick={() => void adjust(v.id, 1)} className="rounded-lg bg-emerald-400/15 px-3 py-1.5 text-emerald-200">+</button>
-                        <button type="button" onClick={() => void adjust(v.id, -1)} className="rounded-lg bg-red-400/15 px-3 py-1.5 text-red-200">-</button>
+                    <td className="p-2 md:p-3">
+                      {pick(lang, p.name_ar, p.name_en)}
+                      <span className="block text-xs text-muted md:hidden">{pick(lang, v.label_ar, v.label_en)}</span>
+                    </td>
+                    <td className="hidden p-3 text-muted md:table-cell">{pick(lang, v.label_ar, v.label_en)}</td>
+                    <td className={`p-2 text-center font-semibold tabular-nums md:p-3 md:text-start ${v.stock === 0 ? "text-red-300" : v.stock <= 5 ? "text-goldhi" : ""}`}>{v.stock}</td>
+                    <td className="p-2 md:p-3">
+                      <div className="flex items-center gap-1.5 md:gap-2">
+                        <input type="number" inputMode="numeric" min={0} value={amounts[v.id] ?? ""} onChange={(e) => setAmounts((m) => ({ ...m, [v.id]: e.target.value }))} className={`${aInput} w-14 px-2 md:w-20`} placeholder="0" aria-label={a("الكمية", "Quantity")} />
+                        <button type="button" onClick={() => void adjust(v.id, 1)} aria-label={a("إضافة للمخزون", "Add to stock")} className="rounded-lg bg-emerald-400/15 px-2.5 py-1.5 text-emerald-200 md:px-3">+</button>
+                        <button type="button" onClick={() => void adjust(v.id, -1)} aria-label={a("خصم من المخزون", "Remove from stock")} className="rounded-lg bg-red-400/15 px-2.5 py-1.5 text-red-200 md:px-3">-</button>
                       </div>
                     </td>
                   </tr>

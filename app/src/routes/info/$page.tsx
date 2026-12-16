@@ -72,13 +72,15 @@ const PAGES: Record<string, Page> = {
       { h: "هل العسل طبيعي؟", p: ["نختار العسل من مناحل نعرفها، ونطلب تحاليل للدفعات قبل البيع."] },
       { h: "كيف أحفظ العسل؟", p: ["في مكان جاف بعيدا عن الشمس، بدرجة حرارة الغرفة. تبلور العسل أمر طبيعي ويمكن إعادته سائلا بحمام ماء دافئ."] },
       { h: "هل توفرون كميات للشركات والمناسبات؟", p: ["نعم، أرسل طلبك من صفحة التواصل واختر طلب خاص أو كميات."] },
-      { h: "كم يستغرق التوصيل؟", p: ["من 1 إلى 3 أيام عمل داخل قطر بعد تأكيد الطلب."] },
+      { h: "كم يستغرق التوصيل؟", p: ["من 1 إلى 3 أيام عمل داخل قطر بعد تأكيد الطلب، ومن 2 إلى 5 أيام عمل لدول الخليج عبر أرامكس."] },
+      { h: "هل تشحنون لدول الخليج؟", p: ["نعم، نشحن إلى السعودية والإمارات والكويت والبحرين وعمان. تظهر رسوم الشحن بعملتك قبل الدفع، والدفع لطلبات الخليج مسبقا بالبطاقة."] },
     ],
     en: [
       { h: "Is the honey natural?", p: ["We source from apiaries we know and request lab tests for batches before selling."] },
       { h: "How should I store honey?", p: ["Keep it dry and away from sunlight at room temperature. Crystallisation is natural; a warm water bath makes it runny again."] },
       { h: "Do you supply corporate and event quantities?", p: ["Yes, send your request from the contact page and choose special request."] },
-      { h: "How long does delivery take?", p: ["1 to 3 working days within Qatar after confirmation."] },
+      { h: "How long does delivery take?", p: ["1 to 3 working days within Qatar after confirmation, and 2 to 5 working days to GCC countries with Aramex."] },
+      { h: "Do you ship to GCC countries?", p: ["Yes, we ship to Saudi Arabia, the UAE, Kuwait, Bahrain and Oman. Shipping is shown in your currency before you pay, and GCC orders are paid in advance by card."] },
     ],
   },
   privacy: {

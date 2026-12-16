@@ -38,7 +38,7 @@ export const CATEGORIES: {
     en: "Special",
     sub_ar: "أعشاب، زعفران وهدايا",
     sub_en: "Herbs, saffron and gifts",
-    image: "/assets/products/gift-set-classic.jpg",
+    image: "/assets/products/gift-set-classic.jpg?v=2",
   },
 ];
 

@@ -38,7 +38,7 @@ function CartPage() {
               {l.kind === "item" ? (
                 <img src={l.image} alt="" width={96} height={96} className="h-24 w-24 shrink-0 rounded-xl bg-blush object-cover" />
               ) : (
-                <img src="/assets/brand/gift-tray.jpg" alt="" width={96} height={96} className="h-24 w-24 shrink-0 rounded-xl object-cover" />
+                <img src="/assets/brand/gift-tray.jpg?v=2" alt="" width={96} height={96} className="h-24 w-24 shrink-0 rounded-xl object-cover" />
               )}
               <div className="min-w-0 flex-1">
                 {l.kind === "item" ? (

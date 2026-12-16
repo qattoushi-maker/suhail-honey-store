@@ -112,7 +112,7 @@ function Home() {
       {/* Gift builder band */}
       <section className="mx-auto mt-24 max-w-7xl px-4 md:px-8">
         <div className="grid overflow-hidden rounded-3xl border border-gold/15 bg-navy md:grid-cols-2">
-          <img src="/assets/brand/gift-tray.jpg" alt="" loading="lazy" width={1400} height={1050} className="h-full min-h-[320px] w-full object-cover" />
+          <img src="/assets/brand/gift-tray.jpg?v=2" alt="" loading="lazy" width={1400} height={1050} className="h-full min-h-[320px] w-full object-cover" />
           <div className="p-8 md:p-14">
             <h2 className="font-display text-4xl leading-tight text-cream">{t("gift_title")}</h2>
             <p className="mt-4 max-w-[46ch] leading-relaxed text-muted">{t("gift_sub")}</p>
