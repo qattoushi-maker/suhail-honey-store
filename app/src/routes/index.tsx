@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 import { ProductCard } from "../components/store";
 import { useLang, useT } from "../lib/i18n";
@@ -152,6 +152,15 @@ function Home() {
         </div>
       </section>
 
+      {/* Film: the Suhail story */}
+      <section className="mx-auto max-w-6xl px-4 pt-24 md:px-8">
+        <div className="text-center">
+          <p className="text-sm tracking-wide text-goldhi">{lang === "ar" ? "فيلم سهيل" : "The Suhail film"}</p>
+          <h2 className="mt-2 font-display text-3xl text-cream md:text-4xl">{lang === "ar" ? "من قمم الجبال إلى بيتك" : "From the mountain tops to your home"}</h2>
+        </div>
+        <StoryFilm lang={lang} />
+      </section>
+
       {/* Story: offset editorial with the star numeral */}
       <section className="mx-auto max-w-7xl px-4 pt-24 md:px-8">
         <div className="grid items-center gap-10 md:grid-cols-[1fr_1.1fr]">
@@ -230,5 +239,44 @@ function RailArrow({ dir, onClick }: { dir: 1 | -1; onClick: () => void }) {
     <button type="button" onClick={onClick} aria-label={dir === 1 ? (lang === "ar" ? "التالي" : "Next") : (lang === "ar" ? "السابق" : "Previous")} className="grid h-10 w-10 place-items-center rounded-full border border-gold/30 text-cream hover:border-goldhi hover:text-goldhi">
       {glyph}
     </button>
+  );
+}
+
+
+function StoryFilm({ lang }: { lang: "ar" | "en" }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+  return (
+    <div className="relative mt-8 overflow-hidden rounded-3xl border border-gold/20 bg-black shadow-2xl">
+      <video
+        ref={ref}
+        src="/assets/video/suhail-story.mp4"
+        poster="/assets/video/suhail-story.jpg"
+        preload="none"
+        playsInline
+        controls={playing}
+        onPlay={() => setPlaying(true)}
+        onEnded={() => setPlaying(false)}
+        className="aspect-video w-full object-cover"
+      >
+        <track kind="captions" />
+      </video>
+      {!playing ? (
+        <button
+          type="button"
+          onClick={() => {
+            setPlaying(true);
+            void ref.current?.play();
+          }}
+          aria-label={lang === "ar" ? "تشغيل الفيلم" : "Play the film"}
+          className="group absolute inset-0 grid place-items-center bg-gradient-to-t from-ground/70 via-transparent to-transparent"
+        >
+          <span className="grid h-20 w-20 place-items-center rounded-full bg-gold/90 text-ground shadow-xl transition group-hover:scale-105 group-hover:bg-goldhi md:h-24 md:w-24">
+            <svg viewBox="0 0 24 24" className="ms-1 h-9 w-9" fill="currentColor" aria-hidden><path d="M8 5.5v13l11-6.5z" /></svg>
+          </span>
+          <span className="absolute bottom-5 text-sm text-cream/90">{lang === "ar" ? "شاهد القصة · 43 ثانية" : "Watch the story · 43 sec"}</span>
+        </button>
+      ) : null}
+    </div>
   );
 }
