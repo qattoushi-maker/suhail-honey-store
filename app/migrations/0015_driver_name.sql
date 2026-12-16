@@ -1,0 +1,1 @@
+ALTER TABLE orders ADD COLUMN driver_name TEXT NOT NULL DEFAULT '';
