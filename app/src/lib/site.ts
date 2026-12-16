@@ -141,7 +141,7 @@ export type PaymentInfo = { cardReady: boolean; cardTest: boolean };
 export const DEFAULT_SETTINGS: StoreSettings = {
   whatsapp: "",
   email: "",
-  freeDeliveryOver: 250,
+  freeDeliveryOver: 500,
   giftWrapFee: 10,
   zones: [
     { id: "doha", ar: "الدوحة", en: "Doha", fee: 15 },
@@ -151,8 +151,8 @@ export const DEFAULT_SETTINGS: StoreSettings = {
     { id: "khor", ar: "الخور", en: "Al Khor", fee: 30 },
     { id: "other", ar: "مناطق أخرى", en: "Other areas", fee: 35 },
   ],
-  announcement_ar: "توصيل مجاني داخل قطر للطلبات فوق 250 ر.ق",
-  announcement_en: "Free delivery in Qatar on orders over QAR 250",
+  announcement_ar: "توصيل مجاني داخل قطر للطلبات فوق 500 ر.ق",
+  announcement_en: "Free delivery in Qatar on orders over QAR 500",
   cardPayments: true,
   gcc: { enabled: true, freeOver: 0, packagingKg: 0.4, countries: GCC_DEFAULTS },
   hours_ar: "السبت إلى الخميس، 9 صباحا إلى 9 مساء",

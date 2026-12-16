@@ -84,7 +84,7 @@ function CurrencyPicker({ full = false }: { full?: boolean }) {
   );
 }
 
-export function Header({ settings }: { settings: PublicSettings | null }) {
+export function Header({ settings, inQatar = true }: { settings: PublicSettings | null; inQatar?: boolean }) {
   const t = useT();
   const lang = useLang();
   const { count } = useCart();
@@ -104,7 +104,7 @@ export function Header({ settings }: { settings: PublicSettings | null }) {
     { to: "/quiz", label: t("nav_quiz") },
     { to: "/track", label: t("nav_track") },
   ];
-  const announcement = settings ? pick(lang, settings.announcement_ar, settings.announcement_en) : "";
+  const announcement = settings && inQatar ? pick(lang, settings.announcement_ar, settings.announcement_en) : "";
   return (
     <>
     <header className="sticky top-0 z-40 border-b border-gold/15 bg-ground/95 backdrop-blur">

@@ -226,7 +226,7 @@ function RootComponent() {
       <LangProvider lang={lang} currency={visitor.currency}>
         <CartProvider>
           <WishlistProvider>
-            {isAdmin ? null : <Header settings={settings} />}
+            {isAdmin ? null : <Header settings={settings} inQatar={visitor.country ? visitor.country === "QA" : visitor.currency === "QAR"} />}
             <main id="main">
               <Outlet />
             </main>
