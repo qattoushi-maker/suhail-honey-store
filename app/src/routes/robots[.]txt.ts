@@ -14,8 +14,6 @@ export const Route = createFileRoute('/robots.txt')({
           'Disallow: /account',
           'Disallow: /wishlist',
           'Disallow: /order/',
-          'Disallow: /t/',
-          'Disallow: /driver/',
           '',
           `Sitemap: https://suhailhoneys.com/sitemap.xml`,
         ].join('\n')

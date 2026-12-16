@@ -23,12 +23,10 @@ import { Route as AccountRouteImport } from './routes/account'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
-import { Route as TTokenRouteImport } from './routes/t/$token'
 import { Route as PSlugRouteImport } from './routes/p/$slug'
 import { Route as OrderNumberRouteImport } from './routes/order/$number'
 import { Route as MediaSplatRouteImport } from './routes/media.$'
 import { Route as InfoPageRouteImport } from './routes/info/$page'
-import { Route as DriverTokenRouteImport } from './routes/driver/$token'
 import { Route as CCategoryRouteImport } from './routes/c/$category'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as ApiPayReturnRouteImport } from './routes/api/pay/return'
@@ -105,11 +103,6 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/admin/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TTokenRoute = TTokenRouteImport.update({
-  id: '/t/$token',
-  path: '/t/$token',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PSlugRoute = PSlugRouteImport.update({
   id: '/p/$slug',
   path: '/p/$slug',
@@ -128,11 +121,6 @@ const MediaSplatRoute = MediaSplatRouteImport.update({
 const InfoPageRoute = InfoPageRouteImport.update({
   id: '/info/$page',
   path: '/info/$page',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DriverTokenRoute = DriverTokenRouteImport.update({
-  id: '/driver/$token',
-  path: '/driver/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CCategoryRoute = CCategoryRouteImport.update({
@@ -176,12 +164,10 @@ export interface FileRoutesByFullPath {
   '/wishlist': typeof WishlistRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/c/$category': typeof CCategoryRoute
-  '/driver/$token': typeof DriverTokenRoute
   '/info/$page': typeof InfoPageRoute
   '/media/$': typeof MediaSplatRoute
   '/order/$number': typeof OrderNumberRoute
   '/p/$slug': typeof PSlugRoute
-  '/t/$token': typeof TTokenRoute
   '/admin/': typeof AdminIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/admin/invoice/$number': typeof AdminInvoiceNumberRoute
@@ -203,12 +189,10 @@ export interface FileRoutesByTo {
   '/wishlist': typeof WishlistRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/c/$category': typeof CCategoryRoute
-  '/driver/$token': typeof DriverTokenRoute
   '/info/$page': typeof InfoPageRoute
   '/media/$': typeof MediaSplatRoute
   '/order/$number': typeof OrderNumberRoute
   '/p/$slug': typeof PSlugRoute
-  '/t/$token': typeof TTokenRoute
   '/admin': typeof AdminIndexRoute
   '/blog': typeof BlogIndexRoute
   '/admin/invoice/$number': typeof AdminInvoiceNumberRoute
@@ -231,12 +215,10 @@ export interface FileRoutesById {
   '/wishlist': typeof WishlistRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/c/$category': typeof CCategoryRoute
-  '/driver/$token': typeof DriverTokenRoute
   '/info/$page': typeof InfoPageRoute
   '/media/$': typeof MediaSplatRoute
   '/order/$number': typeof OrderNumberRoute
   '/p/$slug': typeof PSlugRoute
-  '/t/$token': typeof TTokenRoute
   '/admin/': typeof AdminIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/admin/invoice/$number': typeof AdminInvoiceNumberRoute
@@ -260,12 +242,10 @@ export interface FileRouteTypes {
     | '/wishlist'
     | '/blog/$slug'
     | '/c/$category'
-    | '/driver/$token'
     | '/info/$page'
     | '/media/$'
     | '/order/$number'
     | '/p/$slug'
-    | '/t/$token'
     | '/admin/'
     | '/blog/'
     | '/admin/invoice/$number'
@@ -287,12 +267,10 @@ export interface FileRouteTypes {
     | '/wishlist'
     | '/blog/$slug'
     | '/c/$category'
-    | '/driver/$token'
     | '/info/$page'
     | '/media/$'
     | '/order/$number'
     | '/p/$slug'
-    | '/t/$token'
     | '/admin'
     | '/blog'
     | '/admin/invoice/$number'
@@ -314,12 +292,10 @@ export interface FileRouteTypes {
     | '/wishlist'
     | '/blog/$slug'
     | '/c/$category'
-    | '/driver/$token'
     | '/info/$page'
     | '/media/$'
     | '/order/$number'
     | '/p/$slug'
-    | '/t/$token'
     | '/admin/'
     | '/blog/'
     | '/admin/invoice/$number'
@@ -342,12 +318,10 @@ export interface RootRouteChildren {
   WishlistRoute: typeof WishlistRoute
   BlogSlugRoute: typeof BlogSlugRoute
   CCategoryRoute: typeof CCategoryRoute
-  DriverTokenRoute: typeof DriverTokenRoute
   InfoPageRoute: typeof InfoPageRoute
   MediaSplatRoute: typeof MediaSplatRoute
   OrderNumberRoute: typeof OrderNumberRoute
   PSlugRoute: typeof PSlugRoute
-  TTokenRoute: typeof TTokenRoute
   AdminIndexRoute: typeof AdminIndexRoute
   BlogIndexRoute: typeof BlogIndexRoute
   AdminInvoiceNumberRoute: typeof AdminInvoiceNumberRoute
@@ -455,13 +429,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/t/$token': {
-      id: '/t/$token'
-      path: '/t/$token'
-      fullPath: '/t/$token'
-      preLoaderRoute: typeof TTokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/p/$slug': {
       id: '/p/$slug'
       path: '/p/$slug'
@@ -488,13 +455,6 @@ declare module '@tanstack/react-router' {
       path: '/info/$page'
       fullPath: '/info/$page'
       preLoaderRoute: typeof InfoPageRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/driver/$token': {
-      id: '/driver/$token'
-      path: '/driver/$token'
-      fullPath: '/driver/$token'
-      preLoaderRoute: typeof DriverTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/c/$category': {
@@ -550,12 +510,10 @@ const rootRouteChildren: RootRouteChildren = {
   WishlistRoute: WishlistRoute,
   BlogSlugRoute: BlogSlugRoute,
   CCategoryRoute: CCategoryRoute,
-  DriverTokenRoute: DriverTokenRoute,
   InfoPageRoute: InfoPageRoute,
   MediaSplatRoute: MediaSplatRoute,
   OrderNumberRoute: OrderNumberRoute,
   PSlugRoute: PSlugRoute,
-  TTokenRoute: TTokenRoute,
   AdminIndexRoute: AdminIndexRoute,
   BlogIndexRoute: BlogIndexRoute,
   AdminInvoiceNumberRoute: AdminInvoiceNumberRoute,

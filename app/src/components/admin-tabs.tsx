@@ -39,8 +39,7 @@ import {
   type StoreSettings,
 } from "../lib/site";
 import { Btn, Card, Empty, L, Skeleton, Stat, aInput, downloadCsv, fmtDate, useA } from "./admin-ui";
-import { adminKeysStatus, adminPayLink, adminSaveKeys, adminTestEmail, type AdminOrderRow } from "../lib/admin.functions";
-import { adminDeliveryLinks, adminSetTrackingNo } from "../lib/delivery.functions";
+import { adminKeysStatus, adminPayLink, adminSaveKeys, adminTestEmail } from "../lib/admin.functions";
 
 const statusTone: Record<string, string> = {
   new: "bg-gold text-ground",
@@ -366,7 +365,6 @@ function OrderDrawer({ id, onClose }: { id: number; onClose: () => void }) {
                 {a("مراسلة العميل على واتساب", "Message customer on WhatsApp")}
               </a>
             </div>
-            <DeliveryCard o={o} onSaved={() => void refetch()} />
             <div>
               {groups.map((g) => (
                 <div key={g} className="mb-3">
@@ -412,78 +410,6 @@ function OrderDrawer({ id, onClose }: { id: number; onClose: () => void }) {
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-function DeliveryCard({ o, onSaved }: { o: AdminOrderRow; onSaved: () => void }) {
-  const a = useA();
-  const lang = useLang();
-  const { data: links } = useQuery({ queryKey: ["delivery-links", o.id], queryFn: () => adminDeliveryLinks({ data: { id: o.id } }), staleTime: Infinity });
-  const [copied, setCopied] = useState("");
-  const [trk, setTrk] = useState(o.tracking_no ?? "");
-  const gcc = !!o.country && o.country !== "QA";
-  const custPhone = o.phone.replace(/[^0-9]/g, "").replace(/^00/, "");
-  const custWa = custPhone.length <= 8 ? `974${custPhone}` : custPhone;
-  const copy = async (text: string, key: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(key);
-      setTimeout(() => setCopied(""), 2000);
-    } catch {
-      /* the link is shown below to copy by hand */
-    }
-  };
-  const lastAt = o.driver_at ? Math.round((Date.now() - Date.parse(o.driver_at.replace(" ", "T") + "Z")) / 60000) : null;
-  const waBtn = "rounded-lg border border-[#1f8f55] px-3 py-1.5 text-[#4fd18b]";
-  const LinkBox = ({ url }: { url: string }) => (
-    <input readOnly dir="ltr" value={url} onFocus={(e) => e.currentTarget.select()} className={`${aInput} py-1.5 text-xs`} aria-label="link" />
-  );
-  return (
-    <div className="space-y-3 rounded-xl border border-gold/20 p-4 text-sm">
-      <p className="font-semibold text-gold">{a("التوصيل والتتبع", "Delivery and tracking")}</p>
-      {!links ? <Skeleton /> : (
-        <>
-          {!gcc ? (
-            <>
-              <p className="text-xs text-muted">{a("أرسل رابط المندوب للسائق. عندما يفتحه ويضغط «ابدأ التوصيل» تتغير الحالة إلى «خرج للتوصيل» ويرى العميل موقعه مباشرة على الخريطة.", "Send the driver link to your driver. When they open it and tap Start, the order becomes Out for delivery and the customer sees them live on a map.")}</p>
-              <div className="flex flex-wrap gap-2">
-                <a href={waLink("", a(`طلب ${o.number} - ${o.name}\nافتح الرابط واضغط «ابدأ التوصيل»:\n${links.driverUrl}`, `Order ${o.number} - ${o.name}\nOpen the link and tap Start delivery:\n${links.driverUrl}`))} target="_blank" rel="noopener noreferrer" className={waBtn}>
-                  🛵 {a("إرسال رابط المندوب", "Send driver link")}
-                </a>
-                <button type="button" onClick={() => void copy(links.driverUrl, "d")} className="rounded-lg border border-gold/30 px-3 py-1.5">
-                  {copied === "d" ? a("تم النسخ", "Copied") : a("نسخ", "Copy")}
-                </button>
-              </div>
-              <LinkBox url={links.driverUrl} />
-            </>
-          ) : (
-            <div className="flex flex-wrap items-end gap-2">
-              <L label={a("رقم شحنة أرامكس", "Aramex tracking number")}>
-                <input dir="ltr" value={trk} onChange={(e) => setTrk(e.target.value)} className={`${aInput} w-48`} />
-              </L>
-              <Btn tone="ghost" onClick={async () => { await adminSetTrackingNo({ data: { id: o.id, tracking_no: trk } }); onSaved(); }}>{a("حفظ", "Save")}</Btn>
-            </div>
-          )}
-          <div className="flex flex-wrap gap-2 pt-1">
-            <a href={waLink(custWa, a(`مرحبا ${o.name}، يمكنك تتبع طلبك ${o.number} من سهيل من هنا:\n${links.trackUrl}`, `Hello ${o.name}, track your Suhail order ${o.number} here:\n${links.trackUrl}`))} target="_blank" rel="noopener noreferrer" className={waBtn}>
-              📍 {a("إرسال رابط التتبع للعميل", "Send tracking link to customer")}
-            </a>
-            <button type="button" onClick={() => void copy(links.trackUrl, "t")} className="rounded-lg border border-gold/30 px-3 py-1.5">
-              {copied === "t" ? a("تم النسخ", "Copied") : a("نسخ", "Copy")}
-            </button>
-          </div>
-          <LinkBox url={links.trackUrl} />
-        </>
-      )}
-      {o.dest_lat != null ? (
-        <a href={`https://www.google.com/maps?q=${o.dest_lat},${o.dest_lng}`} target="_blank" rel="noopener noreferrer" className="block text-goldhi underline underline-offset-4">🏠 {a("موقع العميل على الخريطة", "Customer pin on the map")}</a>
-      ) : null}
-      {o.driver_lat != null && lastAt != null ? (
-        <a href={`https://www.google.com/maps?q=${o.driver_lat},${o.driver_lng}`} target="_blank" rel="noopener noreferrer" className="block text-goldhi underline underline-offset-4">
-          🛵 {a("آخر موقع للمندوب", "Driver's last position")} · {lastAt < 1 ? a("الآن", "now") : pick(lang, `قبل ${lastAt} دقيقة`, `${lastAt} min ago`)}
-        </a>
-      ) : null}
     </div>
   );
 }
