@@ -9,7 +9,7 @@ import { CATEGORIES, SITE_URL, TRAYS, money, pick, type CategoryId, type TrayId 
 export const Route = createFileRoute("/gift")({
   loader: () => listProducts({ data: {} }),
   head: () => ({
-    meta: [{ title: "اصنع هديتك | Build a gift | Suhail" }, { name: "description", content: "اختر الصينية والمحتويات وبطاقة الإهداء. Build your own honey gift tray." }],
+    meta: [{ title: "اصنع هديتك | Build a gift | Suhail" }, { name: "description", content: "اختر العلبة والمحتويات وبطاقة الإهداء. Build your own honey gift box." }],
   }),
   component: GiftBuilder,
 });

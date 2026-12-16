@@ -44,9 +44,9 @@ export const CATEGORIES: {
 
 export type TrayId = "small" | "medium" | "large";
 export const TRAYS: { id: TrayId; slots: number; price: number; ar: string; en: string }[] = [
-  { id: "small", slots: 2, price: 25, ar: "صينية صغيرة", en: "Small tray" },
-  { id: "medium", slots: 3, price: 40, ar: "صينية متوسطة", en: "Medium tray" },
-  { id: "large", slots: 4, price: 55, ar: "صينية كبيرة", en: "Large tray" },
+  { id: "small", slots: 2, price: 25, ar: "علبة صغيرة", en: "Small box" },
+  { id: "medium", slots: 3, price: 40, ar: "علبة متوسطة", en: "Medium box" },
+  { id: "large", slots: 4, price: 55, ar: "علبة كبيرة", en: "Large box" },
 ];
 
 export const ORDER_STATUSES = [

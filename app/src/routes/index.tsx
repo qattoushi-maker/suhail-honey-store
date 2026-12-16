@@ -175,7 +175,7 @@ function Home() {
         <h2 className="font-display text-3xl text-cream md:text-4xl">{lang === "ar" ? "سهيل للعسل، عسل طبيعي يصلك في قطر" : "Suhail Honey, natural honey delivered in Qatar"}</h2>
         <p className="mx-auto mt-5 max-w-[70ch] leading-loose text-cream/75">
           {lang === "ar"
-            ? "سهيل للعسل متجر عسل من سوق واقف الوكرة. نقدم عسل السدر العماني، عسل السمر، عسل اللبان، عسل الزهور البرية والعسل الحولي، مع تركيبات سهيل بالزعتر البري والزعفران، ومنتجات تجميل بالعسل، وأعشاب مختارة، وصواني هدايا تصممها بنفسك. نوصل إلى الدوحة والوكرة والريان ولوسيل والخور وكل مناطق قطر، والدفع عند الاستلام."
+            ? "سهيل للعسل متجر عسل من سوق واقف الوكرة. نقدم عسل السدر العماني، عسل السمر، عسل اللبان، عسل الزهور البرية والعسل الحولي، مع تركيبات سهيل بالزعتر البري والزعفران، ومنتجات تجميل بالعسل، وأعشاب مختارة، وعلب هدايا تصممها بنفسك. نوصل إلى الدوحة والوكرة والريان ولوسيل والخور وكل مناطق قطر، والدفع عند الاستلام."
             : "Suhail Honey is a honey shop from Souq Waqif Al Wakrah. We offer Omani Sidr honey, Samar honey, frankincense honey, wildflower and seasonal honey, Suhail blends with wild thyme and saffron, honey beauty products, selected herbs and gift trays you design yourself. We deliver to Doha, Al Wakrah, Al Rayyan, Lusail, Al Khor and all of Qatar, with cash on delivery."}
         </p>
       </section>

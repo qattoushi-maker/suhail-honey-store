@@ -335,7 +335,7 @@ export const placeOrder = createServerFn({ method: "POST" })
       await run(
         "INSERT INTO order_items (order_id, variant_id, product_id, name, variant_label, qty, price, gift_group) VALUES (?, 0, 0, ?, '', 1, ?, 'trays')",
         orderId,
-        "صواني الهدايا | Gift trays",
+        "علب الهدايا | Gift boxes",
         q.traysFee,
       );
     }
