@@ -55,26 +55,39 @@ const statusTone: Record<string, string> = {
 function PayLinkButton({ id, phone, name, number }: { id: number; phone: string; name: string; number: string }) {
   const a = useA();
   const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [url, setUrl] = useState("");
+  const to = phone.replace(/\D/g, "");
   return (
-    <div className="mt-2">
-      <button
-        type="button"
-        className="rounded-lg border border-gold/50 px-3 py-1.5 text-goldhi"
-        onClick={async () => {
-          setMsg("");
-          const r = await adminPayLink({ data: { id } });
-          if (!r.ok) {
-            setMsg(r.error === "no_gateway" ? a("اربط MyFatoorah من الإعدادات أولا", "Connect MyFatoorah in Settings first") : a("تعذر إنشاء الرابط", "Could not create the link"));
-            return;
-          }
-          const text = `مرحبا ${name}، رابط دفع طلبك ${number} من سهيل:\n${r.url}`;
-          const to = phone.replace(/\D/g, "");
-          window.open(waLink(to.length <= 8 ? `974${to}` : to, text), "_blank", "noopener");
-        }}
-      >
-        {a("إرسال رابط دفع على واتساب", "Send payment link on WhatsApp")}
-      </button>
-      {msg ? <p className="mt-1 text-xs text-red-300">{msg}</p> : null}
+    <div className="mt-2 space-y-2">
+      {url ? (
+        <>
+          <a href={waLink(to.length <= 8 ? `974${to}` : to, `مرحبا ${name}، رابط دفع طلبك ${number} من سهيل:\n${url}`)} target="_blank" rel="noopener noreferrer" className="inline-block rounded-lg border border-[#1f8f55] px-3 py-1.5 text-[#4fd18b]">
+            {a("إرسال رابط الدفع على واتساب", "Send payment link on WhatsApp")}
+          </a>
+          <input readOnly dir="ltr" value={url} onFocus={(e) => e.currentTarget.select()} className={`${aInput} py-1.5 text-xs`} aria-label="payment link" />
+        </>
+      ) : (
+        <button
+          type="button"
+          disabled={busy}
+          className="rounded-lg border border-gold/50 px-3 py-1.5 text-goldhi disabled:opacity-60"
+          onClick={async () => {
+            setMsg("");
+            setBusy(true);
+            const r = await adminPayLink({ data: { id } }).catch(() => ({ ok: false as const, error: "" }));
+            setBusy(false);
+            if (!r.ok || !("url" in r) || !r.url) {
+              setMsg("error" in r && r.error === "no_gateway" ? a("اربط MyFatoorah من الإعدادات أولا", "Connect MyFatoorah in Settings first") : a("تعذر إنشاء الرابط", "Could not create the link"));
+              return;
+            }
+            setUrl(r.url);
+          }}
+        >
+          {busy ? a("جار إنشاء الرابط...", "Creating link...") : a("إنشاء رابط دفع", "Create payment link")}
+        </button>
+      )}
+      {msg ? <p className="text-xs text-red-300">{msg}</p> : null}
     </div>
   );
 }
@@ -406,55 +419,63 @@ function OrderDrawer({ id, onClose }: { id: number; onClose: () => void }) {
 function DeliveryCard({ o, onSaved }: { o: AdminOrderRow; onSaved: () => void }) {
   const a = useA();
   const lang = useLang();
-  const [links, setLinks] = useState<{ driverUrl: string; trackUrl: string } | null>(null);
+  const { data: links } = useQuery({ queryKey: ["delivery-links", o.id], queryFn: () => adminDeliveryLinks({ data: { id: o.id } }), staleTime: Infinity });
   const [copied, setCopied] = useState("");
   const [trk, setTrk] = useState(o.tracking_no ?? "");
   const gcc = !!o.country && o.country !== "QA";
-  const getLinks = async () => links ?? (await adminDeliveryLinks({ data: { id: o.id } }).then((r) => (r ? (setLinks(r), r) : null)));
   const custPhone = o.phone.replace(/[^0-9]/g, "").replace(/^00/, "");
   const custWa = custPhone.length <= 8 ? `974${custPhone}` : custPhone;
-  const open = (url: string) => window.open(url, "_blank", "noopener,noreferrer");
   const copy = async (text: string, key: string) => {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(key);
       setTimeout(() => setCopied(""), 2000);
     } catch {
-      window.prompt("", text);
+      /* the link is shown below to copy by hand */
     }
   };
   const lastAt = o.driver_at ? Math.round((Date.now() - Date.parse(o.driver_at.replace(" ", "T") + "Z")) / 60000) : null;
+  const waBtn = "rounded-lg border border-[#1f8f55] px-3 py-1.5 text-[#4fd18b]";
+  const LinkBox = ({ url }: { url: string }) => (
+    <input readOnly dir="ltr" value={url} onFocus={(e) => e.currentTarget.select()} className={`${aInput} py-1.5 text-xs`} aria-label="link" />
+  );
   return (
     <div className="space-y-3 rounded-xl border border-gold/20 p-4 text-sm">
       <p className="font-semibold text-gold">{a("التوصيل والتتبع", "Delivery and tracking")}</p>
-      {!gcc ? (
+      {!links ? <Skeleton /> : (
         <>
-          <p className="text-xs text-muted">{a("أرسل رابط المندوب للسائق. عندما يفتحه ويضغط «ابدأ التوصيل» تتغير الحالة إلى «خرج للتوصيل» ويرى العميل موقعه مباشرة على الخريطة.", "Send the driver link to your driver. When they open it and tap Start, the order becomes Out for delivery and the customer sees them live on a map.")}</p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={async () => { const l = await getLinks(); if (l) open(waLink("", a(`طلب ${o.number} - ${o.name}\nافتح الرابط واضغط «ابدأ التوصيل»:\n${l.driverUrl}`, `Order ${o.number} - ${o.name}\nOpen the link and tap Start delivery:\n${l.driverUrl}`))); }} className="rounded-lg border border-[#1f8f55] px-3 py-1.5 text-[#4fd18b]">
-              🛵 {a("إرسال رابط المندوب", "Send driver link")}
-            </button>
-            <button type="button" onClick={async () => { const l = await getLinks(); if (l) void copy(l.driverUrl, "d"); }} className="rounded-lg border border-gold/30 px-3 py-1.5">
-              {copied === "d" ? a("تم النسخ", "Copied") : a("نسخ رابط المندوب", "Copy driver link")}
+          {!gcc ? (
+            <>
+              <p className="text-xs text-muted">{a("أرسل رابط المندوب للسائق. عندما يفتحه ويضغط «ابدأ التوصيل» تتغير الحالة إلى «خرج للتوصيل» ويرى العميل موقعه مباشرة على الخريطة.", "Send the driver link to your driver. When they open it and tap Start, the order becomes Out for delivery and the customer sees them live on a map.")}</p>
+              <div className="flex flex-wrap gap-2">
+                <a href={waLink("", a(`طلب ${o.number} - ${o.name}\nافتح الرابط واضغط «ابدأ التوصيل»:\n${links.driverUrl}`, `Order ${o.number} - ${o.name}\nOpen the link and tap Start delivery:\n${links.driverUrl}`))} target="_blank" rel="noopener noreferrer" className={waBtn}>
+                  🛵 {a("إرسال رابط المندوب", "Send driver link")}
+                </a>
+                <button type="button" onClick={() => void copy(links.driverUrl, "d")} className="rounded-lg border border-gold/30 px-3 py-1.5">
+                  {copied === "d" ? a("تم النسخ", "Copied") : a("نسخ", "Copy")}
+                </button>
+              </div>
+              <LinkBox url={links.driverUrl} />
+            </>
+          ) : (
+            <div className="flex flex-wrap items-end gap-2">
+              <L label={a("رقم شحنة أرامكس", "Aramex tracking number")}>
+                <input dir="ltr" value={trk} onChange={(e) => setTrk(e.target.value)} className={`${aInput} w-48`} />
+              </L>
+              <Btn tone="ghost" onClick={async () => { await adminSetTrackingNo({ data: { id: o.id, tracking_no: trk } }); onSaved(); }}>{a("حفظ", "Save")}</Btn>
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2 pt-1">
+            <a href={waLink(custWa, a(`مرحبا ${o.name}، يمكنك تتبع طلبك ${o.number} من سهيل من هنا:\n${links.trackUrl}`, `Hello ${o.name}, track your Suhail order ${o.number} here:\n${links.trackUrl}`))} target="_blank" rel="noopener noreferrer" className={waBtn}>
+              📍 {a("إرسال رابط التتبع للعميل", "Send tracking link to customer")}
+            </a>
+            <button type="button" onClick={() => void copy(links.trackUrl, "t")} className="rounded-lg border border-gold/30 px-3 py-1.5">
+              {copied === "t" ? a("تم النسخ", "Copied") : a("نسخ", "Copy")}
             </button>
           </div>
+          <LinkBox url={links.trackUrl} />
         </>
-      ) : (
-        <div className="flex flex-wrap items-end gap-2">
-          <L label={a("رقم شحنة أرامكس", "Aramex tracking number")}>
-            <input dir="ltr" value={trk} onChange={(e) => setTrk(e.target.value)} className={`${aInput} w-48`} />
-          </L>
-          <Btn tone="ghost" onClick={async () => { await adminSetTrackingNo({ data: { id: o.id, tracking_no: trk } }); onSaved(); }}>{a("حفظ", "Save")}</Btn>
-        </div>
       )}
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={async () => { const l = await getLinks(); if (l) open(waLink(custWa, a(`مرحبا ${o.name}، يمكنك تتبع طلبك ${o.number} من سهيل من هنا:\n${l.trackUrl}`, `Hello ${o.name}, track your Suhail order ${o.number} here:\n${l.trackUrl}`))); }} className="rounded-lg border border-[#1f8f55] px-3 py-1.5 text-[#4fd18b]">
-          📍 {a("إرسال رابط التتبع للعميل", "Send tracking link to customer")}
-        </button>
-        <button type="button" onClick={async () => { const l = await getLinks(); if (l) void copy(l.trackUrl, "t"); }} className="rounded-lg border border-gold/30 px-3 py-1.5">
-          {copied === "t" ? a("تم النسخ", "Copied") : a("نسخ رابط التتبع", "Copy tracking link")}
-        </button>
-      </div>
       {o.dest_lat != null ? (
         <a href={`https://www.google.com/maps?q=${o.dest_lat},${o.dest_lng}`} target="_blank" rel="noopener noreferrer" className="block text-goldhi underline underline-offset-4">🏠 {a("موقع العميل على الخريطة", "Customer pin on the map")}</a>
       ) : null}

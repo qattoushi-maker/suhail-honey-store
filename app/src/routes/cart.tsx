@@ -54,9 +54,9 @@ function CartPage() {
                       {t("gift_line")}: {pick(lang, TRAYS.find((x) => x.id === l.tray)?.ar ?? "", TRAYS.find((x) => x.id === l.tray)?.en ?? "")}
                     </p>
                     <ul className="mt-1 space-y-0.5 text-sm text-muted">
-                      <li className="flex justify-between gap-3"><span>{pick(lang, "سعر العلبة", "Box price")}</span><bdi className="tabular-nums">{fmt(l.trayPrice)}</bdi></li>
+                      <li className="flex justify-between gap-3"><span>{pick(lang, "سعر العلبة", "Box price")}</span><bdi className="whitespace-nowrap tabular-nums">{fmt(l.trayPrice)}</bdi></li>
                       {l.items.map((i, k) => (
-                        <li key={k} className="flex justify-between gap-3"><span>{pick(lang, i.name_ar, i.name_en)} <bdi>({pick(lang, i.label_ar, i.label_en)})</bdi></span><bdi className="tabular-nums">{fmt(i.price)}</bdi></li>
+                        <li key={k} className="flex justify-between gap-3"><span>{pick(lang, i.name_ar, i.name_en)} <bdi className="whitespace-nowrap">({pick(lang, i.label_ar, i.label_en)})</bdi></span><bdi className="whitespace-nowrap tabular-nums">{fmt(i.price)}</bdi></li>
                       ))}
                     </ul>
                     {l.message ? <p className="mt-1 text-sm italic text-cream/70">“{l.message}”</p> : null}
