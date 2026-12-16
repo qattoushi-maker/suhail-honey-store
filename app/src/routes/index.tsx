@@ -36,12 +36,12 @@ function Home() {
       <section className="relative isolate overflow-hidden">
         <div className="relative h-[52dvh] min-h-[320px] md:absolute md:inset-0 md:-z-10 md:h-full">
           <picture>
-            <source media="(max-width: 767px)" srcSet="/assets/brand/hero-mobile.jpg?v=4" />
+            <source media="(max-width: 767px)" srcSet="/assets/brand/hero-mobile.jpg?v=5" />
             <img
-              src="/assets/brand/hero.jpg?v=4"
+              src="/assets/brand/hero.jpg?v=5"
               alt={lang === "ar" ? "عسل سهيل: اللبان والجرجير والزهور البرية تحت نجم سهيل" : "Suhail frankincense, arugula and wildflower honey under the Suhail star"}
               width={2400}
-              height={1343}
+              height={1155}
               className="h-full w-full object-cover object-center"
               fetchPriority="high"
             />
