@@ -251,7 +251,7 @@ function StoryFilm({ lang }: { lang: "ar" | "en" }) {
       <video
         ref={ref}
         src="/assets/video/suhail-story.mp4"
-        poster="/assets/video/suhail-story.jpg"
+        poster="/assets/video/suhail-story.jpg?v=2"
         preload="none"
         playsInline
         controls={playing}
