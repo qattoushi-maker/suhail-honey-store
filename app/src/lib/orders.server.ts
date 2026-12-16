@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { all, first, getSettings } from "./db.server";
-import { TRAYS, gccFee, unitWeightKg, type TrayId , isComingSoon } from "./site";
+import { TRAYS, gccFee, unitWeightKg, type TrayId } from "./site";
 
 export const LineInput = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("item"), variantId: z.number().int().positive(), qty: z.number().int().min(1).max(50) }),
@@ -68,6 +68,7 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 export async function computeQuote(input: QuoteInputT): Promise<Quote> {
   const settings = await getSettings();
+  const soonList: string[] = settings.comingSoon ?? [];
   const ids = new Set<number>();
   for (const l of input.lines) {
     if (l.kind === "item") ids.add(l.variantId);
@@ -89,7 +90,7 @@ export async function computeQuote(input: QuoteInputT): Promise<Quote> {
 
   const add = (vid: number, qty: number, group: string) => {
     const v = byId.get(vid);
-    if (!v || !v.active || !v.p_active || isComingSoon(v.category)) {
+    if (!v || !v.active || !v.p_active || soonList.includes(v.category)) {
       errors.push(`unavailable:${vid}`);
       return;
     }

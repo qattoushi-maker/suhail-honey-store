@@ -418,12 +418,14 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
       hours_en: z.string().max(120),
       address_ar: z.string().max(200),
       address_en: z.string().max(200),
+      comingSoon: z.array(z.enum(["honey", "beauty", "special"])).max(3).default([]),
       lowStock: z.number().int().min(0).max(1000),
     }),
   )
   .handler(async ({ data }) => {
     await requireAdmin("owner");
-    await saveSettings(data as StoreSettings);
+    const cur = await getSettings();
+    await saveSettings({ ...(data as StoreSettings), comingSoon: cur.comingSoon ?? [] });
     return { ok: true };
   });
 
@@ -585,3 +587,22 @@ export const adminDeletePost = createServerFn({ method: "POST" })
     await run("DELETE FROM posts WHERE id = ?", data.id);
     return { ok: true };
   });
+
+/** Turns a category on in the store, or greys it out as "coming soon". */
+export const adminSetComingSoon = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ category: z.enum(["honey", "beauty", "special"]), soon: z.boolean() }))
+  .handler(async ({ data }) => {
+    await requireAdmin("owner");
+    const s = await getSettings();
+    const list = new Set(s.comingSoon ?? []);
+    if (data.soon) list.add(data.category);
+    else list.delete(data.category);
+    await saveSettings({ ...s, comingSoon: [...list] });
+    return { ok: true, comingSoon: [...list] };
+  });
+
+export const adminGetComingSoon = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdmin();
+  const s = await getSettings();
+  return s.comingSoon ?? [];
+});

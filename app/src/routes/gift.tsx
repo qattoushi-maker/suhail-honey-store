@@ -2,9 +2,10 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageTitle, inputCls } from "../components/store";
 import { useCart, type GiftPiece } from "../lib/cart";
+import { useComingSoon } from "../lib/coming-soon";
 import { useLang, useMoney, useT } from "../lib/i18n";
 import { listProducts } from "../lib/store.functions";
-import { LIVE_CATEGORIES, SITE_URL, TRAYS, money, pick, type CategoryId, type TrayId } from "../lib/site";
+import { SITE_URL, TRAYS, money, pick, type CategoryId, type TrayId } from "../lib/site";
 
 export const Route = createFileRoute("/gift")({
   loader: () => listProducts({ data: {} }),
@@ -21,6 +22,7 @@ function GiftBuilder() {
   const fmt = useMoney();
   const navigate = useNavigate();
   const { addGift } = useCart();
+  const { live: liveCats, isSoon } = useComingSoon();
   const [step, setStep] = useState(0);
   const [trayId, setTrayId] = useState<TrayId>("medium");
   const [slots, setSlots] = useState<GiftPiece[]>([]);
@@ -87,7 +89,7 @@ function GiftBuilder() {
             {step === 1 ? (
               <>
                 <div className="flex gap-2">
-                  {LIVE_CATEGORIES.length > 1 && LIVE_CATEGORIES.map((c) => (
+                  {liveCats.length > 1 && liveCats.map((c) => (
                     <button key={c.id} type="button" onClick={() => setCat(c.id)} className={`rounded-full px-4 py-2 text-sm ${cat === c.id ? "bg-cream text-ground" : "border border-gold/20 text-cream"}`}>
                       {pick(lang, c.ar, c.en)}
                     </button>
@@ -95,7 +97,7 @@ function GiftBuilder() {
                 </div>
                 <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3">
                   {products
-                    .filter((p) => p.category === cat && p.slug !== "gift-set-classic")
+                    .filter((p) => p.category === cat && !isSoon(p.category) && p.slug !== "gift-set-classic")
                     .map((p) => {
                       const v = p.variants.filter((x) => x.stock > 0).sort((a, b) => a.price - b.price)[0];
                       return (

@@ -1,4 +1,5 @@
 import { Link, useRouter } from "@tanstack/react-router";
+import { useComingSoon } from "../lib/coming-soon";
 import { useEffect, useState, type ReactNode } from "react";
 import BagIcon from "@material-symbols/svg-400/outlined/shopping_bag.svg?react";
 import HeartIcon from "@material-symbols/svg-400/outlined/favorite.svg?react";
@@ -13,8 +14,6 @@ import { useCurrency, useLang, useMoney, useT } from "../lib/i18n";
 import { setCurrency, setLang, subscribe } from "../lib/store.functions";
 import {
   CATEGORIES,
-  LIVE_CATEGORIES,
-  isComingSoon,
   TAGLINE_AR,
   TAGLINE_EN,
   inStock,
@@ -98,8 +97,10 @@ export function Header({ settings, inQatar = true }: { settings: PublicSettings 
       document.body.style.overflow = "";
     };
   }, [open]);
+  const { live: liveNav } = useComingSoon();
+  const navLabel: Record<string, string> = { honey: t("nav_honey"), beauty: t("nav_beauty"), special: t("nav_special") };
   const links: { to: string; label: string }[] = [
-    { to: "/c/honey", label: t("nav_honey") },
+    ...liveNav.map((c) => ({ to: `/c/${c.id}`, label: navLabel[c.id] ?? c.ar })),
     { to: "/gift", label: t("nav_gift") },
     { to: "/quiz", label: t("nav_quiz") },
     { to: "/blog", label: t("nav_blog") },
@@ -244,6 +245,7 @@ function Newsletter() {
 export function Footer({ settings }: { settings: PublicSettings | null }) {
   const t = useT();
   const lang = useLang();
+  const { live: liveCats } = useComingSoon();
   return (
     <footer className="mt-24 border-t border-gold/15 bg-navy">
       <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 md:grid-cols-[1.3fr_1fr_1fr_1fr] md:px-8">
@@ -257,7 +259,7 @@ export function Footer({ settings }: { settings: PublicSettings | null }) {
         <div>
           <p className="text-sm font-semibold text-gold">{t("footer_store")}</p>
           <ul className="mt-4 space-y-2.5 text-sm text-cream/80">
-            {LIVE_CATEGORIES.map((c) => (
+            {liveCats.map((c) => (
               <li key={c.id}>
                 <Link to="/c/$category" params={{ category: c.id }} className="hover:text-goldhi">
                   {pick(lang, c.ar, c.en)}
@@ -331,7 +333,8 @@ export function ProductCard({ p }: { p: Product }) {
   const fmt = useMoney();
   const t = useT();
   const { addItem } = useCart();
-  const soon = isComingSoon(p.category);
+  const { isSoon } = useComingSoon();
+  const soon = isSoon(p.category);
   const available = inStock(p) && !soon;
   const first = p.variants.find((v) => v.stock > 0) ?? p.variants[0];
   return (

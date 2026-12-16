@@ -4,7 +4,8 @@ import { useRef, useState } from "react";
 import { ProductCard } from "../components/store";
 import { useLang, useT } from "../lib/i18n";
 import { listProducts } from "../lib/store.functions";
-import { CATEGORIES, SITE_URL, isComingSoon, pick } from "../lib/site";
+import { CATEGORIES, SITE_URL, pick } from "../lib/site";
+import { useComingSoon } from "../lib/coming-soon";
 
 export const Route = createFileRoute("/")({
   loader: async () => {
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const { featured } = Route.useLoaderData();
+  const { isSoon } = useComingSoon();
   const t = useT();
   const lang = useLang();
   const rail = useRef<HTMLDivElement>(null);
@@ -72,7 +74,7 @@ function Home() {
         <h2 className="font-display text-3xl text-cream md:text-4xl">{t("shop_by")}</h2>
         <div className="mt-8 grid gap-4 md:grid-cols-[1.4fr_1fr_1fr]">
           {CATEGORIES.map((c, i) => {
-            const soon = isComingSoon(c.id);
+            const soon = isSoon(c.id);
             const cls = `group relative overflow-hidden rounded-2xl bg-blush ${i === 0 ? "md:row-span-1 md:min-h-[460px]" : "md:min-h-[460px]"} min-h-[300px] ${soon ? "cursor-default opacity-70" : ""}`;
             const body = (
               <>
@@ -106,7 +108,7 @@ function Home() {
           </div>
         </div>
         <div ref={rail} className="mt-8 flex snap-x gap-6 overflow-x-auto pb-4 [scrollbar-width:none]">
-          {[...featured].sort((a, b) => Number(isComingSoon(a.category)) - Number(isComingSoon(b.category))).map((p) => (
+          {[...featured].sort((a, b) => Number(isSoon(a.category)) - Number(isSoon(b.category))).map((p) => (
             <div key={p.id} className="w-[72%] shrink-0 snap-start sm:w-[40%] lg:w-[23%]">
               <ProductCard p={p} />
             </div>

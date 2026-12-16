@@ -5,7 +5,8 @@ import { ProductCard, WishButton } from "../../components/store";
 import { useCart } from "../../lib/cart";
 import { useLang, useMoney, useT } from "../../lib/i18n";
 import { getProduct } from "../../lib/store.functions";
-import { CATEGORIES, SEO_NAMES, SITE_URL, isComingSoon, money, pick } from "../../lib/site";
+import { CATEGORIES, SEO_NAMES, SITE_URL, money, pick } from "../../lib/site";
+import { useComingSoon } from "../../lib/coming-soon";
 
 export const Route = createFileRoute("/p/$slug")({
   loader: async ({ params }) => {
@@ -121,7 +122,8 @@ function ProductPage() {
   const [qty, setQty] = useState(1);
   const v = p.variants.find((x) => x.id === vid) ?? firstAvail;
   const cat = CATEGORIES.find((c) => c.id === p.category);
-  const soon = isComingSoon(p.category);
+  const { isSoon } = useComingSoon();
+  const soon = isSoon(p.category);
   const soldOut = soon || !v || v.stock <= 0;
   const maxQty = v ? Math.max(1, Math.min(50, v.stock)) : 1;
 

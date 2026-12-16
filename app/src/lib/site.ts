@@ -131,6 +131,8 @@ export type PublicSettings = {
   hours_en: string;
   address_ar: string;
   address_en: string;
+  /** Categories shown greyed out with "coming soon"; they cannot be ordered. */
+  comingSoon: CategoryId[];
 };
 
 export type StoreSettings = PublicSettings & { lowStock: number };
@@ -159,6 +161,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   hours_en: "Saturday to Thursday, 9am to 9pm",
   address_ar: "سوق واقف الوكرة، قطر",
   address_en: "Souq Waqif Al Wakrah, Qatar",
+  comingSoon: ["beauty", "special"],
   lowStock: 5,
 };
 
@@ -270,7 +273,4 @@ export const SEO_NAMES: Record<string, string[]> = {
   "suhail-saffron-blend": ["عسل بالزعفران", "عسل زعفران", "Saffron honey", "Honey with saffron"],
 };
 
-/** Categories shown greyed out with a "coming soon" label; they cannot be ordered yet. */
-export const COMING_SOON: CategoryId[] = ["beauty", "special"];
-export const isComingSoon = (c: string) => (COMING_SOON as string[]).includes(c);
-export const LIVE_CATEGORIES = CATEGORIES.filter((c) => !isComingSoon(c.id));
+export const isComingSoon = (c: string, list: readonly string[] = DEFAULT_SETTINGS.comingSoon) => list.includes(c);

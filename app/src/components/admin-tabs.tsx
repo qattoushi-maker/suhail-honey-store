@@ -39,7 +39,7 @@ import {
   type StoreSettings,
 } from "../lib/site";
 import { Btn, Card, Empty, L, Skeleton, Stat, aInput, downloadCsv, fmtDate, useA } from "./admin-ui";
-import { adminKeysStatus, adminPayLink, adminSaveKeys, adminTestEmail } from "../lib/admin.functions";
+import { adminGetComingSoon, adminKeysStatus, adminPayLink, adminSaveKeys, adminSetComingSoon, adminTestEmail } from "../lib/admin.functions";
 
 const statusTone: Record<string, string> = {
   new: "bg-gold text-ground",
@@ -436,6 +436,7 @@ export function ProductsTab() {
   const { data, refetch } = useQuery({ queryKey: ["products"], queryFn: () => adminProducts() });
   const [edit, setEdit] = useState<PDraft | null>(null);
   const [cat, setCat] = useState<"all" | PDraft["category"]>("all");
+  const soonQ = useQuery({ queryKey: ["coming-soon"], queryFn: () => adminGetComingSoon() });
   if (edit) return <ProductEditor draft={{ ...edit, category: edit.id ? edit.category : cat === "all" ? edit.category : cat }} onClose={async () => { setEdit(null); await refetch(); }} />;
   const groups = CATEGORIES.filter((c) => cat === "all" || c.id === cat).map((c) => ({ c, items: (data ?? []).filter((p) => p.category === c.id) }));
   return (
@@ -456,7 +457,23 @@ export function ProductsTab() {
       ) : (
         groups.map(({ c, items }) => (
         <section key={c.id} className="space-y-3">
-          <h3 className="font-display text-xl text-goldhi">{pick(lang, c.ar, c.en)} <span className="text-sm text-muted">({items.length})</span></h3>
+          <div className="flex flex-wrap items-center gap-3">
+            <h3 className="font-display text-xl text-goldhi">{pick(lang, c.ar, c.en)} <span className="text-sm text-muted">({items.length})</span></h3>
+            {soonQ.data ? (
+              <button
+                type="button"
+                onClick={async () => {
+                  const soon = !soonQ.data.includes(c.id);
+                  await adminSetComingSoon({ data: { category: c.id, soon } });
+                  await soonQ.refetch();
+                }}
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${soonQ.data.includes(c.id) ? "bg-gold/20 text-goldhi" : "bg-emerald-400/15 text-emerald-200"}`}
+                title={a("اضغط للتبديل", "Tap to switch")}
+              >
+                {soonQ.data.includes(c.id) ? a("قريبًا · مخفي من الطلب (اضغط للإظهار)", "Coming soon · not orderable (tap to show)") : a("ظاهر في المتجر (اضغط ليصبح قريبًا)", "Live in the store (tap for coming soon)")}
+              </button>
+            ) : null}
+          </div>
           {items.length ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((p) => (

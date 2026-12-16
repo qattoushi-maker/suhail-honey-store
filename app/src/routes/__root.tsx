@@ -20,6 +20,7 @@ import { SITE_URL, type Lang, type PublicSettings } from "../lib/site";
 import { Footer, Header, Toast } from "../components/store";
 import { setLang } from "../lib/store.functions";
 import { WelcomeOffer } from "../components/welcome";
+import { ComingSoonProvider } from "../lib/coming-soon";
 
 declare const __HF_DESIGN_INSPECTOR__: boolean;
 
@@ -224,6 +225,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <LangProvider lang={lang} currency={visitor.currency}>
+        <ComingSoonProvider list={settings?.comingSoon}>
         <CartProvider>
           <WishlistProvider>
             {isAdmin ? null : <Header settings={settings} inQatar={visitor.country ? visitor.country === "QA" : visitor.currency === "QAR"} />}
@@ -235,6 +237,7 @@ function RootComponent() {
             {isAdmin ? null : <WelcomeOffer />}
           </WishlistProvider>
         </CartProvider>
+        </ComingSoonProvider>
       </LangProvider>
     </QueryClientProvider>
   );
