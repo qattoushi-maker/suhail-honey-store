@@ -214,7 +214,7 @@ export type AdminOrderRow = {
   notes: string; gift_wrap: number; gift_message: string; subtotal: number; discount: number; discount_code: string;
   delivery_fee: number; extras_fee: number; total: number; payment: string; payment_status: string; status: string;
   admin_note: string; created_at: string; updated_at: string; customer_id: number | null;
-  country: string; city: string; weight_kg: number; pay_ref: string; pay_invoice: string; pay_test: number; paid_at: string;
+  country: string; city: string; weight_kg: number; currency: string; total_local: number; pay_ref: string; pay_invoice: string; pay_test: number; paid_at: string;
 };
 
 export const adminOrders = createServerFn({ method: "POST" })

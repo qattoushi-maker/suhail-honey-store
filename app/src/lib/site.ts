@@ -202,6 +202,38 @@ export function money(n: number, lang: Lang): string {
   return lang === "ar" ? `${s} ر.ق` : `QAR ${s}`;
 }
 
+/** GCC currencies are pegged to the US dollar, so these fixed rates (per 1 QAR) stay accurate. */
+export const CURRENCIES = {
+  QAR: { rate: 1, dp: 2, ar: "ر.ق", en: "QAR" },
+  SAR: { rate: 1.0302, dp: 2, ar: "ر.س", en: "SAR" },
+  AED: { rate: 1.0089, dp: 2, ar: "د.إ", en: "AED" },
+  KWD: { rate: 0.0844, dp: 3, ar: "د.ك", en: "KWD" },
+  BHD: { rate: 0.1033, dp: 3, ar: "د.ب", en: "BHD" },
+  OMR: { rate: 0.1056, dp: 3, ar: "ر.ع", en: "OMR" },
+} as const;
+export type CurrencyCode = keyof typeof CURRENCIES;
+export const COUNTRY_CURRENCY: Record<string, CurrencyCode> = { QA: "QAR", SA: "SAR", AE: "AED", KW: "KWD", BH: "BHD", OM: "OMR" };
+
+export function toCurrency(qar: number, cur: CurrencyCode): number {
+  const c = CURRENCIES[cur];
+  const f = 10 ** c.dp;
+  return Math.round(qar * c.rate * f) / f;
+}
+
+/** Formats an amount that is already in `cur`. */
+export function moneyIn(n: number, cur: CurrencyCode, lang: Lang): string {
+  const c = CURRENCIES[cur];
+  const f = 10 ** c.dp;
+  const v = Math.round(n * f) / f;
+  const s = Number.isInteger(v) ? String(v) : v.toFixed(c.dp).replace(/0+$/, "").replace(/\.$/, "");
+  return lang === "ar" ? `${s} ${c.ar}` : `${c.en} ${s}`;
+}
+
+/** Converts a QAR amount and formats it in `cur`. */
+export function moneyAs(qar: number, cur: CurrencyCode, lang: Lang): string {
+  return cur === "QAR" ? money(qar, lang) : moneyIn(toCurrency(qar, cur), cur, lang);
+}
+
 export function minPrice(p: Product): number {
   const active = p.variants.filter((v) => v.active);
   if (!active.length) return 0;

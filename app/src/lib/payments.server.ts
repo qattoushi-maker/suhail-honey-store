@@ -119,11 +119,11 @@ function splitMobile(phone: string, dialIn?: string) {
 
 export async function createSession(
   cfg: MfConfig,
-  o: { number: string; total: number; name: string; phone: string; email: string; lang: "ar" | "en"; origin: string; dial?: string },
+  o: { number: string; total: number; currency?: string; name: string; phone: string; email: string; lang: "ar" | "en"; origin: string; dial?: string },
 ): Promise<{ sessionId: string }> {
   const d = await mfPost<{ SessionId: string }>(cfg, "/v3/sessions", {
     PaymentMode: "COMPLETE_PAYMENT",
-    Order: { Amount: o.total, Currency: "QAR", ExternalIdentifier: o.number },
+    Order: { Amount: o.total, Currency: o.currency || "QAR", ExternalIdentifier: o.number },
     Customer: { Name: o.name.slice(0, 100), Mobile: splitMobile(o.phone, o.dial), Email: o.email || undefined, Reference: o.number },
     IntegrationUrls: { Redirection: `${o.origin}/api/pay/return` },
     Language: o.lang === "ar" ? "AR" : "EN",

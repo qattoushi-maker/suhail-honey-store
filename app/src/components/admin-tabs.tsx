@@ -240,6 +240,7 @@ export function OrdersTab() {
                   </td>
                   <td className="p-3 tabular-nums">
                     {money(o.total, lang)}
+                    {o.currency && o.currency !== "QAR" && o.total_local ? <span className="block text-xs text-muted" dir="ltr">{o.total_local} {o.currency}</span> : null}
                     <PayChip o={o} />
                   </td>
                   <td className="p-3"><StatusPill s={o.status} /></td>
@@ -307,6 +308,7 @@ function OrderDrawer({ id, onClose }: { id: number; onClose: () => void }) {
               {o.country && o.country !== "QA" ? (
                 <p className="text-muted">{a("شحن خليجي عبر أرامكس", "GCC shipping by Aramex")} · {o.weight_kg} {a("كغ", "kg")}</p>
               ) : null}
+              {o.currency && o.currency !== "QAR" && o.total_local ? <p className="mt-2">{a("المبلغ بعملة العميل", "Amount in customer currency")}: <span dir="ltr">{o.total_local} {o.currency}</span></p> : null}
               <p className="mt-2">{a("الدفع", "Payment")}: <PayChip o={o} />{o.pay_ref ? <span className="block text-xs text-muted" dir="ltr">MyFatoorah {o.pay_ref}</span> : null}</p>
               {o.payment !== "cod" && o.payment_status !== "paid" ? <PayLinkButton id={o.id} phone={o.phone} name={o.name} number={o.number} /> : null}
               {o.slot ? <p className="text-muted">{a("الوقت المفضل", "Preferred time")}: {(() => { const sl = SLOTS.find((x) => x.id === o.slot); return sl ? pick(lang, sl.ar, sl.en) : o.slot; })()}</p> : null}

@@ -6,7 +6,7 @@ import { WELCOME_KEY } from "../components/welcome";
 import { toOrderLines, useCart } from "../lib/cart";
 import { useLang, useT } from "../lib/i18n";
 import { getPaymentInfo, getPublicSettings, me, placeOrder, quoteOrder } from "../lib/store.functions";
-import { QATAR, SLOTS, money, pick } from "../lib/site";
+import { COUNTRY_CURRENCY, QATAR, SLOTS, money, moneyAs, pick } from "../lib/site";
 
 export const Route = createFileRoute("/checkout")({
   loader: async () => {
@@ -101,6 +101,8 @@ function Checkout() {
   })();
 
   const isQA = country === "QA";
+  const cur = COUNTRY_CURRENCY[country] ?? "QAR";
+  const m = (qar: number) => moneyAs(qar, cur, lang);
   const gccList = settings.gcc?.enabled ? settings.gcc.countries.filter((c) => c.enabled) : [];
   const gcc = gccList.find((c) => c.id === country);
   const cardOk = pay.cardReady && (isQA ? settings.cardPayments : true);
@@ -152,7 +154,7 @@ function Checkout() {
             ? `- ${pick(lang, l.name_ar, l.name_en)} (${pick(lang, l.label_ar, l.label_en)}) x${l.qty}`
             : `- ${t("gift_line")}: ${l.items.map((i) => pick(lang, i.name_ar, i.name_en)).join(", ")} x${l.qty}`,
         ),
-        `${t("total")}: ${money(r.total, lang)}`,
+        `${t("total")}: ${m(r.total)}`,
         `${name} | ${phone}`,
         `${z ? pick(lang, z.ar, z.en) : ""}${!isQA && city ? `, ${city}` : ""}, ${address}`,
       ].join("\n");
@@ -249,7 +251,7 @@ function Checkout() {
             </Field>
             <label className="flex items-center gap-3 text-cream">
               <input type="checkbox" checked={giftWrap} onChange={(e) => setGiftWrap(e.target.checked)} className="h-5 w-5 accent-[#C49A6C]" />
-              {t("gift_wrap")} (+{money(settings.giftWrapFee, lang)})
+              {t("gift_wrap")} (+{m(settings.giftWrapFee)})
             </label>
             {giftWrap ? (
               <Field label={t("gift_msg")} htmlFor="c-giftmsg">
@@ -313,15 +315,20 @@ function Checkout() {
           {discountMsg ? <p className="text-sm text-red-300">{discountMsg}</p> : null}
           {quote ? (
             <dl className="space-y-2 border-t border-gold/15 pt-4 text-sm">
-              <Row k={t("subtotal")} v={money(quote.subtotal, lang)} />
+              <Row k={t("subtotal")} v={m(quote.subtotal)} />
               {quote.traysFee ? <Row k={t("trays_fee")} v={pick(lang, "ضمن المجموع", "included")} /> : null}
-              {quote.discount ? <Row k={`${t("discount")} (${quote.discountCode})`} v={`- ${money(quote.discount, lang)}`} /> : null}
-              {quote.giftWrapFee ? <Row k={t("wrap_fee")} v={money(quote.giftWrapFee, lang)} /> : null}
-              <Row k={isQA ? t("delivery_fee") : pick(lang, `الشحن (${quote.weightKg} كغ)`, `Shipping (${quote.weightKg} kg)`)} v={isQA && !zone ? "..." : quote.deliveryFee ? money(quote.deliveryFee, lang) : t("free")} />
+              {quote.discount ? <Row k={`${t("discount")} (${quote.discountCode})`} v={`- ${m(quote.discount)}`} /> : null}
+              {quote.giftWrapFee ? <Row k={t("wrap_fee")} v={m(quote.giftWrapFee)} /> : null}
+              <Row k={isQA ? t("delivery_fee") : pick(lang, `الشحن (${quote.weightKg} كغ)`, `Shipping (${quote.weightKg} kg)`)} v={isQA && !zone ? "..." : quote.deliveryFee ? m(quote.deliveryFee) : t("free")} />
               <div className="flex justify-between border-t border-gold/15 pt-3 text-lg">
                 <dt>{t("total")}</dt>
-                <dd className="text-goldhi tabular-nums">{money(quote.total, lang)}</dd>
+                <dd className="text-goldhi tabular-nums">{m(quote.total)}</dd>
               </div>
+              {cur !== "QAR" ? (
+                <p className="text-xs text-muted">
+                  {pick(lang, `الأسعار محولة من الريال القطري (${money(quote.total, lang)}). تدفع بعملتك.`, `Converted from Qatari riyals (${money(quote.total, lang)}). You pay in your currency.`)}
+                </p>
+              ) : null}
               {isQA && settings.freeDeliveryOver > 0 ? (
                 <p className="text-xs text-muted">
                   {t("free_over")} {money(settings.freeDeliveryOver, lang)}

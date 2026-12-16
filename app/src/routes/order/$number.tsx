@@ -2,7 +2,7 @@ import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, useT } from "../../lib/i18n";
 import { confirmEmbeddedPayment, orderPayState, startEmbeddedPayment } from "../../lib/store.functions";
-import { money, pick, waLink } from "../../lib/site";
+import { money, moneyIn, pick, waLink, type CurrencyCode } from "../../lib/site";
 
 export const Route = createFileRoute("/order/$number")({
   validateSearch: (s: Record<string, unknown>): { pay?: "ok" | "failed" } => ({
@@ -62,7 +62,9 @@ function OrderDone() {
           <p className="mx-auto max-w-[46ch] leading-relaxed text-cream/80">
             {pick(lang, "طلبك محجوز. أدخل بيانات البطاقة هنا لإتمام الدفع.", "Your order is reserved. Enter your card details here to complete payment.")}
           </p>
-          <p className="mt-3 text-2xl text-goldhi tabular-nums">{money(st!.total, lang)}</p>
+          <p className="mt-3 text-2xl text-goldhi tabular-nums">
+            {st!.currency && st!.currency !== "QAR" && st!.total_local > 0 ? moneyIn(st!.total_local, st!.currency as CurrencyCode, lang) : money(st!.total, lang)}
+          </p>
           <CardForm number={number} lang={lang} />
         </div>
       ) : isLink ? (

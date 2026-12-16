@@ -1,11 +1,11 @@
 import { first, run } from "./db.server";
 import { notifyOwner } from "./notify.server";
 
-export type PayOrderRow = { id: number; number: string; total: number; payment_status: string; pay_test: number; name: string; phone: string };
+export type PayOrderRow = { id: number; number: string; total: number; payment_status: string; pay_test: number; name: string; phone: string; currency: string; total_local: number };
 
 export async function findOrder(ref: string, invoiceId = "") {
   return first<PayOrderRow>(
-    "SELECT id, number, total, payment_status, pay_test, name, phone FROM orders WHERE number = ? OR (? != '' AND pay_invoice = ?)",
+    "SELECT id, number, total, payment_status, pay_test, name, phone, currency, total_local FROM orders WHERE number = ? OR (? != '' AND pay_invoice = ?)",
     ref,
     invoiceId,
     invoiceId,

@@ -37,7 +37,8 @@ export const Route = createFileRoute("/api/pay/return")({
         const back = `${url.origin}/order/${encodeURIComponent(o.number)}`;
         if (fromTest !== !!o.pay_test) return Response.redirect(`${back}?pay=failed`, 302);
         // Sandbox accounts settle in another currency, so only the live account's amount is compared.
-        const amountOk = fromTest || Math.abs(st.amount - o.total) < 0.01;
+        const want = o.currency !== "QAR" && o.total_local > 0 ? o.total_local : o.total;
+        const amountOk = fromTest || Math.abs(st.amount - want) < 0.01 || Math.abs(st.amount - o.total) < 0.01;
         if (st.paid && amountOk) {
           await markPaid(o, st.paymentId, st.invoiceId);
           return Response.redirect(`${back}?pay=ok`, 302);

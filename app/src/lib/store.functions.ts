@@ -17,7 +17,7 @@ import { notifyOwner } from "./notify.server";
 import { findOrder, markPaid } from "./order-pay.server";
 import { createInvoice, createSession as createPaySession, mfConfig, sessionResult } from "./payments.server";
 import { computeQuote, QuoteInput } from "./orders.server";
-import { ORDER_STATUSES, SITE_URL, type Lang, type Product, type PublicSettings } from "./site";
+import { COUNTRY_CURRENCY, CURRENCIES, ORDER_STATUSES, SITE_URL, toCurrency, type CurrencyCode, type Lang, type Product, type PublicSettings } from "./site";
 
 type ProductRow = Omit<Product, "variants">;
 
@@ -138,8 +138,8 @@ export const payOrder = createServerFn({ method: "POST" })
 export const orderPayState = createServerFn({ method: "POST" })
   .inputValidator(z.object({ number: z.string().trim().max(30) }))
   .handler(async ({ data }) => {
-    const o = await first<{ payment: string; payment_status: string; total: number; status: string; country: string; pay_test: number }>(
-      "SELECT payment, payment_status, total, status, country, pay_test FROM orders WHERE number = ?",
+    const o = await first<{ payment: string; payment_status: string; total: number; status: string; country: string; pay_test: number; currency: string; total_local: number }>(
+      "SELECT payment, payment_status, total, status, country, pay_test, currency, total_local FROM orders WHERE number = ?",
       data.number.toUpperCase(),
     );
     return o ?? null;
@@ -149,8 +149,8 @@ export const orderPayState = createServerFn({ method: "POST" })
 export const startEmbeddedPayment = createServerFn({ method: "POST" })
   .inputValidator(z.object({ number: z.string().trim().max(30), lang: z.enum(["ar", "en"]).default("ar") }))
   .handler(async ({ data }) => {
-    const o = await first<{ number: string; total: number; name: string; phone: string; email: string; payment: string; payment_status: string; status: string; pay_test: number; country: string }>(
-      "SELECT number, total, name, phone, email, payment, payment_status, status, pay_test, country FROM orders WHERE number = ?",
+    const o = await first<{ number: string; total: number; name: string; phone: string; email: string; payment: string; payment_status: string; status: string; pay_test: number; country: string; currency: string; total_local: number }>(
+      "SELECT number, total, name, phone, email, payment, payment_status, status, pay_test, country, currency, total_local FROM orders WHERE number = ?",
       data.number.toUpperCase(),
     );
     if (!o || o.payment_status === "paid" || o.status === "cancelled" || o.payment === "cod") return { ok: false as const };
@@ -158,7 +158,15 @@ export const startEmbeddedPayment = createServerFn({ method: "POST" })
     const cfg = await mfConfig(!!o.pay_test && !!admin);
     if (!cfg || cfg.test !== !!o.pay_test) return { ok: false as const };
     try {
-      const sess = await createPaySession(cfg, { ...o, lang: data.lang, origin: SITE_URL, dial: DIALS[o.country] });
+      const local = o.currency !== "QAR" && o.total_local > 0;
+      const sess = await createPaySession(cfg, {
+        ...o,
+        total: local ? o.total_local : o.total,
+        currency: local ? o.currency : "QAR",
+        lang: data.lang,
+        origin: SITE_URL,
+        dial: DIALS[o.country],
+      });
       await run("UPDATE orders SET pay_session = ?, payment = 'card' WHERE number = ?", sess.sessionId, o.number);
       return { ok: true as const, sessionId: sess.sessionId, script: cfg.script, test: cfg.test };
     } catch (e) {
@@ -170,8 +178,8 @@ export const startEmbeddedPayment = createServerFn({ method: "POST" })
 export const confirmEmbeddedPayment = createServerFn({ method: "POST" })
   .inputValidator(z.object({ number: z.string().trim().max(30) }))
   .handler(async ({ data }) => {
-    const row = await first<{ pay_session: string; pay_test: number; total: number }>(
-      "SELECT pay_session, pay_test, total FROM orders WHERE number = ?",
+    const row = await first<{ pay_session: string; pay_test: number; total: number; currency: string; total_local: number }>(
+      "SELECT pay_session, pay_test, total, currency, total_local FROM orders WHERE number = ?",
       data.number.toUpperCase(),
     );
     if (!row?.pay_session) return { paid: false };
@@ -179,7 +187,9 @@ export const confirmEmbeddedPayment = createServerFn({ method: "POST" })
     if (!cfg || cfg.test !== !!row.pay_test) return { paid: false };
     const r = await sessionResult(cfg, row.pay_session).catch(() => null);
     if (!r || !r.paid) return { paid: false };
-    const amountOk = cfg.test || (Math.abs(r.amount - row.total) < 0.01 && (r.currency || "QAR") === "QAR");
+    const wantCur = row.currency !== "QAR" && row.total_local > 0 ? row.currency : "QAR";
+    const wantAmt = wantCur === "QAR" ? row.total : row.total_local;
+    const amountOk = cfg.test || (Math.abs(r.amount - wantAmt) < 0.01 && (r.currency || wantCur) === wantCur);
     if (!amountOk) return { paid: false };
     const o = await findOrder(data.number.toUpperCase());
     if (o) await markPaid(o, r.paymentId, r.invoiceId);
@@ -248,11 +258,13 @@ export const placeOrder = createServerFn({ method: "POST" })
     const zone = data.country === "QA" ? settings.zones.find((z) => z.id === data.zone)! : null;
     const zoneLabel = zone ? `${zone.ar} | ${zone.en}` : `${gccCountry!.ar} | ${gccCountry!.en}`;
     const isTest = payment === "card" && !!cfg?.test;
+    const currency: CurrencyCode = COUNTRY_CURRENCY[data.country] ?? "QAR";
+    const totalLocal = toCurrency(q.total, currency);
     const ins = await run(
       `INSERT INTO orders (number, customer_id, name, phone, email, zone, address, slot, notes, gift_wrap, gift_message,
         subtotal, discount, discount_code, delivery_fee, extras_fee, total, payment, payment_status, status,
-        country, city, weight_kg, pay_test)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unpaid', 'new', ?, ?, ?, ?)`,
+        country, city, weight_kg, pay_test, currency, fx_rate, total_local)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unpaid', 'new', ?, ?, ?, ?, ?, ?, ?)`,
       number,
       customer?.id ?? null,
       data.name,
@@ -275,6 +287,9 @@ export const placeOrder = createServerFn({ method: "POST" })
       data.city,
       q.weightKg,
       isTest ? 1 : 0,
+      currency,
+      CURRENCIES[currency].rate,
+      totalLocal,
     );
     const orderId = Number(ins.meta.last_row_id);
     for (const it of q.items) {
@@ -309,14 +324,14 @@ export const placeOrder = createServerFn({ method: "POST" })
       `طلب جديد من موقع سهيل | New Suhail order`,
       `${number}${isTest ? " (TEST)" : ""}`,
       ...q.items.map((it) => `- ${it.name.split(" | ")[0]} (${it.label.split(" | ")[0]}) x${it.qty}`),
-      `الإجمالي | Total: ${q.total} QAR`,
+      `الإجمالي | Total: ${q.total} QAR${currency !== "QAR" ? ` (${totalLocal} ${currency})` : ""}`,
       `الدفع | Payment: ${payLabel}`,
       `${data.name} | ${data.phone}${data.email ? ` | ${data.email}` : ""}`,
       `${zoneLabel.split(" | ")[0]}${data.city ? `، ${data.city}` : ""}، ${data.address}`,
       `${SITE_URL}/admin?tab=orders`,
     ]);
 
-    return { ok: true as const, number, total: q.total, whatsapp: settings.whatsapp, payment, payNow: payment === "card" };
+    return { ok: true as const, number, total: q.total, totalLocal, currency, whatsapp: settings.whatsapp, payment, payNow: payment === "card" };
   });
 
 export const trackOrder = createServerFn({ method: "POST" })
