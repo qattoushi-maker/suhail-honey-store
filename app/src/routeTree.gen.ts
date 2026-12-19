@@ -14,6 +14,7 @@ import { Route as TrackRouteImport } from './routes/track'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as InvoicesRouteImport } from './routes/invoices'
 import { Route as QuizRouteImport } from './routes/quiz'
 import { Route as GiftRouteImport } from './routes/gift'
 import { Route as ContactRouteImport } from './routes/contact'
@@ -56,6 +57,11 @@ const ShopRoute = ShopRouteImport.update({
 const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
   id: '/robots.txt',
   path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InvoicesRoute = InvoicesRouteImport.update({
+  id: '/invoices',
+  path: '/invoices',
   getParentRoute: () => rootRouteImport,
 } as any)
 const QuizRoute = QuizRouteImport.update({
@@ -158,6 +164,7 @@ export interface FileRoutesByFullPath {
   '/gift': typeof GiftRoute
   '/quiz': typeof QuizRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/invoices': typeof InvoicesRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/track': typeof TrackRoute
@@ -183,6 +190,7 @@ export interface FileRoutesByTo {
   '/gift': typeof GiftRoute
   '/quiz': typeof QuizRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/invoices': typeof InvoicesRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/track': typeof TrackRoute
@@ -209,6 +217,7 @@ export interface FileRoutesById {
   '/gift': typeof GiftRoute
   '/quiz': typeof QuizRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/invoices': typeof InvoicesRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/track': typeof TrackRoute
@@ -236,6 +245,7 @@ export interface FileRouteTypes {
     | '/gift'
     | '/quiz'
     | '/robots.txt'
+    | '/invoices'
     | '/shop'
     | '/sitemap.xml'
     | '/track'
@@ -261,6 +271,7 @@ export interface FileRouteTypes {
     | '/gift'
     | '/quiz'
     | '/robots.txt'
+    | '/invoices'
     | '/shop'
     | '/sitemap.xml'
     | '/track'
@@ -286,6 +297,7 @@ export interface FileRouteTypes {
     | '/gift'
     | '/quiz'
     | '/robots.txt'
+    | '/invoices'
     | '/shop'
     | '/sitemap.xml'
     | '/track'
@@ -312,6 +324,7 @@ export interface RootRouteChildren {
   GiftRoute: typeof GiftRoute
   QuizRoute: typeof QuizRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
+  InvoicesRoute: typeof InvoicesRoute
   ShopRoute: typeof ShopRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TrackRoute: typeof TrackRoute
@@ -364,6 +377,13 @@ declare module '@tanstack/react-router' {
       path: '/robots.txt'
       fullPath: '/robots.txt'
       preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invoices': {
+      id: '/invoices'
+      path: '/invoices'
+      fullPath: '/invoices'
+      preLoaderRoute: typeof InvoicesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/quiz': {
@@ -504,6 +524,7 @@ const rootRouteChildren: RootRouteChildren = {
   GiftRoute: GiftRoute,
   QuizRoute: QuizRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
+  InvoicesRoute: InvoicesRoute,
   ShopRoute: ShopRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TrackRoute: TrackRoute,
