@@ -72,6 +72,17 @@ export const Route = createFileRoute("/api/invoices-export")({
           await run("UPDATE variants SET price = ? WHERE id = ?", Math.round(price * 100) / 100, vid);
           return ok({});
         }
+        if (b.op === "stock") {
+          const items = Array.isArray(b.items) ? (b.items as Record<string, unknown>[]).slice(0, 300) : [];
+          let n = 0;
+          for (const it of items) {
+            const vid = num(it.vid), st = num(it.stock);
+            if (!(vid > 0) || !(st >= 0)) continue;
+            await run("UPDATE variants SET stock = ? WHERE id = ?", Math.floor(st), vid);
+            n++;
+          }
+          return ok({ updated: n });
+        }
         if (b.op === "create") {
           const name = str(b.name_ar), cat = ["honey", "special", "beauty"].includes(str(b.category)) ? str(b.category) : "special";
           const vs = Array.isArray(b.variants) ? (b.variants as Record<string, unknown>[]).slice(0, 6) : [];
