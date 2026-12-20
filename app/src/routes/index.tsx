@@ -38,9 +38,9 @@ function Home() {
       <section className="relative isolate overflow-hidden">
         <div className="relative h-[52dvh] min-h-[320px] md:absolute md:inset-0 md:-z-10 md:h-full">
           <picture>
-            <source media="(max-width: 767px)" srcSet="/assets/brand/hero-mobile.jpg?v=8" />
+            <source media="(max-width: 767px)" srcSet="/assets/brand/hero-mobile.jpg?v=9" />
             <img
-              src="/assets/brand/hero.jpg?v=8"
+              src="/assets/brand/hero.jpg?v=9"
               alt={lang === "ar" ? "عسل سهيل: الجرجير واللبان والسدر تحت نجم سهيل" : "Suhail arugula, frankincense and sidr honey under the Suhail star"}
               width={2400}
               height={1128}

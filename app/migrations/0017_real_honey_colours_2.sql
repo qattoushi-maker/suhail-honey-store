@@ -1,0 +1,12 @@
+UPDATE products SET image = '/assets/products/arugula-honey.jpg?v=3' WHERE slug = 'arugula-honey';
+UPDATE products SET gallery = REPLACE(gallery, '/assets/products/arugula-honey-info.jpg', '/assets/products/arugula-honey-info.jpg?v=2') WHERE slug = 'arugula-honey' AND gallery NOT LIKE '%arugula-honey-info.jpg?v=2%';
+UPDATE products SET image = '/assets/products/arabic-comb-honey.jpg?v=3' WHERE slug = 'arabic-comb-honey';
+UPDATE products SET gallery = REPLACE(gallery, '/assets/products/arabic-comb-honey-info.jpg', '/assets/products/arabic-comb-honey-info.jpg?v=2') WHERE slug = 'arabic-comb-honey' AND gallery NOT LIKE '%arabic-comb-honey-info.jpg?v=2%';
+UPDATE products SET image = '/assets/products/gum-arabic-honey.jpg?v=3' WHERE slug = 'gum-arabic-honey';
+UPDATE products SET gallery = REPLACE(gallery, '/assets/products/gum-arabic-honey-info.jpg', '/assets/products/gum-arabic-honey-info.jpg?v=2') WHERE slug = 'gum-arabic-honey' AND gallery NOT LIKE '%gum-arabic-honey-info.jpg?v=2%';
+UPDATE products SET image = '/assets/products/samar-honey.jpg?v=3' WHERE slug = 'samar-honey';
+UPDATE products SET gallery = REPLACE(gallery, '/assets/products/samar-honey-info.jpg', '/assets/products/samar-honey-info.jpg?v=2') WHERE slug = 'samar-honey' AND gallery NOT LIKE '%samar-honey-info.jpg?v=2%';
+UPDATE products SET image = '/assets/products/sarb-honey.jpg?v=3' WHERE slug = 'sarb-honey';
+UPDATE products SET gallery = REPLACE(gallery, '/assets/products/sarb-honey-info.jpg', '/assets/products/sarb-honey-info.jpg?v=2') WHERE slug = 'sarb-honey' AND gallery NOT LIKE '%sarb-honey-info.jpg?v=2%';
+UPDATE products SET image = '/assets/products/marar-honey.jpg?v=3' WHERE slug = 'marar-honey';
+UPDATE products SET gallery = REPLACE(gallery, '/assets/products/marar-honey-info.jpg', '/assets/products/marar-honey-info.jpg?v=2') WHERE slug = 'marar-honey' AND gallery NOT LIKE '%marar-honey-info.jpg?v=2%';
