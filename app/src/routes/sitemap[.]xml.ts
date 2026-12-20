@@ -7,7 +7,7 @@ export const Route = createFileRoute("/sitemap.xml")({
     handlers: {
       GET: async () => {
         const today = new Date().toISOString().split("T")[0];
-        const pages = ["/", "/c/honey", "/c/beauty", "/c/special", "/shop", "/gift", "/quiz", "/contact", "/blog",
+        const pages = ["/", "/c/honey", "/c/beauty", "/c/special", "/shop", "/gift", "/quiz", "/contact", "/special-request", "/blog",
           "/info/about", "/info/delivery", "/info/returns", "/info/payments", "/info/faq", "/info/privacy", "/info/terms"];
         let products: { slug: string }[] = [];
         try {

@@ -102,6 +102,7 @@ export function Header({ settings, inQatar = true }: { settings: PublicSettings 
   const links: { to: string; label: string }[] = [
     ...liveNav.map((c) => ({ to: `/c/${c.id}`, label: navLabel[c.id] ?? c.ar })),
     { to: "/gift", label: t("nav_gift") },
+    { to: "/special-request", label: t("nav_request") },
     { to: "/quiz", label: t("nav_quiz") },
     { to: "/blog", label: t("nav_blog") },
     { to: "/track", label: t("nav_track") },

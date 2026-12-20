@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WishlistRouteImport } from './routes/wishlist'
 import { Route as TrackRouteImport } from './routes/track'
+import { Route as SpecialRequestRouteImport } from './routes/special-request'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
@@ -43,6 +44,11 @@ const WishlistRoute = WishlistRouteImport.update({
 const TrackRoute = TrackRouteImport.update({
   id: '/track',
   path: '/track',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpecialRequestRoute = SpecialRequestRouteImport.update({
+  id: '/special-request',
+  path: '/special-request',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -173,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/special-request': typeof SpecialRequestRoute
   '/track': typeof TrackRoute
   '/wishlist': typeof WishlistRoute
   '/api/invoices-export': typeof ApiInvoicesExportRoute
@@ -200,6 +207,7 @@ export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/special-request': typeof SpecialRequestRoute
   '/track': typeof TrackRoute
   '/wishlist': typeof WishlistRoute
   '/api/invoices-export': typeof ApiInvoicesExportRoute
@@ -228,6 +236,7 @@ export interface FileRoutesById {
   '/robots.txt': typeof RobotsDottxtRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/special-request': typeof SpecialRequestRoute
   '/track': typeof TrackRoute
   '/wishlist': typeof WishlistRoute
   '/api/invoices-export': typeof ApiInvoicesExportRoute
@@ -257,6 +266,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/shop'
     | '/sitemap.xml'
+    | '/special-request'
     | '/track'
     | '/wishlist'
     | '/api/invoices-export'
@@ -284,6 +294,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/shop'
     | '/sitemap.xml'
+    | '/special-request'
     | '/track'
     | '/wishlist'
     | '/api/invoices-export'
@@ -311,6 +322,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/shop'
     | '/sitemap.xml'
+    | '/special-request'
     | '/track'
     | '/wishlist'
     | '/api/invoices-export'
@@ -339,6 +351,7 @@ export interface RootRouteChildren {
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   ShopRoute: typeof ShopRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SpecialRequestRoute: typeof SpecialRequestRoute
   TrackRoute: typeof TrackRoute
   WishlistRoute: typeof WishlistRoute
   ApiInvoicesExportRoute: typeof ApiInvoicesExportRoute
@@ -369,6 +382,13 @@ declare module '@tanstack/react-router' {
       path: '/track'
       fullPath: '/track'
       preLoaderRoute: typeof TrackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/special-request': {
+      id: '/special-request'
+      path: '/special-request'
+      fullPath: '/special-request'
+      preLoaderRoute: typeof SpecialRequestRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -547,6 +567,7 @@ const rootRouteChildren: RootRouteChildren = {
   RobotsDottxtRoute: RobotsDottxtRoute,
   ShopRoute: ShopRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SpecialRequestRoute: SpecialRequestRoute,
   TrackRoute: TrackRoute,
   WishlistRoute: WishlistRoute,
   ApiInvoicesExportRoute: ApiInvoicesExportRoute,

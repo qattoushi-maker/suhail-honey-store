@@ -492,6 +492,26 @@ export const sendMessage = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const sendSpecialRequest = createServerFn({ method: "POST" })
+  .inputValidator(
+    z.object({
+      name: z.string().trim().min(2).max(80),
+      phone: z.string().trim().min(6).max(24),
+      email: Email,
+      body: z.string().trim().min(10).max(3000),
+      website: z.string().max(0).default(""), // honeypot
+    }),
+  )
+  .handler(async ({ data }) => {
+    await run("INSERT INTO messages (kind, name, phone, email, body) VALUES ('special', ?, ?, ?, ?)", data.name, data.phone, data.email, data.body);
+    const emailed = await notifyOwner(
+      `طلب خاص جديد من ${data.name} | Special request`,
+      ["طلب خاص جديد من موقع سهيل", "", `الاسم: ${data.name}`, `الجوال: ${data.phone}`, `البريد: ${data.email}`, "", "الطلب:", ...data.body.split("\n")],
+      { replyTo: data.email, to: "info@suhailhoneys.com" },
+    );
+    return { ok: true, emailed };
+  });
+
 export const claimWelcome = createServerFn({ method: "POST" })
   .inputValidator(z.object({ email: Email }))
   .handler(async ({ data }) => {
