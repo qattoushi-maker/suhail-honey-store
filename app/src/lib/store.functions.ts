@@ -547,5 +547,10 @@ export const getPost = createServerFn({ method: "GET" })
       "SELECT slug, title_ar, title_en, image, excerpt_ar, excerpt_en FROM posts WHERE published = 1 AND id != ? ORDER BY published_at DESC LIMIT 3",
       post.id,
     );
-    return { post, more };
+    let productSlug: string | null = null;
+    if (post.slug.startsWith("about-")) {
+      const prod = await first<{ slug: string }>("SELECT slug FROM products WHERE slug = ? AND active = 1", post.slug.slice(6));
+      productSlug = prod?.slug ?? null;
+    }
+    return { post, more, productSlug };
   });
