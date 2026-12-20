@@ -270,7 +270,7 @@ export const SEO_NAMES: Record<string, string[]> = {
   "parsley-honey": ["عسل بقدونس", "عسل البقدونس", "Parsley honey"],
   "arugula-honey": ["عسل جرجير", "عسل الجرجير", "Arugula honey", "Rocket honey", "Jarjeer honey"],
   "wildflower-honey": ["عسل الأزهار البرية", "عسل الزهور البرية", "عسل خام", "عسل أمريكي", "Raw wildflower honey", "American wildflower honey", "Raw honey Qatar"],
-  "anzer-honey": ["عسل أنزار", "عسل انزار", "عسل أنزار التركي", "عسل أنزر", "عسل انزر", "عسل تركي", "Anzer honey", "Anzer bal", "Turkish Anzer honey"],
+  "anzer-honey": ["عسل أنزر", "عسل انزر", "عسل أنزر التركي", "عسل أنزار", "عسل انزار", "عسل تركي", "Anzer honey", "Anzer bal", "Turkish Anzer honey"],
   "suhail-thyme-blend": ["عسل بالزعتر", "عسل زعتر بري", "Thyme honey", "Honey with thyme"],
   "suhail-saffron-blend": ["عسل بالزعفران", "عسل زعفران", "Saffron honey", "Honey with saffron"],
 };
