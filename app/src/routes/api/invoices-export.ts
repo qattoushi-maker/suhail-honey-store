@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { all } from "../../lib/db.server";
+import { all, first, run } from "../../lib/db.server";
 
 // Read-only feed of website orders for the Suhail invoice system (Google Apps Script).
 // Only the SHA-256 of the access key is stored here; the key itself lives in the script's properties.
@@ -37,10 +37,61 @@ export const Route = createFileRoute("/api/invoices-export")({
           );
         }
         const out = orders.map((o) => ({ ...o, items: items.filter((i) => i.order_id === o.id) }));
-        const products = await all<{ name: string; category: string; label: string; price: number; sku: string | null; sort: number; psort: number }>(
-          "SELECT p.name_ar AS name, p.category, v.label_ar AS label, v.price, v.sku, v.sort, p.sort AS psort FROM variants v JOIN products p ON p.id = v.product_id WHERE p.active = 1 AND v.active = 1 ORDER BY p.sort, p.id, v.sort, v.id",
+        const products = await all<{ name: string; category: string; label: string; price: number; sku: string | null; sort: number; psort: number; pid: number; vid: number }>(
+          "SELECT p.id AS pid, v.id AS vid, p.name_ar AS name, p.category, v.label_ar AS label, v.price, v.sku, v.sort, p.sort AS psort FROM variants v JOIN products p ON p.id = v.product_id WHERE p.active = 1 AND v.active = 1 ORDER BY p.sort, p.id, v.sort, v.id",
         );
         return new Response(JSON.stringify({ orders: out, products, now: new Date().toISOString() }), { headers: h });
+      },
+      // Product edits made in the invoice system: rename, hide, price, create (hidden until it gets a photo).
+      POST: async ({ request }) => {
+        const h = { "Content-Type": "application/json", "Cache-Control": "no-store" };
+        const key = request.headers.get("x-export-key") || "";
+        if (!key || (await sha256(key)) !== KEY_SHA256) return new Response('{"error":"unauthorized"}', { status: 401, headers: h });
+        const b = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+        const ok = (x: unknown) => new Response(JSON.stringify({ ok: true, ...(x as object) }), { headers: h });
+        const bad = (m: string) => new Response(JSON.stringify({ ok: false, error: m }), { status: 400, headers: h });
+        if (!b || typeof b.op !== "string") return bad("op");
+        const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : NaN);
+        const str = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, 200) : "");
+        if (b.op === "rename") {
+          const pid = num(b.pid), name = str(b.name_ar);
+          if (!(pid > 0) || !name) return bad("args");
+          await run("UPDATE products SET name_ar = ? WHERE id = ?", name, pid);
+          return ok({});
+        }
+        if (b.op === "hide") {
+          const pid = num(b.pid), vid = num(b.vid);
+          if (pid > 0) await run("UPDATE products SET active = 0 WHERE id = ?", pid);
+          else if (vid > 0) await run("UPDATE variants SET active = 0 WHERE id = ?", vid);
+          else return bad("args");
+          return ok({});
+        }
+        if (b.op === "price") {
+          const vid = num(b.vid), price = num(b.price);
+          if (!(vid > 0) || !(price >= 0)) return bad("args");
+          await run("UPDATE variants SET price = ? WHERE id = ?", Math.round(price * 100) / 100, vid);
+          return ok({});
+        }
+        if (b.op === "create") {
+          const name = str(b.name_ar), cat = ["honey", "special", "beauty"].includes(str(b.category)) ? str(b.category) : "special";
+          const vs = Array.isArray(b.variants) ? (b.variants as Record<string, unknown>[]).slice(0, 6) : [];
+          if (!name || !vs.length) return bad("args");
+          const slug = "p-" + Date.now().toString(36);
+          const mx = await first<{ s: number }>("SELECT COALESCE(MAX(sort), 0) AS s FROM products");
+          await run("INSERT INTO products (slug, category, name_ar, name_en, image, active, sort) VALUES (?,?,?,?,?,0,?)", slug, cat, name, name, "", (mx?.s ?? 0) + 1);
+          const p = await first<{ id: number }>("SELECT id FROM products WHERE slug = ?", slug);
+          if (!p) return bad("insert");
+          const out: { label_ar: string; vid: number; sku: string }[] = [];
+          for (let i = 0; i < vs.length; i++) {
+            const la = str(vs[i].label_ar), le = str(vs[i].label_en) || la, pr = num(vs[i].price);
+            const sku = (slug + "-" + (le || String(i))).toUpperCase().replace(/[^A-Z0-9]+/g, "-");
+            await run("INSERT INTO variants (product_id, label_ar, label_en, price, stock, sku, sort, active) VALUES (?,?,?,?,0,?,?,1)", p.id, la, le, pr >= 0 ? pr : 0, sku, i + 1);
+            const v = await first<{ id: number }>("SELECT id FROM variants WHERE sku = ?", sku);
+            out.push({ label_ar: la, vid: v?.id ?? 0, sku });
+          }
+          return ok({ pid: p.id, slug, variants: out });
+        }
+        return bad("op");
       },
     },
   },
