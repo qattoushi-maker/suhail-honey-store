@@ -261,7 +261,7 @@ export const SEO_NAMES: Record<string, string[]> = {
   "tuf-honey": ["عسل طوف", "عسل الطوف", "Tuf honey"],
   "sarb-honey": ["عسل صرب", "عسل الصرب", "Sarb honey", "Autumn sidr honey"],
   "gum-arabic-honey": ["عسل الصمغ العربي", "عسل صمغ", "عسل الهشاب", "Gum arabic honey", "Acacia gum honey"],
-  "arabic-comb-honey": ["عسل مشط", "عسل المشط العربي", "عسل شمع", "Comb honey", "Arabic comb honey", "Honeycomb Qatar"],
+  "arabic-comb-honey": ["عسل مشط", "عسل المشط العربي", "Arabic comb honey"],
   "sal-honey": ["عسل صال", "عسل الصال", "Sal honey"],
   "marar-honey": ["عسل مرار", "عسل المرار", "Marar honey", "Bitter honey"],
   "aloe-honey": ["عسل صبر", "عسل الصبر", "عسل الصبار", "Aloe honey", "Sabr honey"],
