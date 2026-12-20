@@ -37,7 +37,10 @@ export const Route = createFileRoute("/api/invoices-export")({
           );
         }
         const out = orders.map((o) => ({ ...o, items: items.filter((i) => i.order_id === o.id) }));
-        return new Response(JSON.stringify({ orders: out, now: new Date().toISOString() }), { headers: h });
+        const products = await all<{ name: string; category: string; label: string; price: number; sku: string | null; sort: number; psort: number }>(
+          "SELECT p.name_ar AS name, p.category, v.label_ar AS label, v.price, v.sku, v.sort, p.sort AS psort FROM variants v JOIN products p ON p.id = v.product_id WHERE p.active = 1 AND v.active = 1 ORDER BY p.sort, p.id, v.sort, v.id",
+        );
+        return new Response(JSON.stringify({ orders: out, products, now: new Date().toISOString() }), { headers: h });
       },
     },
   },
