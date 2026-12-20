@@ -14,9 +14,8 @@ import { Route as TrackRouteImport } from './routes/track'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
-import { Route as InvoicesRouteImport } from './routes/invoices'
-import { Route as ApiInvoicesExportRouteImport } from './routes/api/invoices-export'
 import { Route as QuizRouteImport } from './routes/quiz'
+import { Route as InvoicesRouteImport } from './routes/invoices'
 import { Route as GiftRouteImport } from './routes/gift'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CheckoutRouteImport } from './routes/checkout'
@@ -31,6 +30,7 @@ import { Route as MediaSplatRouteImport } from './routes/media.$'
 import { Route as InfoPageRouteImport } from './routes/info/$page'
 import { Route as CCategoryRouteImport } from './routes/c/$category'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
+import { Route as ApiInvoicesExportRouteImport } from './routes/api/invoices-export'
 import { Route as ApiPayReturnRouteImport } from './routes/api/pay/return'
 import { Route as ApiAdminUploadRouteImport } from './routes/api/admin/upload'
 import { Route as AdminInvoiceNumberRouteImport } from './routes/admin/invoice.$number'
@@ -60,19 +60,14 @@ const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
   path: '/robots.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
-const InvoicesRoute = InvoicesRouteImport.update({
-  id: '/invoices',
-  path: '/invoices',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiInvoicesExportRoute = ApiInvoicesExportRouteImport.update({
-  id: '/api/invoices-export',
-  path: '/api/invoices-export',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const QuizRoute = QuizRouteImport.update({
   id: '/quiz',
   path: '/quiz',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InvoicesRoute = InvoicesRouteImport.update({
+  id: '/invoices',
+  path: '/invoices',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GiftRoute = GiftRouteImport.update({
@@ -145,6 +140,11 @@ const BlogSlugRoute = BlogSlugRouteImport.update({
   path: '/blog/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiInvoicesExportRoute = ApiInvoicesExportRouteImport.update({
+  id: '/api/invoices-export',
+  path: '/api/invoices-export',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPayReturnRoute = ApiPayReturnRouteImport.update({
   id: '/api/pay/return',
   path: '/api/pay/return',
@@ -168,14 +168,14 @@ export interface FileRoutesByFullPath {
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
   '/gift': typeof GiftRoute
+  '/invoices': typeof InvoicesRoute
   '/quiz': typeof QuizRoute
   '/robots.txt': typeof RobotsDottxtRoute
-  '/invoices': typeof InvoicesRoute
-  '/api/invoices-export': typeof ApiInvoicesExportRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/track': typeof TrackRoute
   '/wishlist': typeof WishlistRoute
+  '/api/invoices-export': typeof ApiInvoicesExportRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/c/$category': typeof CCategoryRoute
   '/info/$page': typeof InfoPageRoute
@@ -195,14 +195,14 @@ export interface FileRoutesByTo {
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
   '/gift': typeof GiftRoute
+  '/invoices': typeof InvoicesRoute
   '/quiz': typeof QuizRoute
   '/robots.txt': typeof RobotsDottxtRoute
-  '/invoices': typeof InvoicesRoute
-  '/api/invoices-export': typeof ApiInvoicesExportRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/track': typeof TrackRoute
   '/wishlist': typeof WishlistRoute
+  '/api/invoices-export': typeof ApiInvoicesExportRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/c/$category': typeof CCategoryRoute
   '/info/$page': typeof InfoPageRoute
@@ -223,14 +223,14 @@ export interface FileRoutesById {
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
   '/gift': typeof GiftRoute
+  '/invoices': typeof InvoicesRoute
   '/quiz': typeof QuizRoute
   '/robots.txt': typeof RobotsDottxtRoute
-  '/invoices': typeof InvoicesRoute
-  '/api/invoices-export': typeof ApiInvoicesExportRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/track': typeof TrackRoute
   '/wishlist': typeof WishlistRoute
+  '/api/invoices-export': typeof ApiInvoicesExportRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/c/$category': typeof CCategoryRoute
   '/info/$page': typeof InfoPageRoute
@@ -252,14 +252,14 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/contact'
     | '/gift'
+    | '/invoices'
     | '/quiz'
     | '/robots.txt'
-    | '/invoices'
-    | '/api/invoices-export'
     | '/shop'
     | '/sitemap.xml'
     | '/track'
     | '/wishlist'
+    | '/api/invoices-export'
     | '/blog/$slug'
     | '/c/$category'
     | '/info/$page'
@@ -279,14 +279,14 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/contact'
     | '/gift'
+    | '/invoices'
     | '/quiz'
     | '/robots.txt'
-    | '/invoices'
-    | '/api/invoices-export'
     | '/shop'
     | '/sitemap.xml'
     | '/track'
     | '/wishlist'
+    | '/api/invoices-export'
     | '/blog/$slug'
     | '/c/$category'
     | '/info/$page'
@@ -306,14 +306,14 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/contact'
     | '/gift'
+    | '/invoices'
     | '/quiz'
     | '/robots.txt'
-    | '/invoices'
-    | '/api/invoices-export'
     | '/shop'
     | '/sitemap.xml'
     | '/track'
     | '/wishlist'
+    | '/api/invoices-export'
     | '/blog/$slug'
     | '/c/$category'
     | '/info/$page'
@@ -334,14 +334,14 @@ export interface RootRouteChildren {
   CheckoutRoute: typeof CheckoutRoute
   ContactRoute: typeof ContactRoute
   GiftRoute: typeof GiftRoute
+  InvoicesRoute: typeof InvoicesRoute
   QuizRoute: typeof QuizRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
-  InvoicesRoute: typeof InvoicesRoute
-  ApiInvoicesExportRoute: typeof ApiInvoicesExportRoute
   ShopRoute: typeof ShopRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TrackRoute: typeof TrackRoute
   WishlistRoute: typeof WishlistRoute
+  ApiInvoicesExportRoute: typeof ApiInvoicesExportRoute
   BlogSlugRoute: typeof BlogSlugRoute
   CCategoryRoute: typeof CCategoryRoute
   InfoPageRoute: typeof InfoPageRoute
@@ -392,25 +392,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RobotsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/invoices': {
-      id: '/invoices'
-      path: '/invoices'
-      fullPath: '/invoices'
-      preLoaderRoute: typeof InvoicesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/invoices-export': {
-      id: '/api/invoices-export'
-      path: '/api/invoices-export'
-      fullPath: '/api/invoices-export'
-      preLoaderRoute: typeof ApiInvoicesExportRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/quiz': {
       id: '/quiz'
       path: '/quiz'
       fullPath: '/quiz'
       preLoaderRoute: typeof QuizRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invoices': {
+      id: '/invoices'
+      path: '/invoices'
+      fullPath: '/invoices'
+      preLoaderRoute: typeof InvoicesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gift': {
@@ -511,6 +504,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/invoices-export': {
+      id: '/api/invoices-export'
+      path: '/api/invoices-export'
+      fullPath: '/api/invoices-export'
+      preLoaderRoute: typeof ApiInvoicesExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/pay/return': {
       id: '/api/pay/return'
       path: '/api/pay/return'
@@ -542,14 +542,14 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutRoute: CheckoutRoute,
   ContactRoute: ContactRoute,
   GiftRoute: GiftRoute,
+  InvoicesRoute: InvoicesRoute,
   QuizRoute: QuizRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
-  InvoicesRoute: InvoicesRoute,
-  ApiInvoicesExportRoute: ApiInvoicesExportRoute,
   ShopRoute: ShopRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TrackRoute: TrackRoute,
   WishlistRoute: WishlistRoute,
+  ApiInvoicesExportRoute: ApiInvoicesExportRoute,
   BlogSlugRoute: BlogSlugRoute,
   CCategoryRoute: CCategoryRoute,
   InfoPageRoute: InfoPageRoute,
