@@ -20,6 +20,8 @@ export function applySecurityHeaders(response: Response): Response {
       "font-src 'self' https://fonts.gstatic.com; " +
       "img-src 'self' data: https:; media-src 'self' https:; " +
       "connect-src 'self' https:; " +
+      // /invoices shows the Google Apps Script invoicing app in a frame.
+      "frame-src 'self' https://script.google.com https://*.googleusercontent.com; " +
       "base-uri 'self'; form-action 'self'",
   );
   headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
