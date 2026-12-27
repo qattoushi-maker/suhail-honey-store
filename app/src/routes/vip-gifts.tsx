@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { GiftBuilder } from "../components/gift-builder";
+import { VipGifts } from "../components/vip-gifts";
 import { getPublicSettings, listProducts } from "../lib/store.functions";
 
 export const Route = createFileRoute("/vip-gifts")({
@@ -12,6 +12,6 @@ export const Route = createFileRoute("/vip-gifts")({
   }),
   component: () => {
     const d = Route.useLoaderData();
-    return <GiftBuilder products={d.products} giftVip={d.giftVip} vip />;
+    return <VipGifts products={d.products} giftVip={d.giftVip} />;
   },
 });

@@ -33,7 +33,7 @@ function Face({ w, h, t, style, children }: { w: number; h: number; t: string; s
 
 export function GiftBox3D({ kind, size = 1, className = "" }: { kind: Kind; size?: number; className?: string }) {
   const rig = useRef<HTMLDivElement>(null);
-  const st = useRef({ a: -35, x: -24, drag: false, lx: 0, ly: 0, idle: 0 });
+  const st = useRef({ a: -35, x: -24, drag: false, lx: 0, ly: 0, idle: 0, moved: 0 });
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(0.8);
@@ -71,6 +71,7 @@ export function GiftBox3D({ kind, size = 1, className = "" }: { kind: Kind; size
     e.preventDefault();
     const s = st.current;
     s.drag = true;
+    s.moved = 0;
     s.lx = e.clientX;
     s.ly = e.clientY;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -78,6 +79,7 @@ export function GiftBox3D({ kind, size = 1, className = "" }: { kind: Kind; size
   const move = (e: React.PointerEvent) => {
     const s = st.current;
     if (!s.drag) return;
+    s.moved += Math.abs(e.clientX - s.lx) + Math.abs(e.clientY - s.ly);
     s.a += (e.clientX - s.lx) * 0.6;
     s.x = Math.max(-70, Math.min(8, s.x + (e.clientY - s.ly) * 0.4));
     s.lx = e.clientX;
@@ -118,6 +120,10 @@ export function GiftBox3D({ kind, size = 1, className = "" }: { kind: Kind; size
       onPointerMove={move}
       onPointerUp={up}
       onPointerCancel={up}
+      onClickCapture={(e) => {
+        // a spin with the finger or mouse is not a tap on the box
+        if (st.current.moved > 6) e.stopPropagation();
+      }}
     >
       <div style={{ position: "absolute", inset: 0, perspective: 1300 * k, display: "grid", placeItems: "center" }}>
         <div style={{ transform: `translateY(${34 * k}px) scale(${k})`, transformStyle: "preserve-3d" }}>
