@@ -1,11 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { GiftBox3D } from "../components/gift-box-3d";
 import { PageTitle, inputCls } from "../components/store";
 import { useCart, type GiftPiece } from "../lib/cart";
 import { useComingSoon } from "../lib/coming-soon";
 import { useLang, useMoney, useT } from "../lib/i18n";
 import { getPublicSettings, listProducts } from "../lib/store.functions";
-import { SITE_URL, TRAYS, money, pick, vipTrays, type CategoryId, type TrayId } from "../lib/site";
+import { SITE_URL, TRAYS, is250, money, pick, vipTrays, type CategoryId, type TrayId } from "../lib/site";
 
 export const Route = createFileRoute("/gift")({
   loader: async () => {
@@ -37,10 +38,12 @@ function GiftBuilder() {
   const total = fixed ? tray.price : tray.price + slots.reduce((s, p) => s + p.price, 0);
   const steps = [t("step_tray"), t("step_items"), t("step_card"), t("step_review")];
 
+  const jarFor = (p: (typeof products)[number] | undefined) =>
+    p?.variants.filter((x) => x.stock > 0 && (!fixed || is250(x.label_en))).sort((a, b) => a.price - b.price)[0];
   const choose = (pid: number) => {
     if (slots.length >= tray.slots) return;
     const p = products.find((x) => x.id === pid);
-    const v = p?.variants.filter((x) => x.stock > 0).sort((a, b) => a.price - b.price)[0];
+    const v = jarFor(p);
     if (!p || !v) return;
     setSlots((s) => [...s, { variantId: v.id, productId: p.id, name_ar: p.name_ar, name_en: p.name_en, label_ar: v.label_ar, label_en: v.label_en, price: v.price, image: p.image }]);
   };
@@ -68,16 +71,21 @@ function GiftBuilder() {
             {step === 0 ? (
               <div className="grid gap-4 sm:grid-cols-2">
                 {boxes.map((x) => (
-                  <button
+                  <div
                     key={x.id}
-                    type="button"
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") (e.currentTarget as HTMLElement).click();
+                    }}
                     onClick={() => {
                       setTrayId(x.id);
-                      setSlots((s) => s.slice(0, x.slots));
+                      setSlots((s) => (!!x.fixed !== fixed ? [] : s.slice(0, x.slots)));
                     }}
-                    className={`relative overflow-hidden rounded-2xl border p-6 text-start transition ${x.id === trayId ? "border-gold bg-gold/10" : "border-gold/20 hover:border-gold/50"} ${x.fixed ? "bg-gradient-to-br from-gold/15 to-transparent" : ""}`}
+                    className={`relative cursor-pointer overflow-hidden rounded-2xl border p-6 text-start transition ${x.id === trayId ? "border-gold bg-gold/10" : "border-gold/20 hover:border-gold/50"} ${x.fixed ? "bg-gradient-to-br from-gold/15 to-transparent" : ""}`}
                   >
-                    {x.fixed ? <span className="absolute end-4 top-4 rounded-full bg-gold px-3 py-1 text-xs font-bold text-ground">{x.id.toUpperCase()}</span> : null}
+                    {x.fixed ? <span className="absolute end-4 top-4 z-10 rounded-full bg-gold px-3 py-1 text-xs font-bold text-ground">{x.id.toUpperCase()}</span> : null}
+                    {x.fixed ? <GiftBox3D kind={x.id === "vvip" ? "vvip" : "vip"} size={0.9} className="-mx-4 -mt-2 mb-2" /> : null}
                     <div className="flex gap-1.5">
                       {Array.from({ length: x.slots }).map((_, i) => (
                         <span key={i} className="h-6 w-6 rounded-full border border-gold/60" />
@@ -87,7 +95,7 @@ function GiftBuilder() {
                     <p className="text-sm text-muted">
                       {x.fixed ? `${pick(lang, x.sub_ar ?? "", x.sub_en ?? "")} · ${fmt(x.price)}` : `${x.slots} ${pick(lang, "أماكن", "slots")} · ${fmt(x.price)}`}
                     </p>
-                  </button>
+                  </div>
                 ))}
               </div>
             ) : null}
@@ -105,7 +113,7 @@ function GiftBuilder() {
                   {products
                     .filter((p) => p.category === cat && !isSoon(p.category) && p.slug !== "gift-set-classic")
                     .map((p) => {
-                      const v = p.variants.filter((x) => x.stock > 0).sort((a, b) => a.price - b.price)[0];
+                      const v = jarFor(p);
                       return (
                         <button
                           key={p.id}

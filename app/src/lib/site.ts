@@ -59,6 +59,9 @@ export function vipTrays(p: { vip: number; vvip: number } | undefined): Tray[] {
   return out;
 }
 
+/** VIP boxes hold 250 g jars only. */
+export const is250 = (labelEn: string) => /^\s*250\s*g\b/i.test(labelEn || "");
+
 /** Every box a gift can use, including old carts that still hold a large box. */
 export function allTrays(p: { vip: number; vvip: number } | undefined): Tray[] {
   return [...TRAYS, { id: "large", slots: 4, price: 55, ar: "علبة كبيرة", en: "Large box" }, ...vipTrays(p)];

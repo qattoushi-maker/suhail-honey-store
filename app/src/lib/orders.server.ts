@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { all, first, getSettings } from "./db.server";
-import { allTrays, gccFee, unitWeightKg, type TrayId } from "./site";
+import { allTrays, gccFee, is250, unitWeightKg, type TrayId } from "./site";
 
 export const LineInput = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("item"), variantId: z.number().int().positive(), qty: z.number().int().min(1).max(50) }),
@@ -121,6 +121,7 @@ export async function computeQuote(input: QuoteInputT): Promise<Quote> {
       weight += 0.5 * l.qty;
       const group = `gift-${i + 1}:${tray.id}:${l.message.replace(/[\r\n]+/g, " ").slice(0, 300)}`;
       if (tray.fixed && l.variantIds.length !== tray.slots) errors.push("tray_incomplete");
+      if (tray.fixed && l.variantIds.some((vid) => !is250(byId.get(vid)?.label_en ?? ""))) errors.push("tray_size");
       l.variantIds.forEach((vid) => add(vid, l.qty, group, !!tray.fixed));
     }
   });
