@@ -60,7 +60,7 @@ export function GiftBuilder({ products, giftVip, vip = false }: { products: Prod
         <div className="mt-10 grid gap-10 pb-48 md:grid-cols-[1.5fr_1fr] md:pb-0">
           <div>
             {step === 0 ? (
-              <div className={vip ? "grid gap-6 lg:grid-cols-2" : "grid gap-4 sm:grid-cols-2"}>
+              <div className={vip ? "grid gap-6" : "grid gap-4 sm:grid-cols-2"}>
                 {boxes.map((x) => (
                   <div
                     key={x.id}
