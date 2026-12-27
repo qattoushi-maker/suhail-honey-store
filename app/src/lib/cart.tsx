@@ -33,6 +33,8 @@ export type CartGiftLine = {
   trayPrice: number;
   items: GiftPiece[];
   message: string;
+  /** VVIP only: a link, or our uploaded media URL, for the screen in the lid */
+  screen?: string;
   qty: number;
 };
 export type CartLine = CartItemLine | CartGiftLine;
@@ -45,7 +47,7 @@ export function toOrderLines(lines: CartLine[]) {
   return lines.map((l) =>
     l.kind === "item"
       ? { kind: "item" as const, variantId: l.variantId, qty: l.qty }
-      : { kind: "gift" as const, tray: l.tray, variantIds: l.items.map((i) => i.variantId), message: l.message, qty: l.qty },
+      : { kind: "gift" as const, tray: l.tray, variantIds: l.items.map((i) => i.variantId), message: l.message, screen: l.screen ?? "", qty: l.qty },
   );
 }
 

@@ -34,6 +34,7 @@ import { Route as InfoPageRouteImport } from './routes/info/$page'
 import { Route as CCategoryRouteImport } from './routes/c/$category'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as ApiInvoicesExportRouteImport } from './routes/api/invoices-export'
+import { Route as ApiGiftMediaRouteImport } from './routes/api/gift-media'
 import { Route as ApiPayReturnRouteImport } from './routes/api/pay/return'
 import { Route as ApiAdminUploadRouteImport } from './routes/api/admin/upload'
 import { Route as AdminInvoiceNumberRouteImport } from './routes/admin/invoice.$number'
@@ -163,6 +164,11 @@ const ApiInvoicesExportRoute = ApiInvoicesExportRouteImport.update({
   path: '/api/invoices-export',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiGiftMediaRoute = ApiGiftMediaRouteImport.update({
+  id: '/api/gift-media',
+  path: '/api/gift-media',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPayReturnRoute = ApiPayReturnRouteImport.update({
   id: '/api/pay/return',
   path: '/api/pay/return',
@@ -196,6 +202,7 @@ export interface FileRoutesByFullPath {
   '/track': typeof TrackRoute
   '/vip-gifts': typeof VipGiftsRoute
   '/wishlist': typeof WishlistRoute
+  '/api/gift-media': typeof ApiGiftMediaRoute
   '/api/invoices-export': typeof ApiInvoicesExportRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/c/$category': typeof CCategoryRoute
@@ -226,6 +233,7 @@ export interface FileRoutesByTo {
   '/track': typeof TrackRoute
   '/vip-gifts': typeof VipGiftsRoute
   '/wishlist': typeof WishlistRoute
+  '/api/gift-media': typeof ApiGiftMediaRoute
   '/api/invoices-export': typeof ApiInvoicesExportRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/c/$category': typeof CCategoryRoute
@@ -257,6 +265,7 @@ export interface FileRoutesById {
   '/track': typeof TrackRoute
   '/vip-gifts': typeof VipGiftsRoute
   '/wishlist': typeof WishlistRoute
+  '/api/gift-media': typeof ApiGiftMediaRoute
   '/api/invoices-export': typeof ApiInvoicesExportRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/c/$category': typeof CCategoryRoute
@@ -289,6 +298,7 @@ export interface FileRouteTypes {
     | '/track'
     | '/vip-gifts'
     | '/wishlist'
+    | '/api/gift-media'
     | '/api/invoices-export'
     | '/blog/$slug'
     | '/c/$category'
@@ -319,6 +329,7 @@ export interface FileRouteTypes {
     | '/track'
     | '/vip-gifts'
     | '/wishlist'
+    | '/api/gift-media'
     | '/api/invoices-export'
     | '/blog/$slug'
     | '/c/$category'
@@ -349,6 +360,7 @@ export interface FileRouteTypes {
     | '/track'
     | '/vip-gifts'
     | '/wishlist'
+    | '/api/gift-media'
     | '/api/invoices-export'
     | '/blog/$slug'
     | '/c/$category'
@@ -380,6 +392,7 @@ export interface RootRouteChildren {
   TrackRoute: typeof TrackRoute
   VipGiftsRoute: typeof VipGiftsRoute
   WishlistRoute: typeof WishlistRoute
+  ApiGiftMediaRoute: typeof ApiGiftMediaRoute
   ApiInvoicesExportRoute: typeof ApiInvoicesExportRoute
   BlogSlugRoute: typeof BlogSlugRoute
   CCategoryRoute: typeof CCategoryRoute
@@ -571,6 +584,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiInvoicesExportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/gift-media': {
+      id: '/api/gift-media'
+      path: '/api/gift-media'
+      fullPath: '/api/gift-media'
+      preLoaderRoute: typeof ApiGiftMediaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/pay/return': {
       id: '/api/pay/return'
       path: '/api/pay/return'
@@ -612,6 +632,7 @@ const rootRouteChildren: RootRouteChildren = {
   TrackRoute: TrackRoute,
   VipGiftsRoute: VipGiftsRoute,
   WishlistRoute: WishlistRoute,
+  ApiGiftMediaRoute: ApiGiftMediaRoute,
   ApiInvoicesExportRoute: ApiInvoicesExportRoute,
   BlogSlugRoute: BlogSlugRoute,
   CCategoryRoute: CCategoryRoute,

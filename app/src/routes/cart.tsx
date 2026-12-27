@@ -60,6 +60,7 @@ function CartPage() {
                       ))}
                     </ul>
                     {l.message ? <p className="mt-1 text-sm italic text-cream/70">“{l.message}”</p> : null}
+                    {l.screen ? <p className="mt-1 text-xs text-goldhi">🎬 {lang === "ar" ? "محتوى للشاشة مرفق" : "Screen media attached"}</p> : null}
                   </>
                 )}
                 <div className="mt-3 flex items-center gap-4">

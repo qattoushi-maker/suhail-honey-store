@@ -368,7 +368,15 @@ function OrderDrawer({ id, onClose }: { id: number; onClose: () => void }) {
             <div>
               {groups.map((g) => (
                 <div key={g} className="mb-3">
-                  {g && g !== "trays" ? <p className="mb-1 text-xs text-gold">{a("هدية", "Gift")}: {g.split(":").slice(2).join(":") || "-"} ({g.split(":")[1]})</p> : null}
+                  {g && g !== "trays" ? (() => {
+                    const [msg, screen] = g.split(":").slice(2).join(":").split("|screen=");
+                    return (
+                      <div className="mb-1 text-xs text-gold">
+                        <p>{a("هدية", "Gift")}: {msg || "-"} ({g.split(":")[1]})</p>
+                        {screen ? <a href={screen} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block rounded-lg border border-gold/40 px-2 py-1 text-goldhi underline">🎬 {a("محتوى شاشة VVIP", "VVIP screen media")}</a> : null}
+                      </div>
+                    );
+                  })() : null}
                   <ul className="divide-y divide-gold/10 text-sm">
                     {data.items.filter((i) => i.gift_group === g).map((i) => (
                       <li key={i.id} className="flex justify-between py-2">

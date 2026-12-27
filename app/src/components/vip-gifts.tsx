@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GiftBox3D } from "./gift-box-3d";
 import { PageTitle, inputCls } from "./store";
 import { useCart, type GiftPiece } from "../lib/cart";
@@ -30,7 +30,7 @@ export function VipGifts({ products, giftVip }: { products: Products; giftVip: {
         {boxes.length === 0 ? (
           <p className="mt-10 text-center text-muted">{pick(lang, "صناديق VIP غير متاحة حاليا.", "VIP boxes are not available right now.")}</p>
         ) : (
-          <div className="mt-8 grid grid-cols-2 gap-3 md:mt-10 md:gap-6">
+          <div className="mt-10 grid gap-6 md:grid-cols-2">
             {boxes.map((b) => (
               <div
                 key={b.id}
@@ -38,15 +38,15 @@ export function VipGifts({ products, giftVip }: { products: Products; giftVip: {
                 tabIndex={0}
                 onClick={() => setOpenBox(b)}
                 onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setOpenBox(b)}
-                className="group relative cursor-pointer overflow-hidden rounded-2xl border border-gold/30 bg-gradient-to-b from-gold/10 to-transparent p-3 transition hover:border-gold md:rounded-3xl md:p-8"
+                className="group relative cursor-pointer overflow-hidden rounded-3xl border border-gold/30 bg-gradient-to-b from-gold/10 to-transparent p-6 transition hover:border-gold md:p-8"
               >
-                <span className="absolute end-3 top-3 z-10 rounded-full bg-gold px-2 py-0.5 text-[10px] md:end-5 md:top-5 md:px-3 md:py-1 md:text-xs font-bold text-ground">{b.id.toUpperCase()}</span>
-                <GiftBox3D kind={b.id === "vvip" ? "vvip" : "vip"} size={1.15} className="-mx-2 md:-mx-4" />
-                <p className="mt-2 font-display text-xl text-cream md:mt-4 md:text-4xl">{pick(lang, b.ar, b.en)}</p>
-                <p className="mt-1 text-xs text-muted md:text-base">{pick(lang, b.sub_ar ?? "", b.sub_en ?? "")}</p>
-                <div className="mt-3 flex flex-col items-stretch gap-2 md:mt-5 md:flex-row md:items-center md:justify-between md:gap-4">
-                  <span className="font-display text-lg text-goldhi md:text-2xl">{fmt(b.price)}</span>
-                  <span className="rounded-xl bg-gold px-3 py-2.5 text-center text-sm font-semibold text-ground group-hover:bg-goldhi md:px-5 md:py-3 md:text-base">{pick(lang, "اختر محتويات الصندوق", "Choose what goes inside")}</span>
+                <span className="absolute end-5 top-5 z-10 rounded-full bg-gold px-3 py-1 text-xs font-bold text-ground">{b.id.toUpperCase()}</span>
+                <GiftBox3D kind={b.id === "vvip" ? "vvip" : "vip"} size={1.15} className="-mx-4" />
+                <p className="mt-4 font-display text-3xl text-cream md:text-4xl">{pick(lang, b.ar, b.en)}</p>
+                <p className="mt-1 text-muted">{pick(lang, b.sub_ar ?? "", b.sub_en ?? "")}</p>
+                <div className="mt-5 flex items-center justify-between gap-4">
+                  <span className="font-display text-2xl text-goldhi">{fmt(b.price)}</span>
+                  <span className="rounded-xl bg-gold px-5 py-3 font-semibold text-ground group-hover:bg-goldhi">{pick(lang, "اختر محتويات الصندوق", "Choose what goes inside")}</span>
                 </div>
               </div>
             ))}
@@ -66,6 +66,31 @@ function Picker({ box, products, onClose }: { box: Tray; products: Products; onC
   const { isSoon } = useComingSoon();
   const [slots, setSlots] = useState<GiftPiece[]>([]);
   const [message, setMessage] = useState("");
+  const [screenMode, setScreenMode] = useState<"none" | "link" | "file">("none");
+  const [link, setLink] = useState("");
+  const [file, setFile] = useState<{ url: string; name: string } | null>(null);
+  const [upBusy, setUpBusy] = useState(false);
+  const [upErr, setUpErr] = useState("");
+  const msgRef = useRef<HTMLDivElement>(null);
+  const isV = box.id === "vvip";
+  const linkOk = /^https?:\/\/\S+\.\S+/.test(link.trim());
+  const screen = !isV ? "" : screenMode === "link" && linkOk ? link.trim() : screenMode === "file" && file ? file.url : "";
+
+  const upload = async (f: File) => {
+    setUpErr("");
+    if (f.size > 25 * 1024 * 1024) return setUpErr(pick(lang, "الحجم الأقصى 25 ميغابايت. للملفات الأكبر ضع رابطا.", "Max 25 MB. For bigger files, paste a link."));
+    setUpBusy(true);
+    try {
+      const res = await fetch("/api/gift-media", { method: "POST", headers: { "Content-Type": f.type || "application/octet-stream", "X-File-Name": encodeURIComponent(f.name) }, body: f });
+      const j = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (!res.ok || !j.url) throw new Error(j.error || "upload");
+      setFile({ url: j.url, name: f.name });
+    } catch (e) {
+      setUpErr((e as Error).message === "type" ? pick(lang, "نوع الملف غير مدعوم. استخدم صورة أو فيديو (MP4/MOV).", "Unsupported file. Use a photo or a video (MP4/MOV).") : pick(lang, "تعذر رفع الملف، حاول مرة أخرى أو ضع رابطا.", "Upload failed. Try again or paste a link."));
+    } finally {
+      setUpBusy(false);
+    }
+  };
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -85,6 +110,7 @@ function Picker({ box, products, onClose }: { box: Tray; products: Products; onC
     if (has(p.id)) return setSlots((s) => s.filter((x) => x.productId !== p.id));
     const v = jar(p);
     if (!v || slots.length >= box.slots) return;
+    if (slots.length + 1 === box.slots) window.setTimeout(() => msgRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
     setSlots((s) => [...s, { variantId: v.id, productId: p.id, name_ar: p.name_ar, name_en: p.name_en, label_ar: v.label_ar, label_en: v.label_en, price: 0, image: p.image }]);
   };
   const full = slots.length === box.slots;
@@ -108,6 +134,7 @@ function Picker({ box, products, onClose }: { box: Tray; products: Products; onC
         </div>
 
         <div className="overflow-y-auto px-5 py-5">
+          <p className="mb-3 font-display text-lg text-goldhi">{pick(lang, `١. اختر ${box.slots} أنواع من العسل`, `1. Choose ${box.slots} honeys`)}</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
             {honeys.map((p) => {
               const v = jar(p);
@@ -129,8 +156,38 @@ function Picker({ box, products, onClose }: { box: Tray; products: Products; onC
               );
             })}
           </div>
-          <label htmlFor="vip-msg" className="mb-2 mt-6 block text-sm text-cream/90">{pick(lang, "رسالة بطاقة الإهداء (اختياري)", "Gift card message (optional)")}</label>
-          <textarea id="vip-msg" rows={3} maxLength={300} value={message} onChange={(e) => setMessage(e.target.value)} className={inputCls} />
+          <div ref={msgRef} className="mt-8 scroll-mt-4 rounded-2xl border border-gold/20 p-4">
+            <label htmlFor="vip-msg" className="mb-1 block font-display text-lg text-goldhi">{pick(lang, "٢. رسالة بطاقة الإهداء", "2. Gift card message")}</label>
+            <p className="mb-3 text-xs text-muted">{pick(lang, "تُكتب على بطاقة داخل الصندوق (اختياري).", "Printed on a card inside the box (optional).")}</p>
+            <textarea id="vip-msg" rows={3} maxLength={300} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={pick(lang, "مثال: كل عام وأنت بخير…", "e.g. Happy Eid…")} className={inputCls} />
+            <p className="mt-1 text-xs text-muted">{message.length}/300</p>
+          </div>
+          {isV ? (
+            <div className="mt-4 rounded-2xl border border-gold/20 p-4">
+              <p className="mb-1 font-display text-lg text-goldhi">{pick(lang, "٣. محتوى شاشة الصندوق", "3. Video for the box screen")}</p>
+              <p className="mb-3 text-xs text-muted">{pick(lang, "نضع فيديو أو صورة من اختيارك على الشاشة داخل غطاء الصندوق قبل التسليم (اختياري).", "We load a video or photo of your choice onto the screen in the lid before delivery (optional).")}</p>
+              <div className="flex flex-wrap gap-2">
+                {([["none", "بدون", "None"], ["link", "رابط", "Link"], ["file", "رفع ملف", "Upload file"]] as const).map(([m, ar, en]) => (
+                  <button key={m} type="button" onClick={() => setScreenMode(m)} className={`rounded-full px-4 py-2 text-sm ${screenMode === m ? "bg-gold text-ground" : "border border-gold/30 text-cream"}`}>{pick(lang, ar, en)}</button>
+                ))}
+              </div>
+              {screenMode === "link" ? (
+                <div className="mt-3">
+                  <input type="url" inputMode="url" dir="ltr" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://youtube.com/… / drive.google.com/…" className={inputCls} />
+                  {link && !linkOk ? <p className="mt-1 text-xs text-red-300">{pick(lang, "ضع رابطا كاملا يبدأ بـ https://", "Paste a full link starting with https://")}</p> : null}
+                </div>
+              ) : null}
+              {screenMode === "file" ? (
+                <div className="mt-3">
+                  <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-gold/40 px-4 py-5 text-sm text-cream hover:bg-gold/5">
+                    <input type="file" accept="image/*,video/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} />
+                    {upBusy ? pick(lang, "جار الرفع…", "Uploading…") : file ? `✓ ${file.name}` : pick(lang, "اختر صورة أو فيديو (حتى 25 ميغابايت)", "Choose a photo or video (up to 25 MB)")}
+                  </label>
+                  {upErr ? <p className="mt-1 text-xs text-red-300">{upErr}</p> : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         <div className="flex items-center gap-4 border-t border-gold/15 px-5 py-4">
@@ -142,9 +199,9 @@ function Picker({ box, products, onClose }: { box: Tray; products: Products; onC
           <span className="font-display text-xl text-goldhi">{fmt(box.price)}</span>
           <button
             type="button"
-            disabled={!full}
+            disabled={!full || upBusy}
             onClick={() => {
-              addGift({ tray: box.id, trayPrice: box.price, items: slots, message });
+              addGift({ tray: box.id, trayPrice: box.price, items: slots, message, screen });
               void navigate({ to: "/cart" });
             }}
             className="ms-auto rounded-xl bg-gold px-6 py-3 font-semibold text-ground hover:bg-goldhi disabled:opacity-40"

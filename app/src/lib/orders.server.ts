@@ -9,6 +9,7 @@ export const LineInput = z.discriminatedUnion("kind", [
     tray: z.enum(["small", "medium", "large", "vip", "vvip"]),
     variantIds: z.array(z.number().int().positive()).min(1).max(4),
     message: z.string().max(300).default(""),
+    screen: z.string().max(500).regex(/^(https?:\/\/\S+|\/api\/gift-media\?id=[a-f0-9]{32})?$/).default(""),
     qty: z.number().int().min(1).max(10),
   }),
 ]);
@@ -119,7 +120,7 @@ export async function computeQuote(input: QuoteInputT): Promise<Quote> {
       if (l.variantIds.length > tray.slots) errors.push("tray_overflow");
       traysFee += tray.price * l.qty;
       weight += 0.5 * l.qty;
-      const group = `gift-${i + 1}:${tray.id}:${l.message.replace(/[\r\n]+/g, " ").slice(0, 300)}`;
+      const group = `gift-${i + 1}:${tray.id}:${l.message.replace(/[\r\n]+/g, " ").replace(/\|screen=/g, " ").slice(0, 300)}${tray.id === "vvip" && l.screen ? `|screen=${l.screen}` : ""}`;
       if (tray.fixed && l.variantIds.length !== tray.slots) errors.push("tray_incomplete");
       if (tray.fixed && l.variantIds.some((vid) => !is250(byId.get(vid)?.label_en ?? ""))) errors.push("tray_size");
       if (tray.fixed && new Set(l.variantIds.map((vid) => byId.get(vid)?.product_id)).size !== l.variantIds.length) errors.push("tray_repeat");
