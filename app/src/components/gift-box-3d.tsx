@@ -41,7 +41,7 @@ export function GiftBox3D({ kind, size = 1, className = "" }: { kind: Kind; size
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setFit(Math.max(0.45, Math.min(1.6, el.clientWidth / 500))));
+    const ro = new ResizeObserver(() => setFit(Math.max(0.28, Math.min(1.6, el.clientWidth / 500))));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -202,7 +202,7 @@ export function GiftBox3D({ kind, size = 1, className = "" }: { kind: Kind; size
           e.stopPropagation();
           setOpen((o) => !o);
         }}
-        className="absolute bottom-2 start-2 rounded-full border border-gold/40 bg-ground/70 px-3 py-1 text-xs text-goldhi backdrop-blur"
+        className="absolute bottom-1 start-1 rounded-full text-[10px] md:bottom-2 md:start-2 md:text-xs border border-gold/40 bg-ground/70 px-2.5 py-1 text-goldhi backdrop-blur"
       >
         {open ? "إغلاق ▢" : "فتح ▣"}
       </button>

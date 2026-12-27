@@ -30,7 +30,7 @@ export function VipGifts({ products, giftVip }: { products: Products; giftVip: {
         {boxes.length === 0 ? (
           <p className="mt-10 text-center text-muted">{pick(lang, "صناديق VIP غير متاحة حاليا.", "VIP boxes are not available right now.")}</p>
         ) : (
-          <div className="mt-10 grid gap-6 md:grid-cols-2">
+          <div className="mt-8 grid grid-cols-2 gap-3 md:mt-10 md:gap-6">
             {boxes.map((b) => (
               <div
                 key={b.id}
@@ -38,15 +38,15 @@ export function VipGifts({ products, giftVip }: { products: Products; giftVip: {
                 tabIndex={0}
                 onClick={() => setOpenBox(b)}
                 onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setOpenBox(b)}
-                className="group relative cursor-pointer overflow-hidden rounded-3xl border border-gold/30 bg-gradient-to-b from-gold/10 to-transparent p-6 transition hover:border-gold md:p-8"
+                className="group relative cursor-pointer overflow-hidden rounded-2xl border border-gold/30 bg-gradient-to-b from-gold/10 to-transparent p-3 transition hover:border-gold md:rounded-3xl md:p-8"
               >
-                <span className="absolute end-5 top-5 z-10 rounded-full bg-gold px-3 py-1 text-xs font-bold text-ground">{b.id.toUpperCase()}</span>
-                <GiftBox3D kind={b.id === "vvip" ? "vvip" : "vip"} size={1.15} className="-mx-4" />
-                <p className="mt-4 font-display text-3xl text-cream md:text-4xl">{pick(lang, b.ar, b.en)}</p>
-                <p className="mt-1 text-muted">{pick(lang, b.sub_ar ?? "", b.sub_en ?? "")}</p>
-                <div className="mt-5 flex items-center justify-between gap-4">
-                  <span className="font-display text-2xl text-goldhi">{fmt(b.price)}</span>
-                  <span className="rounded-xl bg-gold px-5 py-3 font-semibold text-ground group-hover:bg-goldhi">{pick(lang, "اختر محتويات الصندوق", "Choose what goes inside")}</span>
+                <span className="absolute end-3 top-3 z-10 rounded-full bg-gold px-2 py-0.5 text-[10px] md:end-5 md:top-5 md:px-3 md:py-1 md:text-xs font-bold text-ground">{b.id.toUpperCase()}</span>
+                <GiftBox3D kind={b.id === "vvip" ? "vvip" : "vip"} size={1.15} className="-mx-2 md:-mx-4" />
+                <p className="mt-2 font-display text-xl text-cream md:mt-4 md:text-4xl">{pick(lang, b.ar, b.en)}</p>
+                <p className="mt-1 text-xs text-muted md:text-base">{pick(lang, b.sub_ar ?? "", b.sub_en ?? "")}</p>
+                <div className="mt-3 flex flex-col items-stretch gap-2 md:mt-5 md:flex-row md:items-center md:justify-between md:gap-4">
+                  <span className="font-display text-lg text-goldhi md:text-2xl">{fmt(b.price)}</span>
+                  <span className="rounded-xl bg-gold px-3 py-2.5 text-center text-sm font-semibold text-ground group-hover:bg-goldhi md:px-5 md:py-3 md:text-base">{pick(lang, "اختر محتويات الصندوق", "Choose what goes inside")}</span>
                 </div>
               </div>
             ))}
