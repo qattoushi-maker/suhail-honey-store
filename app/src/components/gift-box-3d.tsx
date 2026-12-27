@@ -97,9 +97,8 @@ export function GiftBox3D({ kind, size = 1, className = "" }: { kind: Kind; size
     backgroundPosition: "center",
     backgroundColor: vv ? "#4a2616" : "#3a1d10",
   };
-  const lining: CSSProperties = vv
-    ? { backgroundImage: `url(${G}/beige.jpg)`, backgroundSize: "cover", backgroundColor: "#e8dcc8" }
-    : { background: "radial-gradient(circle at 50% 40%, #1d2f5c, #0d1733)" };
+  // both boxes share the same cream lining inside
+  const lining: CSSProperties = { backgroundImage: `url(${G}/beige.jpg)`, backgroundSize: "cover", backgroundColor: "#e8dcc8" };
   const shade = (b: number): CSSProperties => ({ ...wood, filter: `brightness(${b})` });
   const latch = (
     <div style={{ position: "absolute", left: "50%", top: 0, width: 26, height: 14, marginLeft: -13, borderRadius: 2, background: "linear-gradient(180deg,#f3d27a,#b88a2e)", boxShadow: "0 1px 2px rgba(0,0,0,.4)" }} />
