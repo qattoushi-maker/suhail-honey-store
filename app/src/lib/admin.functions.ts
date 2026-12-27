@@ -384,6 +384,16 @@ export const adminGetSettings = createServerFn({ method: "GET" }).handler(async 
 
 const ZoneInput = z.object({ id: z.string().regex(/^[a-z0-9-]{1,30}$/), ar: z.string().min(1).max(60), en: z.string().min(1).max(60), fee: z.number().min(0).max(1000) });
 
+/** VIP gift boxes: price, name, description and visibility, edited from the Products tab. */
+export const adminSaveGiftVip = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ vip: z.number().min(0).max(100000), vvip: z.number().min(0).max(100000), text: z.object({ vip: z.object({ name_ar: z.string().max(80).optional(), name_en: z.string().max(80).optional(), sub_ar: z.string().max(300).optional(), sub_en: z.string().max(300).optional() }).optional(), vvip: z.object({ name_ar: z.string().max(80).optional(), name_en: z.string().max(80).optional(), sub_ar: z.string().max(300).optional(), sub_en: z.string().max(300).optional() }).optional() }).optional(), hidden: z.object({ vip: z.boolean().optional(), vvip: z.boolean().optional() }).optional() }))
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    const cur = await getSettings();
+    await saveSettings({ ...cur, giftVip: data });
+    return { ok: true };
+  });
+
 export const adminSaveSettings = createServerFn({ method: "POST" })
   .inputValidator(
     z.object({
@@ -419,7 +429,7 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
       address_ar: z.string().max(200),
       address_en: z.string().max(200),
       comingSoon: z.array(z.enum(["honey", "beauty", "special"])).max(3).default([]),
-      giftVip: z.object({ vip: z.number().min(0).max(100000), vvip: z.number().min(0).max(100000) }).default({ vip: 0, vvip: 0 }),
+      giftVip: z.object({ vip: z.number().min(0).max(100000), vvip: z.number().min(0).max(100000), text: z.object({ vip: z.object({ name_ar: z.string().max(80).optional(), name_en: z.string().max(80).optional(), sub_ar: z.string().max(300).optional(), sub_en: z.string().max(300).optional() }).optional(), vvip: z.object({ name_ar: z.string().max(80).optional(), name_en: z.string().max(80).optional(), sub_ar: z.string().max(300).optional(), sub_en: z.string().max(300).optional() }).optional() }).optional(), hidden: z.object({ vip: z.boolean().optional(), vvip: z.boolean().optional() }).optional() }).default({ vip: 0, vvip: 0 }),
       lowStock: z.number().int().min(0).max(1000),
     }),
   )

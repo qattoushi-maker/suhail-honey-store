@@ -18,6 +18,7 @@ import {
   adminSaveDiscount,
   adminSaveProduct,
   adminSaveSettings,
+  adminSaveGiftVip,
   adminSetMessage,
   adminStaff,
   adminStockMoves,
@@ -37,6 +38,9 @@ import {
   type OrderStatus,
   type Product,
   type StoreSettings,
+  VIP_DEFAULTS,
+  type GiftVip,
+  type VipBoxText,
 } from "../lib/site";
 import { Btn, Card, Empty, L, Skeleton, Stat, aInput, downloadCsv, fmtDate, useA } from "./admin-ui";
 import { adminDeleteProduct, adminGetComingSoon, adminKeysStatus, adminReorderProducts, adminPayLink, adminSaveKeys, adminSetComingSoon, adminTestEmail } from "../lib/admin.functions";
@@ -511,6 +515,7 @@ export function ProductsTab() {
           ))}
         </div>
       </div>
+      {cat === "all" ? <VipBoxesAdmin /> : null}
       {!data ? (
         <Skeleton />
       ) : (
@@ -585,6 +590,85 @@ export function ProductsTab() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** The two VIP gift boxes, edited here like products: price, name, description, shown or hidden. */
+function VipBoxesAdmin() {
+  const a = useA();
+  const { data, refetch } = useQuery({ queryKey: ["settings"], queryFn: () => adminGetSettings() });
+  const [open, setOpen] = useState<"vip" | "vvip" | null>(null);
+  const [f, setF] = useState<{ price: number; hidden: boolean } & VipBoxText>({ price: 0, hidden: false, ...VIP_DEFAULTS.vip });
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const gv: GiftVip = (data as { giftVip?: GiftVip } | undefined)?.giftVip ?? { vip: 0, vvip: 0 };
+  const info = (id: "vip" | "vvip") => ({ ...VIP_DEFAULTS[id], ...Object.fromEntries(Object.entries(gv.text?.[id] ?? {}).filter(([, v]) => v)) }) as VipBoxText;
+  const edit = (id: "vip" | "vvip") => {
+    setMsg("");
+    setOpen(id);
+    setF({ price: gv[id] ?? 0, hidden: !!gv.hidden?.[id], ...info(id) });
+  };
+  const save = async () => {
+    if (!open) return;
+    setBusy(true);
+    const next: GiftVip = {
+      ...gv,
+      [open]: Math.max(0, Number(f.price) || 0),
+      text: { ...(gv.text ?? {}), [open]: { name_ar: f.name_ar.trim(), name_en: f.name_en.trim(), sub_ar: f.sub_ar.trim(), sub_en: f.sub_en.trim() } },
+      hidden: { ...(gv.hidden ?? {}), [open]: f.hidden },
+    };
+    const r = await adminSaveGiftVip({ data: next }).catch(() => null);
+    setBusy(false);
+    if (!r?.ok) return setMsg(a("تعذر الحفظ", "Could not save"));
+    await refetch();
+    setMsg(a("تم الحفظ ✓", "Saved ✓"));
+  };
+  if (!data) return null;
+  return (
+    <section className="space-y-3 rounded-2xl border border-gold/25 bg-gold/5 p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="font-display text-xl text-goldhi">{a("صناديق هدايا VIP", "VIP gift boxes")}</h3>
+        <a href="/vip-gifts" target="_blank" rel="noreferrer" className="text-xs text-muted underline">{a("عرض الصفحة", "View page")}</a>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {(["vip", "vvip"] as const).map((id) => {
+          const t = info(id);
+          const off = !(gv[id] > 0) || gv.hidden?.[id];
+          return (
+            <button key={id} type="button" onClick={() => edit(id)} className={`flex gap-3 rounded-2xl border bg-navy p-3 text-start hover:border-gold/60 ${open === id ? "border-gold" : "border-gold/15"} ${off ? "opacity-60" : ""}`}>
+              <img src={`/assets/gift/${id}.jpg`} alt="" width={72} height={72} className="h-18 w-18 shrink-0 rounded-xl object-cover" />
+              <div className="min-w-0">
+                <p className="truncate font-semibold">{t.name_ar} <span className="text-xs text-muted">· {id.toUpperCase()}</span></p>
+                <p className="text-xs text-muted">{gv[id] > 0 ? `${gv[id]} ${a("ر.ق · سعر ثابت · 4 علب 250 غ", "QAR · set price · 4 × 250 g")}` : a("بدون سعر · مخفي", "No price · hidden")}{gv.hidden?.[id] ? ` · ${a("مخفي", "Hidden")}` : ""}</p>
+                <p className="mt-1 line-clamp-2 text-xs text-cream/70">{t.sub_ar}</p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+      {open ? (
+        <div className="space-y-3 rounded-2xl border border-gold/20 bg-navy p-4">
+          <p className="font-semibold text-goldhi">{a("تعديل", "Edit")} {open.toUpperCase()}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <L label={a("الاسم بالعربي", "Name (Arabic)")}><input value={f.name_ar} maxLength={80} onChange={(e) => setF({ ...f, name_ar: e.target.value })} className={aInput} /></L>
+            <L label={a("الاسم بالإنجليزي", "Name (English)")}><input value={f.name_en} maxLength={80} dir="ltr" onChange={(e) => setF({ ...f, name_en: e.target.value })} className={aInput} /></L>
+            <L label={a("الوصف بالعربي", "Description (Arabic)")}><textarea rows={3} value={f.sub_ar} maxLength={300} onChange={(e) => setF({ ...f, sub_ar: e.target.value })} className={aInput} /></L>
+            <L label={a("الوصف بالإنجليزي", "Description (English)")}><textarea rows={3} value={f.sub_en} maxLength={300} dir="ltr" onChange={(e) => setF({ ...f, sub_en: e.target.value })} className={aInput} /></L>
+            <L label={a("السعر الثابت (ر.ق)", "Set price (QAR)")}><input type="number" min={0} value={f.price} onChange={(e) => setF({ ...f, price: Number(e.target.value) })} className={aInput} /></L>
+            <label className="flex items-center gap-2 self-end pb-3 text-sm text-cream">
+              <input type="checkbox" checked={!f.hidden} onChange={(e) => setF({ ...f, hidden: !e.target.checked })} className="h-4 w-4 accent-[#c9a24a]" />
+              {a("ظاهر في المتجر", "Shown in the store")}
+            </label>
+          </div>
+          <p className="text-xs text-muted">{a("السعر 0 يخفي الصندوق. المحتويات دائما 4 أنواع مختلفة بحجم 250 غ.", "A price of 0 hides the box. It always holds 4 different honeys, 250 g each.")}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Btn onClick={() => void save()} disabled={busy}>{busy ? a("جار الحفظ...", "Saving...") : a("حفظ الصندوق", "Save box")}</Btn>
+            <button type="button" onClick={() => setOpen(null)} className="rounded-xl border border-gold/30 px-4 py-2.5 text-sm text-cream hover:bg-gold/10">{a("إغلاق", "Close")}</button>
+            {msg ? <span className="text-sm text-emerald-200">{msg}</span> : null}
+          </div>
+        </div>
+      ) : null}
+    </section>
   );
 }
 
@@ -1015,8 +1099,8 @@ function SettingsForm({ initial, owner }: { initial: StoreSettings; owner: boole
       <Card title={a("صناديق VIP للهدايا", "VIP gift boxes")}>
         <p className="mb-3 text-xs text-muted">{a("سعر ثابت لكل صندوق مهما كانت أنواع العسل الأربعة التي يختارها العميل. اترك السعر 0 لإخفاء الصندوق من صفحة الهدايا.", "One set price per box, whatever four honeys the customer picks. Leave 0 to hide the box from the gift page.")}</p>
         <div className="grid gap-4 sm:grid-cols-2">
-          <L label={a("سعر صندوق VIP (ر.ق)", "VIP box price (QAR)")}><input type="number" min={0} value={s.giftVip?.vip ?? 0} onChange={(e) => set("giftVip", { vip: Number(e.target.value), vvip: s.giftVip?.vvip ?? 0 })} className={aInput} /></L>
-          <L label={a("سعر صندوق VVIP (ر.ق)", "VVIP box price (QAR)")}><input type="number" min={0} value={s.giftVip?.vvip ?? 0} onChange={(e) => set("giftVip", { vip: s.giftVip?.vip ?? 0, vvip: Number(e.target.value) })} className={aInput} /></L>
+          <L label={a("سعر صندوق VIP (ر.ق)", "VIP box price (QAR)")}><input type="number" min={0} value={s.giftVip?.vip ?? 0} onChange={(e) => set("giftVip", { ...(s.giftVip ?? { vip: 0, vvip: 0 }), vip: Number(e.target.value) })} className={aInput} /></L>
+          <L label={a("سعر صندوق VVIP (ر.ق)", "VVIP box price (QAR)")}><input type="number" min={0} value={s.giftVip?.vvip ?? 0} onChange={(e) => set("giftVip", { ...(s.giftVip ?? { vip: 0, vvip: 0 }), vvip: Number(e.target.value) })} className={aInput} /></L>
         </div>
       </Card>
       <Card title={a("التوصيل والرسوم", "Delivery and fees")}>

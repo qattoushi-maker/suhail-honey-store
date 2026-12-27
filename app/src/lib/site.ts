@@ -52,10 +52,22 @@ export const TRAYS: Tray[] = [
 ];
 
 /** VIP boxes: one set price whatever honey goes in. Prices come from admin Settings (0 = hidden). */
-export function vipTrays(p: { vip: number; vvip: number } | undefined): Tray[] {
+export type VipBoxText = { name_ar: string; name_en: string; sub_ar: string; sub_en: string };
+export type GiftVip = { vip: number; vvip: number; text?: Partial<Record<"vip" | "vvip", Partial<VipBoxText>>>; hidden?: Partial<Record<"vip" | "vvip", boolean>> };
+export const VIP_DEFAULTS: Record<"vip" | "vvip", VipBoxText> = {
+  vip: { name_ar: "صندوق VIP", name_en: "VIP box", sub_ar: "4 أنواع مختلفة من اختيارك بسعر ثابت", sub_en: "4 different honeys of your choice, one set price" },
+  vvip: { name_ar: "صندوق VVIP", name_en: "VVIP box", sub_ar: "4 أنواع مختلفة من اختيارك في صندوق فاخر بسعر ثابت", sub_en: "4 different honeys of your choice in a luxury box, one set price" },
+};
+/** The VIP boxes the shop sells: price above 0 and not hidden in admin. */
+export function vipTrays(p: GiftVip | undefined, opts: { includeHidden?: boolean } = {}): Tray[] {
   const out: Tray[] = [];
-  if (p?.vip && p.vip > 0) out.push({ id: "vip", slots: 4, price: p.vip, fixed: true, ar: "صندوق VIP", en: "VIP box", sub_ar: "4 أنواع مختلفة من اختيارك بسعر ثابت", sub_en: "4 different honeys of your choice, one set price", image: "/assets/gift/vip.jpg" });
-  if (p?.vvip && p.vvip > 0) out.push({ id: "vvip", slots: 4, price: p.vvip, fixed: true, ar: "صندوق VVIP", en: "VVIP box", sub_ar: "4 أنواع مختلفة من اختيارك في صندوق فاخر بسعر ثابت", sub_en: "4 different honeys of your choice in a luxury box, one set price", image: "/assets/gift/vvip.jpg" });
+  for (const id of ["vip", "vvip"] as const) {
+    const price = p?.[id] ?? 0;
+    if (!(price > 0)) continue;
+    if (p?.hidden?.[id] && !opts.includeHidden) continue;
+    const t = { ...VIP_DEFAULTS[id], ...Object.fromEntries(Object.entries(p?.text?.[id] ?? {}).filter(([, v]) => v)) } as VipBoxText;
+    out.push({ id, slots: 4, price, fixed: true, ar: t.name_ar, en: t.name_en, sub_ar: t.sub_ar, sub_en: t.sub_en, image: `/assets/gift/${id}.jpg` });
+  }
   return out;
 }
 
@@ -63,8 +75,8 @@ export function vipTrays(p: { vip: number; vvip: number } | undefined): Tray[] {
 export const is250 = (labelEn: string) => /^\s*250\s*g\b/i.test(labelEn || "");
 
 /** Every box a gift can use, including old carts that still hold a large box. */
-export function allTrays(p: { vip: number; vvip: number } | undefined): Tray[] {
-  return [...TRAYS, { id: "large", slots: 4, price: 55, ar: "علبة كبيرة", en: "Large box" }, ...vipTrays(p)];
+export function allTrays(p: GiftVip | undefined, includeHidden = true): Tray[] {
+  return [...TRAYS, { id: "large", slots: 4, price: 55, ar: "علبة كبيرة", en: "Large box" }, ...vipTrays(p, { includeHidden })];
 }
 
 export const ORDER_STATUSES = [
@@ -152,7 +164,7 @@ export type PublicSettings = {
   /** Categories shown greyed out with "coming soon"; they cannot be ordered. */
   comingSoon: CategoryId[];
   /** Set prices of the VIP gift boxes (0 hides a box). */
-  giftVip: { vip: number; vvip: number };
+  giftVip: GiftVip;
 };
 
 export type StoreSettings = PublicSettings & { lowStock: number };

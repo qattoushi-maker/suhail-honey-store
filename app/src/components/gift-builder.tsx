@@ -7,10 +7,11 @@ import { useComingSoon } from "../lib/coming-soon";
 import { useLang, useMoney, useT } from "../lib/i18n";
 import type { listProducts } from "../lib/store.functions";
 import { TRAYS, is250, money, pick, vipTrays, type CategoryId, type TrayId } from "../lib/site";
+import type { GiftVip } from "../lib/site";
 
 type Products = Awaited<ReturnType<typeof listProducts>>;
 
-export function GiftBuilder({ products, giftVip, vip = false }: { products: Products; giftVip: { vip: number; vvip: number }; vip?: boolean }) {
+export function GiftBuilder({ products, giftVip, vip = false }: { products: Products; giftVip: GiftVip; vip?: boolean }) {
   const boxes = vip ? vipTrays(giftVip) : TRAYS;
   const t = useT();
   const lang = useLang();

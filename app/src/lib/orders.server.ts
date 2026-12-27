@@ -89,7 +89,7 @@ export async function computeQuote(input: QuoteInputT): Promise<Quote> {
   let traysFee = 0;
   let weight = 0;
 
-  const trays = allTrays(settings.giftVip);
+  const trays = allTrays(settings.giftVip, false); // a hidden VIP box cannot be ordered
   const add = (vid: number, qty: number, group: string, free = false) => {
     const v = byId.get(vid);
     if (!v || !v.active || !v.p_active || soonList.includes(v.category)) {

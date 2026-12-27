@@ -7,6 +7,7 @@ import { useComingSoon } from "../lib/coming-soon";
 import { useLang, useMoney, useT } from "../lib/i18n";
 import type { listProducts } from "../lib/store.functions";
 import { is250, pick, vipTrays, type Tray } from "../lib/site";
+import type { GiftVip } from "../lib/site";
 
 type Products = Awaited<ReturnType<typeof listProducts>>;
 const isVBox = (b: Tray) => b.id === "vvip";
@@ -15,7 +16,7 @@ const isVBox = (b: Tray) => b.id === "vvip";
  * VIP gifts: two large boxes. Tapping one opens a picker for its 4 jars
  * (250 g, one of each honey), a gift card message, then add to cart.
  */
-export function VipGifts({ products, giftVip }: { products: Products; giftVip: { vip: number; vvip: number } }) {
+export function VipGifts({ products, giftVip }: { products: Products; giftVip: GiftVip }) {
   const lang = useLang();
   const fmt = useMoney();
   const boxes = vipTrays(giftVip);
