@@ -100,7 +100,7 @@ export const adminDashboard = createServerFn({ method: "GET" }).handler(async ()
 // ---------- products & stock ----------
 export const adminProducts = createServerFn({ method: "GET" }).handler(async () => {
   await requireAdmin();
-  const rows = await all<ProductRow>("SELECT * FROM products ORDER BY active DESC, category, sort, id");
+  const rows = await all<ProductRow>("SELECT * FROM products WHERE COALESCE(deleted, 0) = 0 ORDER BY category, sort, id");
   return attachVariants(rows, true);
 });
 
@@ -419,6 +419,7 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
       address_ar: z.string().max(200),
       address_en: z.string().max(200),
       comingSoon: z.array(z.enum(["honey", "beauty", "special"])).max(3).default([]),
+      giftVip: z.object({ vip: z.number().min(0).max(100000), vvip: z.number().min(0).max(100000) }).default({ vip: 0, vvip: 0 }),
       lowStock: z.number().int().min(0).max(1000),
     }),
   )
@@ -606,3 +607,31 @@ export const adminGetComingSoon = createServerFn({ method: "GET" }).handler(asyn
   const s = await getSettings();
   return s.comingSoon ?? [];
 });
+
+/** Deletes a product for good. If old orders mention it, it is archived instead so those orders stay intact. */
+export const adminDeleteProduct = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ id: z.number().int().positive() }))
+  .handler(async ({ data }) => {
+    await requireAdmin("owner");
+    const used = await first<{ n: number }>(
+      "SELECT COUNT(*) AS n FROM order_items WHERE variant_id IN (SELECT id FROM variants WHERE product_id = ?)",
+      data.id,
+    );
+    if ((used?.n ?? 0) > 0) {
+      await run("UPDATE products SET active = 0, deleted = 1, featured = 0 WHERE id = ?", data.id);
+      await run("UPDATE variants SET active = 0 WHERE product_id = ?", data.id);
+      return { ok: true, archived: true };
+    }
+    await run("DELETE FROM variants WHERE product_id = ?", data.id);
+    await run("DELETE FROM products WHERE id = ?", data.id);
+    return { ok: true, archived: false };
+  });
+
+/** Saves the display order of products (the ids in the order they should appear). */
+export const adminReorderProducts = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ ids: z.array(z.number().int().positive()).min(1).max(300) }))
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    for (let i = 0; i < data.ids.length; i++) await run("UPDATE products SET sort = ? WHERE id = ?", (i + 1) * 10, data.ids[i]);
+    return { ok: true };
+  });

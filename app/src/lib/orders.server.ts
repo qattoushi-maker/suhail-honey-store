@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { all, first, getSettings } from "./db.server";
-import { TRAYS, gccFee, unitWeightKg, type TrayId } from "./site";
+import { allTrays, gccFee, unitWeightKg, type TrayId } from "./site";
 
 export const LineInput = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("item"), variantId: z.number().int().positive(), qty: z.number().int().min(1).max(50) }),
   z.object({
     kind: z.literal("gift"),
-    tray: z.enum(["small", "medium", "large"]),
+    tray: z.enum(["small", "medium", "large", "vip", "vvip"]),
     variantIds: z.array(z.number().int().positive()).min(1).max(4),
     message: z.string().max(300).default(""),
     qty: z.number().int().min(1).max(10),
@@ -88,7 +88,8 @@ export async function computeQuote(input: QuoteInputT): Promise<Quote> {
   let traysFee = 0;
   let weight = 0;
 
-  const add = (vid: number, qty: number, group: string) => {
+  const trays = allTrays(settings.giftVip);
+  const add = (vid: number, qty: number, group: string, free = false) => {
     const v = byId.get(vid);
     if (!v || !v.active || !v.p_active || soonList.includes(v.category)) {
       errors.push(`unavailable:${vid}`);
@@ -102,7 +103,7 @@ export async function computeQuote(input: QuoteInputT): Promise<Quote> {
       name: `${v.name_ar} | ${v.name_en}`,
       label: `${v.label_ar} | ${v.label_en}`,
       qty,
-      price: v.price,
+      price: free ? 0 : v.price,
       group,
     });
   };
@@ -110,7 +111,7 @@ export async function computeQuote(input: QuoteInputT): Promise<Quote> {
   input.lines.forEach((l, i) => {
     if (l.kind === "item") add(l.variantId, l.qty, "");
     else {
-      const tray = TRAYS.find((t) => t.id === (l.tray as TrayId));
+      const tray = trays.find((t) => t.id === (l.tray as TrayId));
       if (!tray) {
         errors.push("bad_tray");
         return;
@@ -119,7 +120,8 @@ export async function computeQuote(input: QuoteInputT): Promise<Quote> {
       traysFee += tray.price * l.qty;
       weight += 0.5 * l.qty;
       const group = `gift-${i + 1}:${tray.id}:${l.message.replace(/[\r\n]+/g, " ").slice(0, 300)}`;
-      l.variantIds.forEach((vid) => add(vid, l.qty, group));
+      if (tray.fixed && l.variantIds.length !== tray.slots) errors.push("tray_incomplete");
+      l.variantIds.forEach((vid) => add(vid, l.qty, group, !!tray.fixed));
     }
   });
 

@@ -90,7 +90,7 @@ export const listProducts = createServerFn({ method: "GET" })
       where.push("(name_ar LIKE ? OR name_en LIKE ? OR desc_ar LIKE ? OR desc_en LIKE ?)");
       params.push(like, like, like, like);
     }
-    const order = data.sort === "new" ? "created_at DESC, id DESC" : "featured DESC, sort, id";
+    const order = data.sort === "new" ? "created_at DESC, id DESC" : "sort, id";
     const rows = await all<ProductRow>(
       `SELECT * FROM products WHERE ${where.join(" AND ")} ORDER BY ${order}`,
       ...params,

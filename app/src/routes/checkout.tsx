@@ -7,7 +7,7 @@ import { toOrderLines, useCart } from "../lib/cart";
 import { useCurrency, useLang, useT } from "../lib/i18n";
 import { getPaymentInfo, getPublicSettings, me, placeOrder, quoteOrder } from "../lib/store.functions";
 import { COUNTRY_CURRENCY, QATAR, SLOTS, money, moneyAs, pick } from "../lib/site";
-import { TRAYS } from "../lib/site";
+import { allTrays } from "../lib/site";
 
 export const Route = createFileRoute("/checkout")({
   loader: async () => {
@@ -304,7 +304,7 @@ function Checkout() {
                     </>
                   ) : (
                     <>
-                      {t("gift_line")}: {pick(lang, TRAYS.find((x) => x.id === l.tray)?.ar ?? "", TRAYS.find((x) => x.id === l.tray)?.en ?? "")}{" "}
+                      {t("gift_line")}: {pick(lang, allTrays({ vip: 1, vvip: 1 }).find((x) => x.id === l.tray)?.ar ?? "", allTrays({ vip: 1, vvip: 1 }).find((x) => x.id === l.tray)?.en ?? "")}{" "}
                       <bdi className="text-muted">({m(l.trayPrice)})</bdi>
                       <span className="block text-xs text-muted">{l.items.map((i) => `${pick(lang, i.name_ar, i.name_en)} ${m(i.price)}`).join(" · ")}</span>
                     </>

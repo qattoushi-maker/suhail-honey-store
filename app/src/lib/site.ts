@@ -42,12 +42,27 @@ export const CATEGORIES: {
   },
 ];
 
-export type TrayId = "small" | "medium" | "large";
-export const TRAYS: { id: TrayId; slots: number; price: number; ar: string; en: string }[] = [
+export type TrayId = "small" | "medium" | "large" | "vip" | "vvip";
+export type Tray = { id: TrayId; slots: number; price: number; ar: string; en: string; fixed?: boolean; sub_ar?: string; sub_en?: string; image?: string };
+
+/** Ordinary boxes: the box price plus the honey inside. */
+export const TRAYS: Tray[] = [
   { id: "small", slots: 2, price: 25, ar: "علبة صغيرة", en: "Small box" },
   { id: "medium", slots: 3, price: 40, ar: "علبة متوسطة", en: "Medium box" },
-  { id: "large", slots: 4, price: 55, ar: "علبة كبيرة", en: "Large box" },
 ];
+
+/** VIP boxes: one set price whatever honey goes in. Prices come from admin Settings (0 = hidden). */
+export function vipTrays(p: { vip: number; vvip: number } | undefined): Tray[] {
+  const out: Tray[] = [];
+  if (p?.vip && p.vip > 0) out.push({ id: "vip", slots: 4, price: p.vip, fixed: true, ar: "صندوق VIP", en: "VIP box", sub_ar: "4 علب من اختيارك بسعر ثابت", sub_en: "4 jars of your choice, one set price", image: "/assets/gift/vip.jpg" });
+  if (p?.vvip && p.vvip > 0) out.push({ id: "vvip", slots: 4, price: p.vvip, fixed: true, ar: "صندوق VVIP", en: "VVIP box", sub_ar: "4 علب من اختيارك في صندوق فاخر بسعر ثابت", sub_en: "4 jars of your choice in a luxury box, one set price", image: "/assets/gift/vvip.jpg" });
+  return out;
+}
+
+/** Every box a gift can use, including old carts that still hold a large box. */
+export function allTrays(p: { vip: number; vvip: number } | undefined): Tray[] {
+  return [...TRAYS, { id: "large", slots: 4, price: 55, ar: "علبة كبيرة", en: "Large box" }, ...vipTrays(p)];
+}
 
 export const ORDER_STATUSES = [
   "new",
@@ -133,6 +148,8 @@ export type PublicSettings = {
   address_en: string;
   /** Categories shown greyed out with "coming soon"; they cannot be ordered. */
   comingSoon: CategoryId[];
+  /** Set prices of the VIP gift boxes (0 hides a box). */
+  giftVip: { vip: number; vvip: number };
 };
 
 export type StoreSettings = PublicSettings & { lowStock: number };
@@ -162,6 +179,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   address_ar: "سوق واقف الوكرة، قطر",
   address_en: "Souq Waqif Al Wakrah, Qatar",
   comingSoon: ["beauty", "special"],
+  giftVip: { vip: 0, vvip: 0 },
   lowStock: 5,
 };
 

@@ -39,7 +39,7 @@ import {
   type StoreSettings,
 } from "../lib/site";
 import { Btn, Card, Empty, L, Skeleton, Stat, aInput, downloadCsv, fmtDate, useA } from "./admin-ui";
-import { adminGetComingSoon, adminKeysStatus, adminPayLink, adminSaveKeys, adminSetComingSoon, adminTestEmail } from "../lib/admin.functions";
+import { adminDeleteProduct, adminGetComingSoon, adminKeysStatus, adminReorderProducts, adminPayLink, adminSaveKeys, adminSetComingSoon, adminTestEmail } from "../lib/admin.functions";
 
 const statusTone: Record<string, string> = {
   new: "bg-gold text-ground",
@@ -437,6 +437,17 @@ export function ProductsTab() {
   const [edit, setEdit] = useState<PDraft | null>(null);
   const [cat, setCat] = useState<"all" | PDraft["category"]>("all");
   const soonQ = useQuery({ queryKey: ["coming-soon"], queryFn: () => adminGetComingSoon() });
+  const [moving, setMoving] = useState(false);
+  const move = async (list: { id: number }[], idx: number, dir: -1 | 1) => {
+    const ids = list.map((p) => p.id);
+    const j = idx + dir;
+    if (j < 0 || j >= ids.length) return;
+    [ids[idx], ids[j]] = [ids[j], ids[idx]];
+    setMoving(true);
+    await adminReorderProducts({ data: { ids } }).catch(() => null);
+    await refetch();
+    setMoving(false);
+  };
   if (edit) return <ProductEditor draft={{ ...edit, category: edit.id ? edit.category : cat === "all" ? edit.category : cat }} onClose={async () => { setEdit(null); await refetch(); }} />;
   const groups = CATEGORIES.filter((c) => cat === "all" || c.id === cat).map((c) => ({ c, items: (data ?? []).filter((p) => p.category === c.id) }));
   return (
@@ -476,8 +487,9 @@ export function ProductsTab() {
           </div>
           {items.length ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {items.map((p) => (
-            <button key={p.id} type="button" onClick={() => setEdit(toDraft(p))} className={`flex gap-3 rounded-2xl border border-gold/15 bg-navy p-3 text-start hover:border-gold/50 ${p.active ? "" : "opacity-50"}`}>
+          {items.map((p, idx) => (
+            <div key={p.id} className="relative">
+            <button type="button" onClick={() => setEdit(toDraft(p))} className={`flex w-full gap-3 rounded-2xl border border-gold/15 bg-navy p-3 pe-12 text-start hover:border-gold/50 ${p.active ? "" : "opacity-50"}`}>
               <img src={p.image || "/assets/icons/comb.png"} alt="" width={72} height={72} className="h-18 w-18 shrink-0 rounded-xl bg-blush object-cover" />
               <div className="min-w-0">
                 <p className="truncate font-semibold">{pick(lang, p.name_ar, p.name_en)}</p>
@@ -491,6 +503,11 @@ export function ProductsTab() {
                 </p>
               </div>
             </button>
+            <div className="absolute end-2 top-1/2 flex -translate-y-1/2 flex-col gap-1">
+              <button type="button" disabled={idx === 0 || moving} onClick={() => void move(items, idx, -1)} aria-label={a("تقديم", "Move up")} className="grid h-8 w-8 place-items-center rounded-lg border border-gold/25 text-goldhi hover:bg-gold/10 disabled:opacity-25">▲</button>
+              <button type="button" disabled={idx === items.length - 1 || moving} onClick={() => void move(items, idx, 1)} aria-label={a("تأخير", "Move down")} className="grid h-8 w-8 place-items-center rounded-lg border border-gold/25 text-goldhi hover:bg-gold/10 disabled:opacity-25">▼</button>
+            </div>
+            </div>
           ))}
         </div>
           ) : <Empty text={a("لا توجد منتجات في هذا التصنيف", "No products in this category")} />}
@@ -614,7 +631,28 @@ function ProductEditor({ draft, onClose }: { draft: PDraft; onClose: () => Promi
         </div>
       </Card>
       {err ? <p className="text-sm text-red-300">{err}</p> : null}
-      <Btn onClick={() => void save()} disabled={busy}>{busy ? a("جار الحفظ...", "Saving...") : a("حفظ المنتج", "Save product")}</Btn>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Btn onClick={() => void save()} disabled={busy}>{busy ? a("جار الحفظ...", "Saving...") : a("حفظ المنتج", "Save product")}</Btn>
+        {d.id ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              const name = d.name_ar || d.name_en;
+              if (!window.confirm(a(`حذف «${name}» نهائيا؟ لن يظهر في المتجر ولا في لوحة التحكم، ولا يمكن التراجع.`, `Delete "${name}" for good? It leaves the store and this panel, and cannot be undone.`))) return;
+              setBusy(true);
+              setErr("");
+              const r = await adminDeleteProduct({ data: { id: d.id! } }).catch(() => null);
+              setBusy(false);
+              if (!r?.ok) return setErr(a("تعذر الحذف. الحذف متاح لصاحب المتجر فقط.", "Could not delete. Only the owner can delete products."));
+              await onClose();
+            }}
+            className="rounded-xl border border-red-400/50 px-4 py-2.5 text-sm text-red-200 hover:bg-red-400/10 disabled:opacity-50"
+          >
+            🗑 {a("حذف المنتج", "Delete product")}
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -902,6 +940,13 @@ function SettingsForm({ initial, owner }: { initial: StoreSettings; owner: boole
         <div className="grid gap-3 sm:grid-cols-2">
           <L label={a("عربي", "Arabic")}><input value={s.announcement_ar} onChange={(e) => set("announcement_ar", e.target.value)} className={aInput} /></L>
           <L label={a("إنجليزي", "English")}><input dir="ltr" value={s.announcement_en} onChange={(e) => set("announcement_en", e.target.value)} className={aInput} /></L>
+        </div>
+      </Card>
+      <Card title={a("صناديق VIP للهدايا", "VIP gift boxes")}>
+        <p className="mb-3 text-xs text-muted">{a("سعر ثابت لكل صندوق مهما كانت أنواع العسل الأربعة التي يختارها العميل. اترك السعر 0 لإخفاء الصندوق من صفحة الهدايا.", "One set price per box, whatever four honeys the customer picks. Leave 0 to hide the box from the gift page.")}</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <L label={a("سعر صندوق VIP (ر.ق)", "VIP box price (QAR)")}><input type="number" min={0} value={s.giftVip?.vip ?? 0} onChange={(e) => set("giftVip", { vip: Number(e.target.value), vvip: s.giftVip?.vvip ?? 0 })} className={aInput} /></L>
+          <L label={a("سعر صندوق VVIP (ر.ق)", "VVIP box price (QAR)")}><input type="number" min={0} value={s.giftVip?.vvip ?? 0} onChange={(e) => set("giftVip", { vip: s.giftVip?.vip ?? 0, vvip: Number(e.target.value) })} className={aInput} /></L>
         </div>
       </Card>
       <Card title={a("التوصيل والرسوم", "Delivery and fees")}>

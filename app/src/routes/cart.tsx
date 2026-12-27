@@ -2,7 +2,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { PageTitle } from "../components/store";
 import { lineUnitPrice, useCart } from "../lib/cart";
 import { useLang, useMoney, useT } from "../lib/i18n";
-import { TRAYS, money, pick } from "../lib/site";
+import { allTrays, money, pick } from "../lib/site";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({ meta: [{ title: "السلة | Cart | Suhail" }, { name: "robots", content: "noindex" }] }),
@@ -51,12 +51,12 @@ function CartPage() {
                 ) : (
                   <>
                     <p className="font-display text-xl text-cream">
-                      {t("gift_line")}: {pick(lang, TRAYS.find((x) => x.id === l.tray)?.ar ?? "", TRAYS.find((x) => x.id === l.tray)?.en ?? "")}
+                      {t("gift_line")}: {pick(lang, allTrays({ vip: 1, vvip: 1 }).find((x) => x.id === l.tray)?.ar ?? "", allTrays({ vip: 1, vvip: 1 }).find((x) => x.id === l.tray)?.en ?? "")}
                     </p>
                     <ul className="mt-1 space-y-0.5 text-sm text-muted">
-                      <li className="flex justify-between gap-3"><span>{pick(lang, "سعر العلبة", "Box price")}</span><bdi className="whitespace-nowrap tabular-nums">{fmt(l.trayPrice)}</bdi></li>
+                      <li className="flex justify-between gap-3"><span>{l.tray === "vip" || l.tray === "vvip" ? pick(lang, "السعر الثابت", "Set price") : pick(lang, "سعر العلبة", "Box price")}</span><bdi className="whitespace-nowrap tabular-nums">{fmt(l.trayPrice)}</bdi></li>
                       {l.items.map((i, k) => (
-                        <li key={k} className="flex justify-between gap-3"><span>{pick(lang, i.name_ar, i.name_en)} <bdi className="whitespace-nowrap">({pick(lang, i.label_ar, i.label_en)})</bdi></span><bdi className="whitespace-nowrap tabular-nums">{fmt(i.price)}</bdi></li>
+                        <li key={k} className="flex justify-between gap-3"><span>{pick(lang, i.name_ar, i.name_en)} <bdi className="whitespace-nowrap">({pick(lang, i.label_ar, i.label_en)})</bdi></span><bdi className="whitespace-nowrap tabular-nums">{l.tray === "vip" || l.tray === "vvip" ? pick(lang, "ضمن السعر", "Included") : fmt(i.price)}</bdi></li>
                       ))}
                     </ul>
                     {l.message ? <p className="mt-1 text-sm italic text-cream/70">“{l.message}”</p> : null}

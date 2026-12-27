@@ -4,11 +4,14 @@ import { PageTitle, inputCls } from "../components/store";
 import { useCart, type GiftPiece } from "../lib/cart";
 import { useComingSoon } from "../lib/coming-soon";
 import { useLang, useMoney, useT } from "../lib/i18n";
-import { listProducts } from "../lib/store.functions";
-import { SITE_URL, TRAYS, money, pick, type CategoryId, type TrayId } from "../lib/site";
+import { getPublicSettings, listProducts } from "../lib/store.functions";
+import { SITE_URL, TRAYS, money, pick, vipTrays, type CategoryId, type TrayId } from "../lib/site";
 
 export const Route = createFileRoute("/gift")({
-  loader: () => listProducts({ data: {} }),
+  loader: async () => {
+    const [products, settings] = await Promise.all([listProducts({ data: {} }), getPublicSettings()]);
+    return { products, giftVip: settings?.giftVip ?? { vip: 0, vvip: 0 } };
+  },
   head: () => ({
     meta: [{ title: "اصنع هديتك | Build a gift | Suhail" }, { name: "description", content: "اختر العلبة والمحتويات وبطاقة الإهداء. Build your own honey gift box." }],
   }),
@@ -16,7 +19,8 @@ export const Route = createFileRoute("/gift")({
 });
 
 function GiftBuilder() {
-  const products = Route.useLoaderData();
+  const { products, giftVip } = Route.useLoaderData();
+  const boxes = [...TRAYS, ...vipTrays(giftVip)];
   const t = useT();
   const lang = useLang();
   const fmt = useMoney();
@@ -28,8 +32,9 @@ function GiftBuilder() {
   const [slots, setSlots] = useState<GiftPiece[]>([]);
   const [cat, setCat] = useState<CategoryId>("honey");
   const [message, setMessage] = useState("");
-  const tray = TRAYS.find((x) => x.id === trayId)!;
-  const total = tray.price + slots.reduce((s, p) => s + p.price, 0);
+  const tray = boxes.find((x) => x.id === trayId) ?? boxes[1];
+  const fixed = !!tray.fixed;
+  const total = fixed ? tray.price : tray.price + slots.reduce((s, p) => s + p.price, 0);
   const steps = [t("step_tray"), t("step_items"), t("step_card"), t("step_review")];
 
   const choose = (pid: number) => {
@@ -61,8 +66,8 @@ function GiftBuilder() {
         <div className="mt-10 grid gap-10 pb-48 md:grid-cols-[1.5fr_1fr] md:pb-0">
           <div>
             {step === 0 ? (
-              <div className="grid gap-4 sm:grid-cols-3">
-                {TRAYS.map((x) => (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {boxes.map((x) => (
                   <button
                     key={x.id}
                     type="button"
@@ -70,8 +75,9 @@ function GiftBuilder() {
                       setTrayId(x.id);
                       setSlots((s) => s.slice(0, x.slots));
                     }}
-                    className={`rounded-2xl border p-6 text-start transition ${x.id === trayId ? "border-gold bg-gold/10" : "border-gold/20 hover:border-gold/50"}`}
+                    className={`relative overflow-hidden rounded-2xl border p-6 text-start transition ${x.id === trayId ? "border-gold bg-gold/10" : "border-gold/20 hover:border-gold/50"} ${x.fixed ? "bg-gradient-to-br from-gold/15 to-transparent" : ""}`}
                   >
+                    {x.fixed ? <span className="absolute end-4 top-4 rounded-full bg-gold px-3 py-1 text-xs font-bold text-ground">{x.id.toUpperCase()}</span> : null}
                     <div className="flex gap-1.5">
                       {Array.from({ length: x.slots }).map((_, i) => (
                         <span key={i} className="h-6 w-6 rounded-full border border-gold/60" />
@@ -79,7 +85,7 @@ function GiftBuilder() {
                     </div>
                     <p className="mt-5 font-display text-2xl text-cream">{pick(lang, x.ar, x.en)}</p>
                     <p className="text-sm text-muted">
-                      {x.slots} {pick(lang, "أماكن", "slots")} · {fmt(x.price)}
+                      {x.fixed ? `${pick(lang, x.sub_ar ?? "", x.sub_en ?? "")} · ${fmt(x.price)}` : `${x.slots} ${pick(lang, "أماكن", "slots")} · ${fmt(x.price)}`}
                     </p>
                   </button>
                 ))}
@@ -110,7 +116,7 @@ function GiftBuilder() {
                         >
                           <img src={p.image} alt="" loading="lazy" width={900} height={900} className="aspect-square w-full rounded-xl bg-blush object-cover transition group-hover:brightness-110" />
                           <p className="mt-2 text-sm text-cream">{pick(lang, p.name_ar, p.name_en)}</p>
-                          <p className="text-xs text-muted">{v ? `${pick(lang, v.label_ar, v.label_en)} · ${fmt(v.price)}` : t("sold_out")}</p>
+                          <p className="text-xs text-muted">{v ? (fixed ? `${pick(lang, v.label_ar, v.label_en)} · ${pick(lang, "ضمن السعر الثابت", "Included")}` : `${pick(lang, v.label_ar, v.label_en)} · ${fmt(v.price)}`) : t("sold_out")}</p>
                         </button>
                       );
                     })}
@@ -141,7 +147,7 @@ function GiftBuilder() {
                   {slots.map((s, i) => (
                     <li key={i} className="flex items-center justify-between py-3 text-sm">
                       <span>{pick(lang, s.name_ar, s.name_en)} ({pick(lang, s.label_ar, s.label_en)})</span>
-                      <span className="tabular-nums">{fmt(s.price)}</span>
+                      <span className="tabular-nums">{fixed ? pick(lang, "ضمن السعر", "Included") : fmt(s.price)}</span>
                     </li>
                   ))}
                   <li className="flex items-center justify-between py-3 font-semibold">
@@ -182,15 +188,15 @@ function GiftBuilder() {
                 </button>
               ) : null}
               {step < 3 ? (
-                <button type="button" disabled={step === 1 && !slots.length} onClick={() => setStep(step + 1)} className="flex-1 rounded-xl bg-cream py-3 font-semibold text-ground disabled:opacity-40">
+                <button type="button" disabled={step === 1 && (!slots.length || (fixed && slots.length < tray.slots))} onClick={() => setStep(step + 1)} className="flex-1 rounded-xl bg-cream py-3 font-semibold text-ground disabled:opacity-40">
                   {t("next")}
                 </button>
               ) : (
                 <button
                   type="button"
-                  disabled={!slots.length}
+                  disabled={!slots.length || (fixed && slots.length < tray.slots)}
                   onClick={() => {
-                    addGift({ tray: tray.id, trayPrice: tray.price, items: slots, message });
+                    addGift({ tray: tray.id, trayPrice: tray.price, items: fixed ? slots.map((s) => ({ ...s, price: 0 })) : slots, message });
                     void navigate({ to: "/cart" });
                   }}
                   className="flex-1 rounded-xl bg-gold py-3 font-semibold text-ground hover:bg-goldhi disabled:opacity-40"
