@@ -445,23 +445,63 @@ export function ProductsTab() {
   const [edit, setEdit] = useState<PDraft | null>(null);
   const [cat, setCat] = useState<"all" | PDraft["category"]>("all");
   const soonQ = useQuery({ queryKey: ["coming-soon"], queryFn: () => adminGetComingSoon() });
-  const [moving, setMoving] = useState(false);
-  const move = async (list: { id: number }[], idx: number, dir: -1 | 1) => {
-    const ids = list.map((p) => p.id);
-    const j = idx + dir;
-    if (j < 0 || j >= ids.length) return;
-    [ids[idx], ids[j]] = [ids[j], ids[idx]];
-    setMoving(true);
-    await adminReorderProducts({ data: { ids } }).catch(() => null);
+  // drag-and-drop ordering: changes stay local until "Save order"
+  const [order, setOrder] = useState<Record<string, number[]>>({});
+  const [dragId, setDragId] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [savedMsg, setSavedMsg] = useState("");
+  const dirty = Object.keys(order).length > 0;
+  const sorted = (catId: string) => {
+    const list = (data ?? []).filter((p) => p.category === catId);
+    const ids = order[catId];
+    if (!ids) return list;
+    const byId = new Map(list.map((p) => [p.id, p]));
+    return ids.map((id) => byId.get(id)).filter((p): p is (typeof list)[number] => !!p);
+  };
+  const startDrag = (e: React.PointerEvent, catId: string, id: number) => {
+    e.preventDefault();
+    setDragId(id);
+    setSavedMsg("");
+    const move = (ev: PointerEvent) => {
+      const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest("[data-pid]") as HTMLElement | null;
+      if (!el || el.dataset.cat !== catId) return;
+      const over = Number(el.dataset.pid);
+      if (over === id) return;
+      setOrder((o) => {
+        const ids = (o[catId] ?? sorted(catId).map((p) => p.id)).slice();
+        const from = ids.indexOf(id);
+        const to = ids.indexOf(over);
+        if (from < 0 || to < 0) return o;
+        ids.splice(from, 1);
+        ids.splice(to, 0, id);
+        return { ...o, [catId]: ids };
+      });
+    };
+    const end = () => {
+      setDragId(null);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  };
+  const saveOrder = async () => {
+    setSaving(true);
+    for (const ids of Object.values(order)) await adminReorderProducts({ data: { ids } }).catch(() => null);
     await refetch();
-    setMoving(false);
+    setOrder({});
+    setSaving(false);
+    setSavedMsg(a("تم حفظ الترتيب ✓", "Order saved ✓"));
   };
   if (edit) return <ProductEditor draft={{ ...edit, category: edit.id ? edit.category : cat === "all" ? edit.category : cat }} onClose={async () => { setEdit(null); await refetch(); }} />;
-  const groups = CATEGORIES.filter((c) => cat === "all" || c.id === cat).map((c) => ({ c, items: (data ?? []).filter((p) => p.category === c.id) }));
+  const groups = CATEGORIES.filter((c) => cat === "all" || c.id === cat).map((c) => ({ c, items: sorted(c.id) }));
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <Btn onClick={() => setEdit(toDraft())}>{a("+ منتج جديد", "+ New product")}</Btn>
+        <span className="text-xs text-muted">{a("لتغيير الترتيب: اسحب المنتج من المقبض ⠿ ثم اضغط «حفظ الترتيب»", "To reorder: drag a product by its ⠿ handle, then press “Save order”")}</span>
         <div className="flex flex-wrap gap-1.5 rounded-xl border border-gold/15 bg-navy p-1">
           {([["all", a("الكل", "All")], ...CATEGORIES.map((c) => [c.id, pick(lang, c.ar, c.en)])] as [typeof cat, string][]).map(([id, label]) => (
             <button key={id} type="button" onClick={() => setCat(id)} className={`rounded-lg px-3 py-1.5 text-sm ${cat === id ? "bg-gold font-semibold text-ground" : "text-cream/80 hover:text-goldhi"}`}>
@@ -496,8 +536,9 @@ export function ProductsTab() {
           {items.length ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((p, idx) => (
-            <div key={p.id} className="relative">
-            <button type="button" onClick={() => setEdit(toDraft(p))} className={`flex w-full gap-3 rounded-2xl border border-gold/15 bg-navy p-3 pe-12 text-start hover:border-gold/50 ${p.active ? "" : "opacity-50"}`}>
+            <div key={p.id} data-pid={p.id} data-cat={c.id} className={`relative transition ${dragId === p.id ? "z-10 scale-[1.03] opacity-80 shadow-2xl ring-2 ring-gold rounded-2xl" : ""}`}>
+            <span className="absolute start-2 top-2 z-[1] grid h-6 min-w-6 place-items-center rounded-full bg-gold/90 px-1.5 text-[11px] font-bold text-ground">{idx + 1}</span>
+            <button type="button" onClick={() => dragId === null && setEdit(toDraft(p))} className={`flex w-full gap-3 rounded-2xl border border-gold/15 bg-navy p-3 pe-14 text-start hover:border-gold/50 ${p.active ? "" : "opacity-50"}`}>
               <img src={p.image || "/assets/icons/comb.png"} alt="" width={72} height={72} className="h-18 w-18 shrink-0 rounded-xl bg-blush object-cover" />
               <div className="min-w-0">
                 <p className="truncate font-semibold">{pick(lang, p.name_ar, p.name_en)}</p>
@@ -511,10 +552,16 @@ export function ProductsTab() {
                 </p>
               </div>
             </button>
-            <div className="absolute end-2 top-1/2 flex -translate-y-1/2 flex-col gap-1">
-              <button type="button" disabled={idx === 0 || moving} onClick={() => void move(items, idx, -1)} aria-label={a("تقديم", "Move up")} className="grid h-8 w-8 place-items-center rounded-lg border border-gold/25 text-goldhi hover:bg-gold/10 disabled:opacity-25">▲</button>
-              <button type="button" disabled={idx === items.length - 1 || moving} onClick={() => void move(items, idx, 1)} aria-label={a("تأخير", "Move down")} className="grid h-8 w-8 place-items-center rounded-lg border border-gold/25 text-goldhi hover:bg-gold/10 disabled:opacity-25">▼</button>
-            </div>
+            <span
+              role="button"
+              aria-label={a("اسحب لتغيير الترتيب", "Drag to reorder")}
+              title={a("اسحب لتغيير الترتيب", "Drag to reorder")}
+              onPointerDown={(e) => startDrag(e, c.id, p.id)}
+              style={{ touchAction: "none" }}
+              className="absolute end-2 top-1/2 grid h-12 w-10 -translate-y-1/2 cursor-grab select-none place-items-center rounded-xl border border-gold/25 text-xl text-goldhi hover:bg-gold/10 active:cursor-grabbing"
+            >
+              ⠿
+            </span>
             </div>
           ))}
         </div>
@@ -522,6 +569,21 @@ export function ProductsTab() {
         </section>
         ))
       )}
+      {dirty || savedMsg ? (
+        <div className="sticky bottom-3 z-20 flex flex-wrap items-center gap-3 rounded-2xl border border-gold/40 bg-ground/95 p-3 shadow-2xl backdrop-blur">
+          {dirty ? (
+            <>
+              <span className="text-sm text-cream">{a("غيّرت ترتيب المنتجات، لم يُحفظ بعد.", "You changed the order. Not saved yet.")}</span>
+              <div className="ms-auto flex gap-2">
+                <button type="button" disabled={saving} onClick={() => setOrder({})} className="rounded-xl border border-gold/30 px-4 py-2.5 text-sm text-cream hover:bg-gold/10">{a("إلغاء", "Cancel")}</button>
+                <Btn onClick={() => void saveOrder()} disabled={saving}>{saving ? a("جار الحفظ...", "Saving...") : a("حفظ الترتيب", "Save order")}</Btn>
+              </div>
+            </>
+          ) : (
+            <span className="text-sm text-emerald-200">{savedMsg}</span>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }
