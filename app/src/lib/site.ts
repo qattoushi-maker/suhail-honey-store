@@ -256,6 +256,7 @@ export function waLink(number: string, text: string): string {
 /** Other names people search for, per product (used in titles, keywords and structured data). */
 export const SEO_NAMES: Record<string, string[]> = {
   "p-my071hw8": ["عسل سدر عصيمي", "عسل السدر العصيمي", "عسل عصيمي", "عسل سدر يمني", "عسل السدر اليمني", "Osaimi sidr honey", "Yemeni sidr honey", "Royal sidr honey"],
+  "jijan-honey": ["عسل الجيجان", "عسل جيجان", "عسل الحلاب", "عسل حلاب", "Hallab honey", "عسل سوري", "عسل بري سوري", "عسل شامي", "Jijan honey", "Syrian wild honey"],
   "sidr-honey": ["عسل سدر", "عسل السدر الأصلي", "عسل سدر عماني", "عسل سدر قطر", "Sidr honey", "Sidr honey Qatar", "Omani sidr honey"],
   "samar-honey": ["عسل سمر", "عسل السمر الأصلي", "Samar honey", "Acacia honey", "Samar honey Qatar"],
   "luban-honey": ["عسل لبان", "عسل اللبان العماني", "Frankincense honey", "Luban honey"],

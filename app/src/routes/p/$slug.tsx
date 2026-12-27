@@ -243,7 +243,7 @@ function ProductPage() {
   );
 }
 
-const ARTICLE_FOR: Record<string, string> = { "anzar-turkish-honey": "anzer-honey", "p-my071hw8": "osaimi-sidr-honey", "anzer-honey": "anzer-honey", "wildflower-honey": "wildflower-honey", "american-wildflower-honey": "wildflower-honey", "annual-honey": "annual-honey", "suhail-thyme-blend": "suhail-thyme-blend" };
+const ARTICLE_FOR: Record<string, string> = { "anzar-turkish-honey": "anzer-honey", "p-my071hw8": "osaimi-sidr-honey", "anzer-honey": "anzer-honey", "wildflower-honey": "wildflower-honey", "american-wildflower-honey": "wildflower-honey", "annual-honey": "annual-honey", "suhail-thyme-blend": "suhail-thyme-blend", "jijan-honey": "jijan-honey" };
 
 const ARTICLE_SLUGS = new Set(["sidr-honey", "samar-honey", "luban-honey", "tuf-honey", "sarb-honey", "gum-arabic-honey", "arabic-comb-honey", "sal-honey", "marar-honey", "aloe-honey", "majra-honey", "eucalyptus-honey", "parsley-honey", "arugula-honey"]);
 
