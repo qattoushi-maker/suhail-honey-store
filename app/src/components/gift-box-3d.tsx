@@ -147,7 +147,7 @@ export function GiftBox3D({ kind, size = 1, className = "" }: { kind: Kind; size
             <Face w={104} h={23} t={`translateY(${floorY - 2}px) translateZ(${-D * 0.33}px) rotateX(90deg)`} style={{ backgroundImage: `url(${G}/dipper.webp)`, backgroundSize: "contain", backgroundRepeat: "no-repeat", backgroundPosition: "center", filter: "drop-shadow(0 2px 2px rgba(0,0,0,.35))" }} />
             <Face w={104} h={21} t={`translateY(${floorY - 2}px) translateZ(${D * 0.33}px) rotateX(90deg)`} style={{ backgroundImage: `url(${G}/spoon.webp)`, backgroundSize: "contain", backgroundRepeat: "no-repeat", backgroundPosition: "center", filter: "drop-shadow(0 2px 2px rgba(0,0,0,.35))" }} />
             {vv ? (
-              <Face w={52} h={44} t={`translateY(${floorY - 2}px) rotateX(90deg)`} style={{ backgroundImage: `url(${G}/heart.jpg)`, backgroundSize: "cover", borderRadius: 8 }} />
+              <Face w={62} h={53} t={`translateY(${floorY - 2}px) rotateX(90deg)`} style={{ backgroundImage: `url(${G}/plaque.jpg)`, backgroundSize: "cover", borderRadius: 4 }} />
             ) : (
               <Face w={46} h={46} t={`translateY(${floorY - 1}px) rotateX(90deg)`} style={{ backgroundImage: "url(/assets/brand/logo-gold.png)", backgroundSize: "contain", backgroundRepeat: "no-repeat", backgroundPosition: "center", opacity: 0.75 }} />
             )}

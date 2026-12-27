@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WishlistRouteImport } from './routes/wishlist'
+import { Route as VipGiftsRouteImport } from './routes/vip-gifts'
 import { Route as TrackRouteImport } from './routes/track'
 import { Route as SpecialRequestRouteImport } from './routes/special-request'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
@@ -40,6 +41,11 @@ import { Route as AdminInvoiceNumberRouteImport } from './routes/admin/invoice.$
 const WishlistRoute = WishlistRouteImport.update({
   id: '/wishlist',
   path: '/wishlist',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VipGiftsRoute = VipGiftsRouteImport.update({
+  id: '/vip-gifts',
+  path: '/vip-gifts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TrackRoute = TrackRouteImport.update({
@@ -188,6 +194,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/special-request': typeof SpecialRequestRoute
   '/track': typeof TrackRoute
+  '/vip-gifts': typeof VipGiftsRoute
   '/wishlist': typeof WishlistRoute
   '/api/invoices-export': typeof ApiInvoicesExportRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -217,6 +224,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/special-request': typeof SpecialRequestRoute
   '/track': typeof TrackRoute
+  '/vip-gifts': typeof VipGiftsRoute
   '/wishlist': typeof WishlistRoute
   '/api/invoices-export': typeof ApiInvoicesExportRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -247,6 +255,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/special-request': typeof SpecialRequestRoute
   '/track': typeof TrackRoute
+  '/vip-gifts': typeof VipGiftsRoute
   '/wishlist': typeof WishlistRoute
   '/api/invoices-export': typeof ApiInvoicesExportRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -278,6 +287,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/special-request'
     | '/track'
+    | '/vip-gifts'
     | '/wishlist'
     | '/api/invoices-export'
     | '/blog/$slug'
@@ -307,6 +317,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/special-request'
     | '/track'
+    | '/vip-gifts'
     | '/wishlist'
     | '/api/invoices-export'
     | '/blog/$slug'
@@ -336,6 +347,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/special-request'
     | '/track'
+    | '/vip-gifts'
     | '/wishlist'
     | '/api/invoices-export'
     | '/blog/$slug'
@@ -366,6 +378,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SpecialRequestRoute: typeof SpecialRequestRoute
   TrackRoute: typeof TrackRoute
+  VipGiftsRoute: typeof VipGiftsRoute
   WishlistRoute: typeof WishlistRoute
   ApiInvoicesExportRoute: typeof ApiInvoicesExportRoute
   BlogSlugRoute: typeof BlogSlugRoute
@@ -388,6 +401,13 @@ declare module '@tanstack/react-router' {
       path: '/wishlist'
       fullPath: '/wishlist'
       preLoaderRoute: typeof WishlistRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/vip-gifts': {
+      id: '/vip-gifts'
+      path: '/vip-gifts'
+      fullPath: '/vip-gifts'
+      preLoaderRoute: typeof VipGiftsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/track': {
@@ -590,6 +610,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SpecialRequestRoute: SpecialRequestRoute,
   TrackRoute: TrackRoute,
+  VipGiftsRoute: VipGiftsRoute,
   WishlistRoute: WishlistRoute,
   ApiInvoicesExportRoute: ApiInvoicesExportRoute,
   BlogSlugRoute: BlogSlugRoute,
