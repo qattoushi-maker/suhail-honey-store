@@ -569,8 +569,19 @@ export const getPost = createServerFn({ method: "GET" })
     );
     let productSlug: string | null = null;
     if (post.slug.startsWith("about-")) {
-      const prod = await first<{ slug: string }>("SELECT slug FROM products WHERE slug = ? AND active = 1", post.slug.slice(6));
-      productSlug = prod?.slug ?? null;
+      // Articles whose product lives under another slug (e.g. made by the invoice system).
+      const ALIASES: Record<string, string[]> = {
+        "anzer-honey": ["anzer-honey", "anzar-turkish-honey"],
+        "osaimi-sidr-honey": ["osaimi-sidr-honey", "p-my071hw8"],
+        "wildflower-honey": ["wildflower-honey", "american-wildflower-honey"],
+      };
+      for (const slug of ALIASES[post.slug.slice(6)] ?? [post.slug.slice(6)]) {
+        const prod = await first<{ slug: string }>("SELECT slug FROM products WHERE slug = ? AND active = 1", slug);
+        if (prod) {
+          productSlug = prod.slug;
+          break;
+        }
+      }
     }
     return { post, more, productSlug };
   });

@@ -206,8 +206,8 @@ function ProductPage() {
             <div className="mt-10 border-t border-gold/15 pt-6">
               <h2 className="text-sm font-semibold text-gold">{t("desc")}</h2>
               <p className="mt-3 max-w-[60ch] leading-loose text-cream/85">{pick(lang, p.desc_ar, p.desc_en)}</p>
-              {ARTICLE_SLUGS.has(p.slug) ? (
-                <Link to="/blog/$slug" params={{ slug: `about-${p.slug}` }} className="mt-4 inline-block border-b border-gold pb-0.5 text-sm text-goldhi">
+              {ARTICLE_SLUGS.has(p.slug) || ARTICLE_FOR[p.slug] ? (
+                <Link to="/blog/$slug" params={{ slug: `about-${ARTICLE_FOR[p.slug] ?? p.slug}` }} className="mt-4 inline-block border-b border-gold pb-0.5 text-sm text-goldhi">
                   {pick(lang, `اقرأ عن ${p.name_ar}: مصدره وطعمه وطرق تقديمه`, `Read about ${p.name_en}: source, taste and serving ideas`)}
                 </Link>
               ) : null}
@@ -242,6 +242,8 @@ function ProductPage() {
     </>
   );
 }
+
+const ARTICLE_FOR: Record<string, string> = { "anzar-turkish-honey": "anzer-honey", "p-my071hw8": "osaimi-sidr-honey", "anzer-honey": "anzer-honey", "wildflower-honey": "wildflower-honey", "american-wildflower-honey": "wildflower-honey", "annual-honey": "annual-honey", "suhail-thyme-blend": "suhail-thyme-blend" };
 
 const ARTICLE_SLUGS = new Set(["sidr-honey", "samar-honey", "luban-honey", "tuf-honey", "sarb-honey", "gum-arabic-honey", "arabic-comb-honey", "sal-honey", "marar-honey", "aloe-honey", "majra-honey", "eucalyptus-honey", "parsley-honey", "arugula-honey"]);
 
