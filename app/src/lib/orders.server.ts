@@ -122,6 +122,7 @@ export async function computeQuote(input: QuoteInputT): Promise<Quote> {
       const group = `gift-${i + 1}:${tray.id}:${l.message.replace(/[\r\n]+/g, " ").slice(0, 300)}`;
       if (tray.fixed && l.variantIds.length !== tray.slots) errors.push("tray_incomplete");
       if (tray.fixed && l.variantIds.some((vid) => !is250(byId.get(vid)?.label_en ?? ""))) errors.push("tray_size");
+      if (tray.fixed && new Set(l.variantIds.map((vid) => byId.get(vid)?.product_id)).size !== l.variantIds.length) errors.push("tray_repeat");
       l.variantIds.forEach((vid) => add(vid, l.qty, group, !!tray.fixed));
     }
   });

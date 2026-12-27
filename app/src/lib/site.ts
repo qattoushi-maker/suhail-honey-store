@@ -54,8 +54,8 @@ export const TRAYS: Tray[] = [
 /** VIP boxes: one set price whatever honey goes in. Prices come from admin Settings (0 = hidden). */
 export function vipTrays(p: { vip: number; vvip: number } | undefined): Tray[] {
   const out: Tray[] = [];
-  if (p?.vip && p.vip > 0) out.push({ id: "vip", slots: 4, price: p.vip, fixed: true, ar: "صندوق VIP", en: "VIP box", sub_ar: "4 علب من اختيارك بسعر ثابت", sub_en: "4 jars of your choice, one set price", image: "/assets/gift/vip.jpg" });
-  if (p?.vvip && p.vvip > 0) out.push({ id: "vvip", slots: 4, price: p.vvip, fixed: true, ar: "صندوق VVIP", en: "VVIP box", sub_ar: "4 علب من اختيارك في صندوق فاخر بسعر ثابت", sub_en: "4 jars of your choice in a luxury box, one set price", image: "/assets/gift/vvip.jpg" });
+  if (p?.vip && p.vip > 0) out.push({ id: "vip", slots: 4, price: p.vip, fixed: true, ar: "صندوق VIP", en: "VIP box", sub_ar: "4 أنواع مختلفة من اختيارك بسعر ثابت", sub_en: "4 different honeys of your choice, one set price", image: "/assets/gift/vip.jpg" });
+  if (p?.vvip && p.vvip > 0) out.push({ id: "vvip", slots: 4, price: p.vvip, fixed: true, ar: "صندوق VVIP", en: "VVIP box", sub_ar: "4 أنواع مختلفة من اختيارك في صندوق فاخر بسعر ثابت", sub_en: "4 different honeys of your choice in a luxury box, one set price", image: "/assets/gift/vvip.jpg" });
   return out;
 }
 

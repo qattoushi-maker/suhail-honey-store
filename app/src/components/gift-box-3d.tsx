@@ -35,13 +35,24 @@ export function GiftBox3D({ kind, size = 1, className = "" }: { kind: Kind; size
   const rig = useRef<HTMLDivElement>(null);
   const st = useRef({ a: -35, x: -24, drag: false, lx: 0, ly: 0, idle: 0 });
   const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(0.8);
+  // the whole box always fits its card: scale it from the card's width
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setFit(Math.max(0.45, Math.min(1.6, el.clientWidth / 500))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const k = fit * size;
 
   useEffect(() => {
     const t = window.setTimeout(() => setOpen(true), 900);
     let raf = 0;
     const loop = () => {
       const s = st.current;
-      if (!s.drag && performance.now() > s.idle) s.a += 0.35;
+      if (!s.drag && performance.now() > s.idle) s.a += 0.12;
       if (rig.current) {
         rig.current.style.setProperty("--a", `${s.a}deg`);
         rig.current.style.transform = `translateY(${(HL - HB) / 2}px) rotateX(${s.x}deg) rotateY(var(--a))`;
@@ -91,24 +102,25 @@ export function GiftBox3D({ kind, size = 1, className = "" }: { kind: Kind; size
   const latch = (
     <div style={{ position: "absolute", left: "50%", top: 0, width: 26, height: 14, marginLeft: -13, borderRadius: 2, background: "linear-gradient(180deg,#f3d27a,#b88a2e)", boxShadow: "0 1px 2px rgba(0,0,0,.4)" }} />
   );
-  const floorY = HB - 10;
-  const jarW = 58;
-  const jarH = 53;
-  // two jars on each side, the spoons (and the heart in VVIP) in the middle
+  const floorY = HB - 26;
+  const JW = 46; // square jars
+  const JH = 42;
+  // two jars on each side, the spoons (and the frankincense plaque in VVIP) in the middle
   const xs = [-0.33, -0.33, 0.33, 0.33].map((f) => f * W);
-  const zs = [-0.22, 0.24, -0.22, 0.24].map((f) => f * D);
+  const zs = [-0.24, 0.24, -0.24, 0.24].map((f) => f * D);
 
   return (
     <div
+      ref={wrap}
       className={`relative select-none ${className}`}
-      style={{ height: 260 * size, cursor: "grab", userSelect: "none", WebkitUserSelect: "none", touchAction: "pan-y" }}
+      style={{ height: 330 * k, cursor: "grab", userSelect: "none", WebkitUserSelect: "none", touchAction: "pan-y" }}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
       onPointerCancel={up}
     >
-      <div style={{ position: "absolute", inset: 0, perspective: 900 * size, display: "grid", placeItems: "center" }}>
-        <div style={{ transform: `scale(${size})`, transformStyle: "preserve-3d" }}>
+      <div style={{ position: "absolute", inset: 0, perspective: 1300 * k, display: "grid", placeItems: "center" }}>
+        <div style={{ transform: `translateY(${34 * k}px) scale(${k})`, transformStyle: "preserve-3d" }}>
           <div ref={rig} style={{ position: "relative", width: 0, height: 0, transformStyle: "preserve-3d" }}>
             {/* shadow on the table */}
             <Face w={W + 60} h={D + 60} t={`translateY(${HB + 1}px) rotateX(90deg)`} style={{ background: "radial-gradient(closest-side, rgba(0,0,0,.45), transparent)" }} />
@@ -124,30 +136,26 @@ export function GiftBox3D({ kind, size = 1, className = "" }: { kind: Kind; size
             <Face w={D - 8} h={HB - 10} t={`translateY(${HB / 2 + 5}px) translateX(${-W / 2 + 4}px) rotateY(90deg)`} style={lining} />
             <Face w={D - 8} h={HB - 10} t={`translateY(${HB / 2 + 5}px) translateX(${W / 2 - 4}px) rotateY(-90deg)`} style={lining} />
             <Face w={W - 8} h={D - 8} t={`translateY(${floorY}px) rotateX(90deg)`} style={{ ...lining, filter: "brightness(.85)" }} />
-            {/* the four jars, always turned towards the viewer */}
+            {/* the four square jars, two on each side, as real 3D blocks */}
             {xs.map((x, i) => (
-              <div
-                key={i}
-                style={{
-                  position: "absolute",
-                  left: -jarW / 2,
-                  top: -jarH,
-                  width: jarW,
-                  height: jarH,
-                  transform: `translate3d(${x}px, ${floorY}px, ${zs[i]}px) rotateY(calc(-1 * var(--a)))`,
-                  transformOrigin: "50% 100%",
-                  backgroundImage: `url(${G}/jar.webp)`,
-                  backgroundSize: "contain",
-                  backgroundRepeat: "no-repeat",
-                  backgroundPosition: "bottom center",
-                  filter: "drop-shadow(0 3px 3px rgba(0,0,0,.35))",
-                }}
-              />
+              <div key={i} style={{ position: "absolute", transformStyle: "preserve-3d", transform: `translate3d(${x}px, ${floorY}px, ${zs[i]}px)` }}>
+                {[0, 90, 180, 270].map((r) => (
+                  <Face key={r} w={JW} h={JH} t={`translateY(${-JH / 2}px) rotateY(${r}deg) translateZ(${JW / 2}px)`} style={{ backgroundImage: `url(${G}/jar.webp)`, backgroundSize: "100% 100%", filter: `brightness(${r === 0 ? 1 : r === 180 ? 0.7 : 0.85})` }} />
+                ))}
+                <Face w={JW} h={JW} t={`translateY(${-JH}px) rotateX(90deg)`} style={{ background: "transparent" }}>
+                  <div style={{ position: "absolute", inset: 1, borderRadius: "50%", background: "radial-gradient(circle at 40% 35%, #3a3a3a, #0b0b0b 70%)", boxShadow: "inset 0 0 0 3px #c9a24a, 0 0 0 1px #000" }}>
+                    <img src="/assets/brand/logo-gold.png" alt="" draggable={false} style={{ position: "absolute", left: "50%", top: "50%", height: "55%", transform: "translate(-50%,-50%) rotate(180deg)" }} />
+                  </div>
+                </Face>
+              </div>
             ))}
             <Face w={104} h={23} t={`translateY(${floorY - 2}px) translateZ(${-D * 0.33}px) rotateX(90deg)`} style={{ backgroundImage: `url(${G}/dipper.webp)`, backgroundSize: "contain", backgroundRepeat: "no-repeat", backgroundPosition: "center", filter: "drop-shadow(0 2px 2px rgba(0,0,0,.35))" }} />
             <Face w={104} h={21} t={`translateY(${floorY - 2}px) translateZ(${D * 0.33}px) rotateX(90deg)`} style={{ backgroundImage: `url(${G}/spoon.webp)`, backgroundSize: "contain", backgroundRepeat: "no-repeat", backgroundPosition: "center", filter: "drop-shadow(0 2px 2px rgba(0,0,0,.35))" }} />
             {vv ? (
-              <Face w={62} h={53} t={`translateY(${floorY - 2}px) rotateX(90deg)`} style={{ backgroundImage: `url(${G}/plaque.jpg)`, backgroundSize: "cover", borderRadius: 4 }} />
+              // the frankincense-tree plaque is a real piece, so it gets a few millimetres of thickness
+              [0, 1, 2, 3, 4].map((k) => (
+                <Face key={k} w={66} h={50} t={`translateY(${floorY - 1 - k * 1.2}px) rotateX(90deg)`} style={{ backgroundImage: `url(${G}/plaque.webp)`, backgroundSize: "100% 100%", filter: k < 4 ? "brightness(.45)" : "drop-shadow(0 1px 1px rgba(0,0,0,.4))" }} />
+              ))
             ) : (
               <Face w={46} h={46} t={`translateY(${floorY - 1}px) rotateX(90deg)`} style={{ backgroundImage: "url(/assets/brand/logo-gold.png)", backgroundSize: "contain", backgroundRepeat: "no-repeat", backgroundPosition: "center", opacity: 0.75 }} />
             )}

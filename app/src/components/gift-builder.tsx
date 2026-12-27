@@ -32,6 +32,7 @@ export function GiftBuilder({ products, giftVip, vip = false }: { products: Prod
     p?.variants.filter((x) => x.stock > 0 && (!fixed || is250(x.label_en))).sort((a, b) => a.price - b.price)[0];
   const choose = (pid: number) => {
     if (slots.length >= tray.slots) return;
+    if (fixed && slots.some((x) => x.productId === pid)) return; // VIP: one jar of each honey
     const p = products.find((x) => x.id === pid);
     const v = jarFor(p);
     if (!p || !v) return;
@@ -59,7 +60,7 @@ export function GiftBuilder({ products, giftVip, vip = false }: { products: Prod
         <div className="mt-10 grid gap-10 pb-48 md:grid-cols-[1.5fr_1fr] md:pb-0">
           <div>
             {step === 0 ? (
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className={vip ? "grid gap-6 lg:grid-cols-2" : "grid gap-4 sm:grid-cols-2"}>
                 {boxes.map((x) => (
                   <div
                     key={x.id}
@@ -108,13 +109,13 @@ export function GiftBuilder({ products, giftVip, vip = false }: { products: Prod
                         <button
                           key={p.id}
                           type="button"
-                          disabled={!v || slots.length >= tray.slots}
+                          disabled={!v || slots.length >= tray.slots || (fixed && slots.some((x) => x.productId === p.id))}
                           onClick={() => choose(p.id)}
                           className="group text-start disabled:opacity-40"
                         >
                           <img src={p.image} alt="" loading="lazy" width={900} height={900} className="aspect-square w-full rounded-xl bg-blush object-cover transition group-hover:brightness-110" />
                           <p className="mt-2 text-sm text-cream">{pick(lang, p.name_ar, p.name_en)}</p>
-                          <p className="text-xs text-muted">{v ? (fixed ? `${pick(lang, v.label_ar, v.label_en)} · ${pick(lang, "ضمن السعر الثابت", "Included")}` : `${pick(lang, v.label_ar, v.label_en)} · ${fmt(v.price)}`) : t("sold_out")}</p>
+                          <p className="text-xs text-muted">{v ? (fixed ? (slots.some((x) => x.productId === p.id) ? pick(lang, "✓ تمت إضافته (مرة واحدة لكل نوع)", "✓ Added (one of each)") : `${pick(lang, v.label_ar, v.label_en)} · ${pick(lang, "ضمن السعر الثابت", "Included")}`) : `${pick(lang, v.label_ar, v.label_en)} · ${fmt(v.price)}`) : t("sold_out")}</p>
                         </button>
                       );
                     })}
