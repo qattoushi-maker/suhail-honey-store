@@ -1,14 +1,15 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { GiftBox3D } from "./gift-box-3d";
 import { PageTitle, inputCls } from "./store";
 import { useCart, type GiftPiece } from "../lib/cart";
 import { useComingSoon } from "../lib/coming-soon";
-import { useLang, useMoney } from "../lib/i18n";
+import { useLang, useMoney, useT } from "../lib/i18n";
 import type { listProducts } from "../lib/store.functions";
 import { is250, pick, vipTrays, type Tray } from "../lib/site";
 
 type Products = Awaited<ReturnType<typeof listProducts>>;
+const isVBox = (b: Tray) => b.id === "vvip";
 
 /**
  * VIP gifts: two large boxes. Tapping one opens a picker for its 4 jars
@@ -71,7 +72,10 @@ function Picker({ box, products, onClose }: { box: Tray; products: Products; onC
   const [file, setFile] = useState<{ url: string; name: string } | null>(null);
   const [upBusy, setUpBusy] = useState(false);
   const [upErr, setUpErr] = useState("");
-  const msgRef = useRef<HTMLDivElement>(null);
+  const t = useT();
+  const [step, setStep] = useState(0);
+  const steps = isVBox(box) ? [pick(lang, "العسل", "Honey"), t("step_card"), pick(lang, "الشاشة", "Screen")] : [pick(lang, "العسل", "Honey"), t("step_card")];
+  const last = steps.length - 1;
   const isV = box.id === "vvip";
   const linkOk = /^https?:\/\/\S+\.\S+/.test(link.trim());
   const screen = !isV ? "" : screenMode === "link" && linkOk ? link.trim() : screenMode === "file" && file ? file.url : "";
@@ -110,7 +114,7 @@ function Picker({ box, products, onClose }: { box: Tray; products: Products; onC
     if (has(p.id)) return setSlots((s) => s.filter((x) => x.productId !== p.id));
     const v = jar(p);
     if (!v || slots.length >= box.slots) return;
-    if (slots.length + 1 === box.slots) window.setTimeout(() => msgRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+    if (slots.length + 1 === box.slots) window.setTimeout(() => setStep(1), 350); // straight on to the message, like the normal gift
     setSlots((s) => [...s, { variantId: v.id, productId: p.id, name_ar: p.name_ar, name_en: p.name_en, label_ar: v.label_ar, label_en: v.label_en, price: 0, image: p.image }]);
   };
   const full = slots.length === box.slots;
@@ -134,7 +138,17 @@ function Picker({ box, products, onClose }: { box: Tray; products: Products; onC
         </div>
 
         <div className="overflow-y-auto px-5 py-5">
-          <p className="mb-3 font-display text-lg text-goldhi">{pick(lang, `١. اختر ${box.slots} أنواع من العسل`, `1. Choose ${box.slots} honeys`)}</p>
+          <ol className="mb-5 flex flex-wrap gap-2">
+            {steps.map((st, i) => (
+              <li key={st}>
+                <button type="button" onClick={() => (i === 0 || full ? setStep(i) : undefined)} className={`rounded-full border px-4 py-2 text-sm ${i === step ? "border-gold bg-gold text-ground" : i < step ? "border-gold/50 text-goldhi" : "border-gold/15 text-muted"}`}>
+                  {i + 1}. {st}
+                </button>
+              </li>
+            ))}
+          </ol>
+          {step === 0 ? (<>
+          <p className="mb-3 font-display text-lg text-goldhi">{pick(lang, `اختر ${box.slots} أنواع مختلفة من العسل`, `Choose ${box.slots} different honeys`)}</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
             {honeys.map((p) => {
               const v = jar(p);
@@ -156,15 +170,21 @@ function Picker({ box, products, onClose }: { box: Tray; products: Products; onC
               );
             })}
           </div>
-          <div ref={msgRef} className="mt-8 scroll-mt-4 rounded-2xl border border-gold/20 p-4">
-            <label htmlFor="vip-msg" className="mb-1 block font-display text-lg text-goldhi">{pick(lang, "٢. رسالة بطاقة الإهداء", "2. Gift card message")}</label>
-            <p className="mb-3 text-xs text-muted">{pick(lang, "تُكتب على بطاقة داخل الصندوق (اختياري).", "Printed on a card inside the box (optional).")}</p>
-            <textarea id="vip-msg" rows={3} maxLength={300} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={pick(lang, "مثال: كل عام وأنت بخير…", "e.g. Happy Eid…")} className={inputCls} />
-            <p className="mt-1 text-xs text-muted">{message.length}/300</p>
-          </div>
-          {isV ? (
-            <div className="mt-4 rounded-2xl border border-gold/20 p-4">
-              <p className="mb-1 font-display text-lg text-goldhi">{pick(lang, "٣. محتوى شاشة الصندوق", "3. Video for the box screen")}</p>
+          </>) : null}
+          {step === 1 ? (
+            <div className="max-w-xl">
+              <label htmlFor="vip-msg" className="mb-2 block text-sm text-cream/90">{t("gift_msg")}</label>
+              <textarea id="vip-msg" rows={5} maxLength={300} value={message} onChange={(e) => setMessage(e.target.value)} className={inputCls} />
+              <p className="mt-1 text-xs text-muted">{message.length}/300</p>
+              <div className="mt-6 rounded-2xl bg-cream p-8 text-ground">
+                <img src="/assets/brand/logo-gold.png" alt="" width={700} height={850} className="mx-auto h-16 w-auto" />
+                <p className="mt-5 min-h-16 whitespace-pre-wrap text-center font-display text-xl leading-relaxed">{message || pick(lang, "رسالتك تظهر هنا", "Your message appears here")}</p>
+              </div>
+            </div>
+          ) : null}
+          {isV && step === 2 ? (
+            <div className="rounded-2xl border border-gold/20 p-4">
+              <p className="mb-1 font-display text-lg text-goldhi">{pick(lang, "فيديو أو صورة لشاشة الصندوق", "Video or photo for the box screen")}</p>
               <p className="mb-3 text-xs text-muted">{pick(lang, "نضع فيديو أو صورة من اختيارك على الشاشة داخل غطاء الصندوق قبل التسليم (اختياري).", "We load a video or photo of your choice onto the screen in the lid before delivery (optional).")}</p>
               <div className="flex flex-wrap gap-2">
                 {([["none", "بدون", "None"], ["link", "رابط", "Link"], ["file", "رفع ملف", "Upload file"]] as const).map(([m, ar, en]) => (
@@ -190,24 +210,35 @@ function Picker({ box, products, onClose }: { box: Tray; products: Products; onC
           ) : null}
         </div>
 
-        <div className="flex items-center gap-4 border-t border-gold/15 px-5 py-4">
+        <div className="flex items-center gap-3 border-t border-gold/15 px-5 py-4">
           <div className="flex gap-1.5">
             {Array.from({ length: box.slots }).map((_, i) => (
               <span key={i} className={`h-3 w-3 rounded-full ${i < slots.length ? "bg-gold" : "border border-gold/50"}`} />
             ))}
           </div>
           <span className="font-display text-xl text-goldhi">{fmt(box.price)}</span>
-          <button
-            type="button"
-            disabled={!full || upBusy}
-            onClick={() => {
-              addGift({ tray: box.id, trayPrice: box.price, items: slots, message, screen });
-              void navigate({ to: "/cart" });
-            }}
-            className="ms-auto rounded-xl bg-gold px-6 py-3 font-semibold text-ground hover:bg-goldhi disabled:opacity-40"
-          >
-            {full ? pick(lang, "أضف إلى السلة", "Add to cart") : pick(lang, `اختر ${box.slots - slots.length} بعد`, `Pick ${box.slots - slots.length} more`)}
-          </button>
+          <div className="ms-auto flex gap-2">
+            {step > 0 ? (
+              <button type="button" onClick={() => setStep(step - 1)} className="rounded-xl border border-gold/40 px-5 py-3 text-cream hover:bg-gold/10">{t("back")}</button>
+            ) : null}
+            {step < last ? (
+              <button type="button" disabled={!full} onClick={() => setStep(step + 1)} className="rounded-xl bg-cream px-6 py-3 font-semibold text-ground hover:bg-goldhi disabled:opacity-40">
+                {full ? t("next") : pick(lang, `اختر ${box.slots - slots.length} بعد`, `Pick ${box.slots - slots.length} more`)}
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={!full || upBusy}
+                onClick={() => {
+                  addGift({ tray: box.id, trayPrice: box.price, items: slots, message, screen });
+                  void navigate({ to: "/cart" });
+                }}
+                className="rounded-xl bg-gold px-6 py-3 font-semibold text-ground hover:bg-goldhi disabled:opacity-40"
+              >
+                {t("add_gift")}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
