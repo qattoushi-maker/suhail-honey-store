@@ -37,7 +37,7 @@ const appMeta = appMetaJson as AppMeta;
 const TITLE = "سهيل للعسل | عسل سدر وسمر طبيعي في قطر | Suhail Honey";
 const DESCRIPTION =
   "سهيل للعسل (Suhail Honey): عسل عماني وخليجي طبيعي، عسل السدر والسمر واللبان، منتجات تجميل بالعسل وعلب هدايا. توصيل لكل قطر والدفع عند الاستلام.";
-const OG_IMAGE = "/assets/brand/og-dhofar.jpg";
+const OG_IMAGE = "/assets/brand/og-suhail.jpg";
 const TITLE_EN = "Suhail Honey | Natural Sidr & Samar Honey in Qatar | سهيل للعسل";
 const DESCRIPTION_EN =
   "Suhail Honey (سهيل للعسل): pure Omani and Gulf honey, Sidr, Samar and frankincense honey, honey beauty and gift trays. Delivery across Qatar, cash on delivery.";
