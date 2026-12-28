@@ -162,7 +162,7 @@ export function GiftBuilder({ products, giftVip, vip = false }: { products: Prod
           </div>
 
           <aside className="fixed inset-x-0 bottom-0 z-30 rounded-t-2xl border-t border-gold/25 bg-navy p-4 shadow-[0_-10px_30px_rgba(0,0,0,.4)] md:sticky md:top-28 md:h-fit md:rounded-2xl md:border md:p-6 md:shadow-none">
-            {tray.image ? <img src={tray.image} alt="" width={1200} height={900} className="mb-3 hidden aspect-[4/3] w-full rounded-xl object-cover md:block lg:max-w-[320px]" /> : null}
+            {tray.image ? <img src={tray.image} alt="" width={1200} height={900} className="mb-3 hidden aspect-[4/3] w-full rounded-xl object-cover md:block" /> : null}
             <p className="hidden text-sm text-gold md:block">{pick(lang, tray.ar, tray.en)}</p>
             <div className="flex gap-2 overflow-x-auto md:mt-4 md:grid md:grid-cols-2 md:gap-3 md:overflow-visible lg:max-w-[320px]">
               {Array.from({ length: tray.slots }).map((_, i) => {
