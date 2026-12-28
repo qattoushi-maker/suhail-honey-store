@@ -76,7 +76,7 @@ function Corporate() {
       />
       <div className="mx-auto mt-10 grid max-w-7xl gap-10 px-4 pb-20 md:grid-cols-[1fr_1.1fr] md:px-8">
         <div className="space-y-6">
-          <img src="/assets/gift/vip-tile.jpg?v=2" alt={pick(lang, "صناديق هدايا سهيل الفاخرة", "Suhail luxury gift boxes")} width={900} height={990} className="w-full rounded-3xl object-cover" />
+          <img src="/assets/gift/vip-tile.jpg?v=3" alt={pick(lang, "صناديق هدايا سهيل الفاخرة", "Suhail luxury gift boxes")} width={900} height={990} className="w-full rounded-3xl object-cover" />
           <ul className="grid gap-4 sm:grid-cols-2">
             {POINTS.map((p) => (
               <li key={p.ar} className="rounded-2xl border border-gold/20 bg-navy p-4">

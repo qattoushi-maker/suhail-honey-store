@@ -6,7 +6,7 @@ export const LineInput = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("item"), variantId: z.number().int().positive(), qty: z.number().int().min(1).max(50) }),
   z.object({
     kind: z.literal("gift"),
-    tray: z.enum(["small", "medium", "large", "vip", "vvip"]),
+    tray: z.enum(["small", "medium", "large", "vip", "vvip", "vip_custom", "vvip_custom"]),
     variantIds: z.array(z.number().int().positive()).min(1).max(4),
     message: z.string().max(300).default(""),
     screen: z.string().max(500).regex(/^(https?:\/\/\S+|\/api\/gift-media\?id=[a-f0-9]{32})?$/).default(""),
@@ -83,11 +83,12 @@ export async function computeQuote(input: QuoteInputT, customerId: number | null
   const idList = [...ids];
   const marks = idList.map(() => "?").join(",");
   const rows = await all<VRow>(
-    `SELECT v.id, v.product_id, v.label_ar, v.label_en, v.price, v.stock, v.active, p.active AS p_active, p.category, p.name_ar, p.name_en
+    `SELECT v.id, v.product_id, v.label_ar, v.label_en, v.price, v.stock, v.active, p.active AS p_active, p.category, p.name_ar, p.name_en, p.slug
      FROM variants v JOIN products p ON p.id = v.product_id WHERE v.id IN (${marks})`,
     ...idList,
   );
   const byId = new Map(rows.map((r) => [r.id, r]));
+  const slugOf = new Map(rows.map((r) => [r.product_id, (r as VRow & { slug?: string }).slug ?? ""]));
   const errors: string[] = [];
   const items: QuotedItem[] = [];
   const needs: Record<number, number> = {};
@@ -125,10 +126,17 @@ export async function computeQuote(input: QuoteInputT, customerId: number | null
       if (l.variantIds.length > tray.slots) errors.push("tray_overflow");
       traysFee += tray.price * l.qty;
       weight += 0.5 * l.qty;
-      const group = `gift-${i + 1}:${tray.id}:${l.message.replace(/[\r\n]+/g, " ").replace(/\|screen=/g, " ").slice(0, 300)}${tray.id === "vvip" && l.screen ? `|screen=${l.screen}` : ""}`;
-      if (tray.fixed && l.variantIds.length !== tray.slots) errors.push("tray_incomplete");
-      if (tray.fixed && l.variantIds.some((vid) => !is250(byId.get(vid)?.label_en ?? ""))) errors.push("tray_size");
-      if (tray.fixed && new Set(l.variantIds.map((vid) => byId.get(vid)?.product_id)).size !== l.variantIds.length) errors.push("tray_repeat");
+      const group = `gift-${i + 1}:${tray.id}:${l.message.replace(/[\r\n]+/g, " ").replace(/\|screen=/g, " ").slice(0, 300)}${(tray.id === "vvip" || tray.id === "vvip_custom") && l.screen ? `|screen=${l.screen}` : ""}`;
+      const vipBox = tray.fixed || tray.pick4;
+      if (vipBox && l.variantIds.length !== tray.slots) errors.push("tray_incomplete");
+      if (vipBox && l.variantIds.some((vid) => !is250(byId.get(vid)?.label_en ?? ""))) errors.push("tray_size");
+      if (vipBox && new Set(l.variantIds.map((vid) => byId.get(vid)?.product_id)).size !== l.variantIds.length) errors.push("tray_repeat");
+      // the shop fixes what goes in each VIP box: the order must hold exactly those honeys
+      const fixedSet = tray.fixed ? settings.giftVip?.contents?.[tray.id as "vip" | "vvip"] : undefined;
+      if (fixedSet && fixedSet.length === tray.slots) {
+        const slugs = l.variantIds.map((vid) => slugOf.get(byId.get(vid)?.product_id ?? 0) ?? "").sort();
+        if (slugs.join("|") !== [...fixedSet].sort().join("|")) errors.push("tray_contents");
+      }
       l.variantIds.forEach((vid) => add(vid, l.qty, group, !!tray.fixed));
     }
   });

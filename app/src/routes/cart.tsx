@@ -51,7 +51,7 @@ function CartPage() {
                 ) : (
                   <>
                     <p className="font-display text-xl text-cream">
-                      {t("gift_line")}: {pick(lang, allTrays({ vip: 1, vvip: 1 }).find((x) => x.id === l.tray)?.ar ?? "", allTrays({ vip: 1, vvip: 1 }).find((x) => x.id === l.tray)?.en ?? "")}
+                      {t("gift_line")}: {pick(lang, allTrays({ vip: 1, vvip: 1, vip_custom: 1, vvip_custom: 1 }).find((x) => x.id === l.tray)?.ar ?? "", allTrays({ vip: 1, vvip: 1, vip_custom: 1, vvip_custom: 1 }).find((x) => x.id === l.tray)?.en ?? "")}
                     </p>
                     <ul className="mt-1 space-y-0.5 text-sm text-muted">
                       <li className="flex justify-between gap-3"><span>{l.tray === "vip" || l.tray === "vvip" ? pick(lang, "السعر الثابت", "Set price") : pick(lang, "سعر العلبة", "Box price")}</span><bdi className="whitespace-nowrap tabular-nums">{fmt(l.trayPrice)}</bdi></li>

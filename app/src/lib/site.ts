@@ -9,7 +9,7 @@ export type Lang = "ar" | "en";
 
 export type CategoryId = "honey" | "beauty" | "special";
 export type HomeTileId = "honey" | "beauty" | "special" | "vip";
-export const VIP_TILE = { id: "vip" as const, ar: "هدايا قيّمة", en: "VIP gifts", sub_ar: "صناديق VIP وVVIP الفاخرة بسعر ثابت", sub_en: "Luxury VIP and VVIP boxes at one set price", image: "/assets/gift/vip-tile.jpg?v=2" };
+export const VIP_TILE = { id: "vip" as const, ar: "هدايا قيّمة", en: "VIP gifts", sub_ar: "صناديق VIP وVVIP الفاخرة بسعر ثابت", sub_en: "Luxury VIP and VVIP boxes at one set price", image: "/assets/gift/vip-tile.jpg?v=3" };
 
 export const CATEGORIES: {
   id: CategoryId;
@@ -45,8 +45,11 @@ export const CATEGORIES: {
   },
 ];
 
-export type TrayId = "small" | "medium" | "large" | "vip" | "vvip";
-export type Tray = { id: TrayId; slots: number; price: number; ar: string; en: string; fixed?: boolean; sub_ar?: string; sub_en?: string; image?: string };
+export type TrayId = "small" | "medium" | "large" | VipId;
+export type VipId = "vip" | "vvip" | "vip_custom" | "vvip_custom";
+export const VIP_IDS: VipId[] = ["vip", "vvip", "vip_custom", "vvip_custom"];
+/** fixed: one set price, honeys chosen by the shop. pick4: the box price plus four different 250 g honeys the customer chooses. */
+export type Tray = { id: TrayId; slots: number; price: number; ar: string; en: string; fixed?: boolean; pick4?: boolean; sub_ar?: string; sub_en?: string; image?: string };
 
 /** Ordinary boxes: the box price plus the honey inside. */
 export const TRAYS: Tray[] = [
@@ -56,20 +59,35 @@ export const TRAYS: Tray[] = [
 
 /** VIP boxes: one set price whatever honey goes in. Prices come from admin Settings (0 = hidden). */
 export type VipBoxText = { name_ar: string; name_en: string; sub_ar: string; sub_en: string };
-export type GiftVip = { vip: number; vvip: number; text?: Partial<Record<"vip" | "vvip", Partial<VipBoxText>>>; hidden?: Partial<Record<"vip" | "vvip", boolean>> };
-export const VIP_DEFAULTS: Record<"vip" | "vvip", VipBoxText> = {
-  vip: { name_ar: "صندوق VIP", name_en: "VIP box", sub_ar: "4 أنواع مختلفة من اختيارك بسعر ثابت", sub_en: "4 different honeys of your choice, one set price" },
-  vvip: { name_ar: "صندوق VVIP", name_en: "VVIP box", sub_ar: "4 أنواع مختلفة من اختيارك في صندوق فاخر بسعر ثابت", sub_en: "4 different honeys of your choice in a luxury box, one set price" },
+export type GiftVip = {
+  vip: number;
+  vvip: number;
+  /** Box price for the "choose your own honey" VIP and VVIP boxes (the honey is charged on top). */
+  vip_custom?: number;
+  vvip_custom?: number;
+  text?: Partial<Record<VipId, Partial<VipBoxText>>>;
+  hidden?: Partial<Record<VipId, boolean>>;
+  /** The four honeys (product slugs) packed in each box, chosen by the shop. */
+  contents?: Partial<Record<"vip" | "vvip", string[]>>;
 };
+export const VIP_DEFAULTS: Record<VipId, VipBoxText> = {
+  vip: { name_ar: "صندوق VIP", name_en: "VIP box", sub_ar: "أربعة أنواع مختارة من أندر أنواع العسل بسعر ثابت", sub_en: "Four hand-picked rare honeys at a set price" },
+  vvip: { name_ar: "صندوق VVIP", name_en: "VVIP box", sub_ar: "صندوق فاخر بشاشة، فيه أربعة أنواع مختارة بسعر ثابت", sub_en: "A luxury box with a screen, four hand-picked honeys at a set price" },
+  vip_custom: { name_ar: "صندوق VIP على اختيارك", name_en: "VIP box, your choice", sub_ar: "اختر أربعة أنواع من العسل، والسعر حسب اختيارك", sub_en: "Choose four honeys; the price follows your choice" },
+  vvip_custom: { name_ar: "صندوق VVIP على اختيارك", name_en: "VVIP box, your choice", sub_ar: "الصندوق الفاخر بالشاشة، تختار فيه أربعة أنواع والسعر حسب اختيارك", sub_en: "The luxury box with a screen; choose four honeys, the price follows your choice" },
+};
+/** Which physical box (and 3D model) a VIP option uses. */
+export const vipKind = (id: TrayId): "vip" | "vvip" => (id === "vvip" || id === "vvip_custom" ? "vvip" : "vip");
 /** The VIP boxes the shop sells: price above 0 and not hidden in admin. */
 export function vipTrays(p: GiftVip | undefined, opts: { includeHidden?: boolean } = {}): Tray[] {
   const out: Tray[] = [];
-  for (const id of ["vip", "vvip"] as const) {
+  for (const id of VIP_IDS) {
     const price = p?.[id] ?? 0;
     if (!(price > 0)) continue;
     if (p?.hidden?.[id] && !opts.includeHidden) continue;
     const t = { ...VIP_DEFAULTS[id], ...Object.fromEntries(Object.entries(p?.text?.[id] ?? {}).filter(([, v]) => v)) } as VipBoxText;
-    out.push({ id, slots: 4, price, fixed: true, ar: t.name_ar, en: t.name_en, sub_ar: t.sub_ar, sub_en: t.sub_en, image: `/assets/gift/${id}.jpg` });
+    const custom = id.endsWith("_custom");
+    out.push({ id, slots: 4, price, fixed: !custom, pick4: custom, ar: t.name_ar, en: t.name_en, sub_ar: t.sub_ar, sub_en: t.sub_en, image: `/assets/gift/${vipKind(id)}.jpg` });
   }
   return out;
 }

@@ -43,6 +43,9 @@ import {
   VIP_TILE,
   type GiftVip,
   type VipBoxText,
+  type VipId,
+  VIP_IDS,
+  vipKind,
 } from "../lib/site";
 import { Btn, Card, Empty, L, Skeleton, Stat, aInput, downloadCsv, fmtDate, useA } from "./admin-ui";
 import { adminDeleteProduct, adminGetComingSoon, adminKeysStatus, adminReorderProducts, adminPayLink, adminSaveKeys, adminSetComingSoon, adminTestEmail } from "../lib/admin.functions";
@@ -650,16 +653,19 @@ function HomeTilesAdmin() {
 function VipBoxesAdmin() {
   const a = useA();
   const { data, refetch } = useQuery({ queryKey: ["settings"], queryFn: () => adminGetSettings() });
-  const [open, setOpen] = useState<"vip" | "vvip" | null>(null);
-  const [f, setF] = useState<{ price: number; hidden: boolean } & VipBoxText>({ price: 0, hidden: false, ...VIP_DEFAULTS.vip });
+  const [open, setOpen] = useState<VipId | null>(null);
+  const [f, setF] = useState<{ price: number; hidden: boolean; contents: string[] } & VipBoxText>({ price: 0, hidden: false, contents: ["", "", "", ""], ...VIP_DEFAULTS.vip });
+  const prodQ = useQuery({ queryKey: ["products"], queryFn: () => adminProducts() });
+  const honeys = (prodQ.data ?? []).filter((p) => p.category === "honey" && p.active);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const gv: GiftVip = (data as { giftVip?: GiftVip } | undefined)?.giftVip ?? { vip: 0, vvip: 0 };
-  const info = (id: "vip" | "vvip") => ({ ...VIP_DEFAULTS[id], ...Object.fromEntries(Object.entries(gv.text?.[id] ?? {}).filter(([, v]) => v)) }) as VipBoxText;
-  const edit = (id: "vip" | "vvip") => {
+  const info = (id: VipId) => ({ ...VIP_DEFAULTS[id], ...Object.fromEntries(Object.entries(gv.text?.[id] ?? {}).filter(([, v]) => v)) }) as VipBoxText;
+  const edit = (id: VipId) => {
     setMsg("");
     setOpen(id);
-    setF({ price: gv[id] ?? 0, hidden: !!gv.hidden?.[id], ...info(id) });
+    const c = id === "vip" || id === "vvip" ? gv.contents?.[id] ?? [] : [];
+    setF({ price: (gv[id] as number | undefined) ?? 0, hidden: !!gv.hidden?.[id], contents: [0, 1, 2, 3].map((i) => c[i] ?? ""), ...info(id) });
   };
   const save = async () => {
     if (!open) return;
@@ -669,7 +675,12 @@ function VipBoxesAdmin() {
       [open]: Math.max(0, Number(f.price) || 0),
       text: { ...(gv.text ?? {}), [open]: { name_ar: f.name_ar.trim(), name_en: f.name_en.trim(), sub_ar: f.sub_ar.trim(), sub_en: f.sub_en.trim() } },
       hidden: { ...(gv.hidden ?? {}), [open]: f.hidden },
+      contents: open === "vip" || open === "vvip" ? { ...(gv.contents ?? {}), [open]: f.contents.filter(Boolean) } : gv.contents,
     };
+    if ((open === "vip" || open === "vvip") && (f.contents.filter(Boolean).length !== 4 || new Set(f.contents).size !== 4)) {
+      setBusy(false);
+      return setMsg(a("اختر 4 أنواع مختلفة من العسل للصندوق", "Choose 4 different honeys for the box"));
+    }
     const r = await adminSaveGiftVip({ data: next }).catch(() => null);
     setBusy(false);
     if (!r?.ok) return setMsg(a("تعذر الحفظ", "Could not save"));
@@ -684,15 +695,17 @@ function VipBoxesAdmin() {
         <a href="/vip-gifts" target="_blank" rel="noreferrer" className="text-xs text-muted underline">{a("عرض الصفحة", "View page")}</a>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        {(["vip", "vvip"] as const).map((id) => {
+        {VIP_IDS.map((id) => {
           const t = info(id);
-          const off = !(gv[id] > 0) || gv.hidden?.[id];
+          const price = (gv[id] as number | undefined) ?? 0;
+          const custom = id.endsWith("_custom");
+          const off = !(price > 0) || gv.hidden?.[id];
           return (
             <button key={id} type="button" onClick={() => edit(id)} className={`flex gap-3 rounded-2xl border bg-navy p-3 text-start hover:border-gold/60 ${open === id ? "border-gold" : "border-gold/15"} ${off ? "opacity-60" : ""}`}>
-              <img src={`/assets/gift/${id}.jpg`} alt="" width={72} height={72} className="h-18 w-18 shrink-0 rounded-xl object-cover" />
+              <img src={`/assets/gift/${vipKind(id)}.jpg`} alt="" width={72} height={72} className="h-18 w-18 shrink-0 rounded-xl object-cover" />
               <div className="min-w-0">
-                <p className="truncate font-semibold">{t.name_ar} <span className="text-xs text-muted">· {id.toUpperCase()}</span></p>
-                <p className="text-xs text-muted">{gv[id] > 0 ? `${gv[id]} ${a("ر.ق · سعر ثابت · 4 علب 250 غ", "QAR · set price · 4 × 250 g")}` : a("بدون سعر · مخفي", "No price · hidden")}{gv.hidden?.[id] ? ` · ${a("مخفي", "Hidden")}` : ""}</p>
+                <p className="truncate font-semibold">{t.name_ar} <span className="text-xs text-muted">· {custom ? a("اختيار العميل", "Customer picks") : a("سعر ثابت", "Set price")}</span></p>
+                <p className="text-xs text-muted">{price > 0 ? (custom ? `${a("الصندوق", "Box")} ${price} ${a("ر.ق + سعر العسل", "QAR + honey")}` : `${price} ${a("ر.ق · سعر ثابت · 4 علب 250 غ", "QAR · set price · 4 × 250 g")}`) : a("بدون سعر · مخفي", "No price · hidden")}{gv.hidden?.[id] ? ` · ${a("مخفي", "Hidden")}` : ""}</p>
                 <p className="mt-1 line-clamp-2 text-xs text-cream/70">{t.sub_ar}</p>
               </div>
             </button>
@@ -701,19 +714,40 @@ function VipBoxesAdmin() {
       </div>
       {open ? (
         <div className="space-y-3 rounded-2xl border border-gold/20 bg-navy p-4">
-          <p className="font-semibold text-goldhi">{a("تعديل", "Edit")} {open.toUpperCase()}</p>
+          <p className="font-semibold text-goldhi">{a("تعديل", "Edit")} {info(open).name_ar}</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <L label={a("الاسم بالعربي", "Name (Arabic)")}><input value={f.name_ar} maxLength={80} onChange={(e) => setF({ ...f, name_ar: e.target.value })} className={aInput} /></L>
             <L label={a("الاسم بالإنجليزي", "Name (English)")}><input value={f.name_en} maxLength={80} dir="ltr" onChange={(e) => setF({ ...f, name_en: e.target.value })} className={aInput} /></L>
             <L label={a("الوصف بالعربي", "Description (Arabic)")}><textarea rows={3} value={f.sub_ar} maxLength={300} onChange={(e) => setF({ ...f, sub_ar: e.target.value })} className={aInput} /></L>
             <L label={a("الوصف بالإنجليزي", "Description (English)")}><textarea rows={3} value={f.sub_en} maxLength={300} dir="ltr" onChange={(e) => setF({ ...f, sub_en: e.target.value })} className={aInput} /></L>
-            <L label={a("السعر الثابت (ر.ق)", "Set price (QAR)")}><input type="number" min={0} value={f.price} onChange={(e) => setF({ ...f, price: Number(e.target.value) })} className={aInput} /></L>
+            <L label={open.endsWith("_custom") ? a("سعر الصندوق فقط (العسل يحسب فوقه)", "Box price only (honey is added on top)") : a("السعر الثابت (ر.ق)", "Set price (QAR)")}><input type="number" min={0} value={f.price} onChange={(e) => setF({ ...f, price: Number(e.target.value) })} className={aInput} /></L>
             <label className="flex items-center gap-2 self-end pb-3 text-sm text-cream">
               <input type="checkbox" checked={!f.hidden} onChange={(e) => setF({ ...f, hidden: !e.target.checked })} className="h-4 w-4 accent-[#c9a24a]" />
               {a("ظاهر في المتجر", "Shown in the store")}
             </label>
           </div>
-          <p className="text-xs text-muted">{a("السعر 0 يخفي الصندوق. المحتويات دائما 4 أنواع مختلفة بحجم 250 غ.", "A price of 0 hides the box. It always holds 4 different honeys, 250 g each.")}</p>
+          {open === "vip" || open === "vvip" ? <div>
+            <p className="mb-2 text-sm font-semibold text-cream">{a("محتويات الصندوق (ثابتة، العميل لا يغيرها)", "Box contents (fixed, the customer cannot change them)")}</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[0, 1, 2, 3].map((i) => (
+                <L key={i} label={`${a("العلبة", "Jar")} ${i + 1} · 250 ${a("غ", "g")}`}>
+                  <select value={f.contents[i]} onChange={(e) => setF({ ...f, contents: f.contents.map((x, k) => (k === i ? e.target.value : x)) })} className={aInput}>
+                    <option value="">{a("اختر العسل", "Choose honey")}</option>
+                    {honeys.map((p) => {
+                      const v = p.variants.find((x) => /^\s*250\s*g/i.test(x.label_en) && x.active);
+                      const taken = f.contents.some((c, k) => k !== i && c === p.slug);
+                      return (
+                        <option key={p.slug} value={p.slug} disabled={taken || !v}>
+                          {p.name_ar}{!v ? ` (${a("لا يوجد 250 غ", "no 250 g")})` : v.stock <= 0 ? ` (${a("نفد", "out of stock")})` : ` (${a("متوفر", "in stock")} ${v.stock})`}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </L>
+              ))}
+            </div>
+          </div> : null}
+          <p className="text-xs text-muted">{a("السعر 0 يخفي الصندوق. إذا نفد أحد الأنواع الأربعة يظهر الصندوق «غير متوفر حاليا» حتى تضيف كمية أو تغير النوع. الطلب يخصم علبة 250 غ من كل نوع.", "A price of 0 hides the box. If any of the four runs out, the box shows as unavailable until you add stock or swap it. Each order takes one 250 g jar of each.")}</p>
           <div className="flex flex-wrap items-center gap-2">
             <Btn onClick={() => void save()} disabled={busy}>{busy ? a("جار الحفظ...", "Saving...") : a("حفظ الصندوق", "Save box")}</Btn>
             <button type="button" onClick={() => setOpen(null)} className="rounded-xl border border-gold/30 px-4 py-2.5 text-sm text-cream hover:bg-gold/10">{a("إغلاق", "Close")}</button>
