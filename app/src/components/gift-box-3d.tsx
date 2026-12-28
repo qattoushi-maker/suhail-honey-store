@@ -180,7 +180,7 @@ export function GiftBox3D({ kind, size = 1, className = "" }: { kind: Kind; size
               <Face w={W - 8} h={D - 8} t={`translateZ(${D / 2}px) rotateX(-90deg)`} style={lining}>
                 {vv ? (
                   <div style={{ position: "absolute", left: "17%", right: "17%", top: "16%", bottom: "30%", background: "#000", borderRadius: 4, overflow: "hidden", boxShadow: "inset 0 0 0 3px #111" }}>
-                    <video src="/assets/video/suhail-story.mp4" poster={`${G}/screen.jpg`} muted autoPlay loop playsInline style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    <video src="/assets/video/vvip-screen.mp4" poster={`${G}/screen.jpg`} muted autoPlay loop playsInline style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                   </div>
                 ) : (
                   <img src="/assets/brand/logo-gold.png" alt="" draggable={false} style={{ position: "absolute", left: "50%", top: "50%", height: "45%", transform: "translate(-50%,-50%)", opacity: 0.9 }} />
