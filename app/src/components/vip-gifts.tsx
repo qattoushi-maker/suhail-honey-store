@@ -72,7 +72,7 @@ export function VipGifts({ products, giftVip }: { products: Products; giftVip: G
                       <GiftBox3D kind={vipKind(b.id)} size={1.15} />
                     ) : (
                       <div className="relative">
-                        <img src={`/assets/gift/${vipKind(b.id)}-real.jpg?v=1`} alt={pick(lang, b.ar, b.en)} width={1200} height={1200} className="aspect-square w-full object-cover" loading="lazy" />
+                        <img src={`/assets/gift/${vipKind(b.id)}-real.jpg?v=2`} alt={pick(lang, b.ar, b.en)} width={1200} height={1200} className="aspect-square w-full object-cover" loading="lazy" />
                         {vipKind(b.id) === "vvip" ? (
                           // the film plays on the screen inside the lid, as it will in the real box
                           <video src="/assets/video/vvip-screen.mp4" muted autoPlay loop playsInline preload="metadata" aria-hidden="true" className="absolute rounded-[3px] object-cover" style={{ left: "32.96%", top: "20.55%", width: "34.4%", height: "14.45%" }} />
