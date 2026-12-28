@@ -50,6 +50,7 @@ function Checkout() {
   const [giftMessage, setGiftMessage] = useState("");
   const [codeInput, setCodeInput] = useState("");
   const [code, setCode] = useState("");
+  const [usePoints, setUsePoints] = useState(false);
   const [quote, setQuote] = useState<QuoteResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -98,7 +99,7 @@ function Checkout() {
     let live = true;
     const h = setTimeout(async () => {
       try {
-        const q = await quoteOrder({ data: { lines: orderLines, zone, country, giftWrap, code } });
+        const q = await quoteOrder({ data: { lines: orderLines, zone, country, giftWrap, code, usePoints } });
         if (live) setQuote(q);
       } catch {
         if (live) setQuote(null);
@@ -108,7 +109,7 @@ function Checkout() {
       live = false;
       clearTimeout(h);
     };
-  }, [ready, orderLines, zone, country, giftWrap, code]);
+  }, [ready, orderLines, zone, country, giftWrap, code, usePoints]);
 
   if (ready && !lines.length) {
     return (
@@ -162,6 +163,7 @@ function Checkout() {
           lang,
           giftWrap,
           code: quote?.discountCode ? code : "",
+          usePoints: usePoints && (quote?.pointsUsed ?? 0) > 0,
           name,
           phone: `${dialCode} ${localDigits}`,
           email,
@@ -348,11 +350,32 @@ function Checkout() {
             </button>
           </div>
           {discountMsg ? <p className="text-sm text-red-300">{discountMsg}</p> : null}
+          {quote && quote.pointsValuePer100 > 0 ? (
+            customer ? (
+              quote.pointsBalance >= 100 ? (
+                <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-gold/30 bg-gold/5 p-3 text-sm">
+                  <input type="checkbox" checked={usePoints} onChange={(e) => setUsePoints(e.target.checked)} className="h-4 w-4 accent-[#c49a6c]" />
+                  <span>
+                    {pick(lang, `استخدم نقاط سهيل (رصيدك ${quote.pointsBalance} نقطة)`, `Use Suhail points (you have ${quote.pointsBalance})`)}
+                    <span className="block text-xs text-muted">{pick(lang, `كل 100 نقطة = ${quote.pointsValuePer100} ر.ق`, `Every 100 points = QAR ${quote.pointsValuePer100}`)}</span>
+                  </span>
+                </label>
+              ) : (
+                <p className="text-xs text-muted">{pick(lang, `رصيد نقاط سهيل: ${quote.pointsBalance}. تكسب نقاطا على كل طلب يصل إليك، وكل 100 نقطة = ${quote.pointsValuePer100} ر.ق.`, `Suhail points: ${quote.pointsBalance}. You earn points on every delivered order; every 100 points = QAR ${quote.pointsValuePer100}.`)}</p>
+              )
+            ) : (
+              <p className="text-xs text-muted">
+                <Link to="/account" className="text-goldhi underline">{pick(lang, "سجّل دخولك", "Sign in")}</Link>{" "}
+                {pick(lang, `لتجمع نقاط سهيل على طلبك: كل 100 نقطة = ${quote.pointsValuePer100} ر.ق خصم.`, `to earn Suhail points on this order: every 100 points = QAR ${quote.pointsValuePer100} off.`)}
+              </p>
+            )
+          ) : null}
           {quote ? (
             <dl className="space-y-2 border-t border-gold/15 pt-4 text-sm">
               <Row k={t("subtotal")} v={m(quote.subtotal)} />
               {quote.traysFee ? <Row k={`${t("trays_fee")} ${pick(lang, "(ضمن المجموع)", "(included)")}`} v={m(quote.traysFee)} /> : null}
               {quote.discount ? <Row k={`${t("discount")} (${quote.discountCode})`} v={`- ${m(quote.discount)}`} /> : null}
+              {quote.pointsDiscount ? <Row k={pick(lang, `نقاط سهيل (${quote.pointsUsed})`, `Suhail points (${quote.pointsUsed})`)} v={`- ${m(quote.pointsDiscount)}`} /> : null}
               {quote.giftWrapFee ? <Row k={t("wrap_fee")} v={m(quote.giftWrapFee)} /> : null}
               <Row k={isQA ? t("delivery_fee") : pick(lang, `الشحن (${quote.weightKg} كغ)`, `Shipping (${quote.weightKg} kg)`)} v={isQA && !zone ? "..." : quote.deliveryFee ? m(quote.deliveryFee) : t("free")} />
               <div className="flex justify-between border-t border-gold/15 pt-3 text-lg">

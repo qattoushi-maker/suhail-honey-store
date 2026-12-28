@@ -20,6 +20,7 @@ export const QuoteInput = z.object({
   country: z.enum(["QA", "SA", "AE", "KW", "BH", "OM"]).default("QA"),
   giftWrap: z.boolean().default(false),
   code: z.string().max(40).default(""),
+  usePoints: z.boolean().default(false),
 });
 export type QuoteInputT = z.infer<typeof QuoteInput>;
 
@@ -57,6 +58,10 @@ export type Quote = {
   discount: number;
   discountCode: string;
   discountError: string;
+  pointsBalance: number;
+  pointsUsed: number;
+  pointsDiscount: number;
+  pointsValuePer100: number;
   deliveryFee: number;
   deliveryDays: string;
   weightKg: number;
@@ -67,7 +72,7 @@ export type Quote = {
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-export async function computeQuote(input: QuoteInputT): Promise<Quote> {
+export async function computeQuote(input: QuoteInputT, customerId: number | null = null): Promise<Quote> {
   const settings = await getSettings();
   const soonList: string[] = settings.comingSoon ?? [];
   const ids = new Set<number>();
@@ -166,7 +171,22 @@ export async function computeQuote(input: QuoteInputT): Promise<Quote> {
   }
 
   const giftWrapFee = input.giftWrap ? settings.giftWrapFee : 0;
-  const after = subtotal - discount;
+  // Suhail points: spent in blocks of 100, never more than the goods left after the code discount
+  const loyalty = settings.loyalty ?? { enabled: true, perQar: 1, valuePer100: 5 };
+  let pointsBalance = 0;
+  let pointsUsed = 0;
+  let pointsDiscount = 0;
+  if (customerId && loyalty.enabled) {
+    const b = await first<{ p: number | null }>("SELECT SUM(points) AS p FROM loyalty WHERE customer_id = ?", customerId);
+    pointsBalance = Math.max(0, b?.p ?? 0);
+    if (input.usePoints && loyalty.valuePer100 > 0) {
+      const room = Math.max(0, subtotal - discount);
+      const blocks = Math.min(Math.floor(pointsBalance / 100), Math.floor(room / loyalty.valuePer100));
+      pointsUsed = blocks * 100;
+      pointsDiscount = r2(blocks * loyalty.valuePer100);
+    }
+  }
+  const after = subtotal - discount - pointsDiscount;
   let deliveryFee = 0;
   let deliveryDays = "1-3";
   let countryOk = true;
@@ -198,6 +218,10 @@ export async function computeQuote(input: QuoteInputT): Promise<Quote> {
     discount,
     discountCode,
     discountError,
+    pointsBalance,
+    pointsUsed,
+    pointsDiscount,
+    pointsValuePer100: loyalty.enabled ? loyalty.valuePer100 : 0,
     deliveryFee,
     deliveryDays,
     weightKg,

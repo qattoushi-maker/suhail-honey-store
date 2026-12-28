@@ -170,6 +170,8 @@ export type PublicSettings = {
   homeHidden?: HomeTileId[];
   /** Set prices of the VIP gift boxes (0 hides a box). */
   giftVip: GiftVip;
+  /** Suhail points: points per 1 QAR on delivered orders, and QAR value of 100 points. */
+  loyalty?: { enabled: boolean; perQar: number; valuePer100: number };
 };
 
 export type StoreSettings = PublicSettings & { lowStock: number };
@@ -200,6 +202,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   address_en: "Souq Waqif Al Wakrah, Qatar",
   comingSoon: ["beauty", "special"],
   giftVip: { vip: 0, vvip: 0 },
+  loyalty: { enabled: true, perQar: 1, valuePer100: 5 },
   lowStock: 5,
 };
 

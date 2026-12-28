@@ -121,7 +121,8 @@ export const getProduct = createServerFn({ method: "GET" })
 export const quoteOrder = createServerFn({ method: "POST" })
   .inputValidator(QuoteInput)
   .handler(async ({ data }) => {
-    const q = await computeQuote(data);
+    const c = await currentCustomer().catch(() => null);
+    const q = await computeQuote(data, c?.id ?? null);
     return { ...q, needs: undefined };
   });
 
@@ -259,7 +260,8 @@ export const placeOrder = createServerFn({ method: "POST" })
     if (payment === "card" && !cfg) payment = data.country === "QA" ? "cod" : "link";
     if (data.country !== "QA" && payment === "cod") payment = cfg ? "card" : "link";
     if (data.country === "QA" && payment === "link") payment = "cod";
-    const q = await computeQuote(data);
+    const buyer = await currentCustomer().catch(() => null);
+    const q = await computeQuote(data, buyer?.id ?? null);
     if (!q.ok) return { ok: false as const, errors: q.errors };
     if (data.code && !q.discountCode) return { ok: false as const, errors: [`discount:${q.discountError}`] };
 
@@ -303,8 +305,8 @@ export const placeOrder = createServerFn({ method: "POST" })
       data.giftWrap ? 1 : 0,
       data.giftMessage,
       q.subtotal,
-      q.discount,
-      q.discountCode,
+      Math.round((q.discount + q.pointsDiscount) * 100) / 100,
+      q.pointsUsed > 0 ? `${q.discountCode ? `${q.discountCode} + ` : ""}POINTS-${q.pointsUsed}` : q.discountCode,
       q.deliveryFee,
       q.giftWrapFee,
       q.total,
@@ -344,6 +346,7 @@ export const placeOrder = createServerFn({ method: "POST" })
     }
     await run("INSERT INTO order_events (order_id, status, note, by_name) VALUES (?, 'new', '', 'customer')", orderId);
     if (q.discountCode) await run("UPDATE discounts SET used = used + 1 WHERE code = ?", q.discountCode);
+    if (q.pointsUsed > 0 && buyer) await run("INSERT INTO loyalty (customer_id, order_id, points, reason) VALUES (?, ?, ?, 'spend')", buyer.id, orderId, -q.pointsUsed);
     // this customer finished their order, so their started checkout is no longer "left behind"
     await run("UPDATE cart_drafts SET ordered = 1, updated_at = datetime('now') WHERE phone_digits = ? AND ordered = 0", data.phone.replace(/\D/g, "")).catch(() => null);
 
@@ -415,6 +418,20 @@ export const trackOrder = createServerFn({ method: "POST" })
 const Email = z.string().trim().toLowerCase().email().max(120);
 
 export const me = createServerFn({ method: "GET" }).handler(async () => currentCustomer());
+
+/** The signed-in customer's Suhail points. */
+export const myPoints = createServerFn({ method: "GET" }).handler(async () => {
+  const c = await currentCustomer();
+  const s = await getSettings();
+  const cfg = s.loyalty ?? { enabled: true, perQar: 1, valuePer100: 5 };
+  if (!c) return { enabled: cfg.enabled, balance: 0, perQar: cfg.perQar, valuePer100: cfg.valuePer100, history: [] as { points: number; reason: string; created_at: string; number: string | null }[] };
+  const b = await first<{ p: number | null }>("SELECT SUM(points) AS p FROM loyalty WHERE customer_id = ?", c.id);
+  const history = await all<{ points: number; reason: string; created_at: string; number: string | null }>(
+    "SELECT l.points, l.reason, l.created_at, o.number FROM loyalty l LEFT JOIN orders o ON o.id = l.order_id WHERE l.customer_id = ? ORDER BY l.id DESC LIMIT 20",
+    c.id,
+  );
+  return { enabled: cfg.enabled, balance: Math.max(0, b?.p ?? 0), perQar: cfg.perQar, valuePer100: cfg.valuePer100, history };
+});
 
 export const register = createServerFn({ method: "POST" })
   .inputValidator(

@@ -296,6 +296,7 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
         }
       }
       await run("UPDATE orders SET status = ?, updated_at = datetime('now') WHERE id = ?", data.status, o.id);
+      await loyaltyOnStatus(o.id, data.status).catch(() => null);
       await run("INSERT INTO order_events (order_id, status, note, by_name) VALUES (?, ?, ?, ?)", o.id, data.status, data.note, admin.name);
       if (data.status === "delivered" && o.payment === "cod" && !data.payment_status) {
         await run("UPDATE orders SET payment_status = 'paid' WHERE id = ?", o.id);
@@ -305,6 +306,24 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
     if (data.admin_note !== undefined) await run("UPDATE orders SET admin_note = ? WHERE id = ?", data.admin_note, o.id);
     return { ok: true };
   });
+
+/** Suhail points bookkeeping when an order changes status. */
+async function loyaltyOnStatus(orderId: number, status: string) {
+  const o = await first<{ customer_id: number | null; subtotal: number; discount: number }>("SELECT customer_id, subtotal, discount FROM orders WHERE id = ?", orderId);
+  if (!o?.customer_id) return;
+  const s = await getSettings();
+  const cfg = s.loyalty ?? { enabled: true, perQar: 1, valuePer100: 5 };
+  if (status === "delivered" && cfg.enabled) {
+    const pts = Math.floor(Math.max(0, o.subtotal - o.discount) * cfg.perQar);
+    if (pts > 0) await run("INSERT OR IGNORE INTO loyalty (customer_id, order_id, points, reason) VALUES (?, ?, ?, 'earn')", o.customer_id, orderId, pts);
+  }
+  if (status === "cancelled" || status === "returned") {
+    // take back points earned on it, give back points spent on it
+    await run("DELETE FROM loyalty WHERE order_id = ? AND reason = 'earn'", orderId);
+    const spent = await first<{ p: number }>("SELECT -points AS p FROM loyalty WHERE order_id = ? AND reason = 'spend'", orderId);
+    if (spent?.p) await run("INSERT OR IGNORE INTO loyalty (customer_id, order_id, points, reason) VALUES (?, ?, ?, 'refund')", o.customer_id, orderId, spent.p);
+  }
+}
 
 // ---------- customers ----------
 export const adminCustomers = createServerFn({ method: "GET" }).handler(async () => {
@@ -431,6 +450,7 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
       address_en: z.string().max(200),
       comingSoon: z.array(z.enum(["honey", "beauty", "special"])).max(3).default([]),
       homeHidden: z.array(z.enum(["honey", "beauty", "special", "vip"])).max(4).optional(),
+      loyalty: z.object({ enabled: z.boolean(), perQar: z.number().min(0).max(100), valuePer100: z.number().min(0).max(1000) }).optional(),
       giftVip: z.object({ vip: z.number().min(0).max(100000), vvip: z.number().min(0).max(100000), text: z.object({ vip: z.object({ name_ar: z.string().max(80).optional(), name_en: z.string().max(80).optional(), sub_ar: z.string().max(300).optional(), sub_en: z.string().max(300).optional() }).optional(), vvip: z.object({ name_ar: z.string().max(80).optional(), name_en: z.string().max(80).optional(), sub_ar: z.string().max(300).optional(), sub_en: z.string().max(300).optional() }).optional() }).optional(), hidden: z.object({ vip: z.boolean().optional(), vvip: z.boolean().optional() }).optional() }).default({ vip: 0, vvip: 0 }),
       lowStock: z.number().int().min(0).max(1000),
     }),

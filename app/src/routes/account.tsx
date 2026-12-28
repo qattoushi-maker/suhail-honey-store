@@ -3,21 +3,21 @@ import { useState } from "react";
 import { Field, PageTitle, inputCls } from "../components/store";
 import { useWishlist } from "../lib/cart";
 import { useLang, useT } from "../lib/i18n";
-import { login, logout, me, myOrders, register, updateProfile } from "../lib/store.functions";
+import { login, logout, me, myOrders, myPoints, register, updateProfile } from "../lib/store.functions";
 import { STATUS_LABELS, money, pick, type OrderStatus } from "../lib/site";
 
 export const Route = createFileRoute("/account")({
   loader: async () => {
     const customer = await me();
-    const orders = customer ? await myOrders() : [];
-    return { customer, orders };
+    const [orders, points] = customer ? await Promise.all([myOrders(), myPoints()]) : [[], null];
+    return { customer, orders, points };
   },
   head: () => ({ meta: [{ title: "حسابي | Account | Suhail" }, { name: "robots", content: "noindex" }] }),
   component: Account,
 });
 
 function Account() {
-  const { customer, orders } = Route.useLoaderData();
+  const { customer, orders, points } = Route.useLoaderData();
   const t = useT();
   const lang = useLang();
   const router = useRouter();
@@ -51,6 +51,32 @@ function Account() {
           )}
         </section>
         <aside className="space-y-6">
+          {points?.enabled ? (
+            <div className="rounded-2xl border border-gold/30 bg-gold/5 p-5">
+              <p className="text-sm text-goldhi">{pick(lang, "نقاط سهيل", "Suhail points")}</p>
+              <p className="mt-1 font-display text-4xl text-cream tabular-nums">{points.balance}</p>
+              <p className="mt-2 text-sm text-cream/75">
+                {pick(
+                  lang,
+                  `تكسب ${points.perQar} نقطة عن كل ريال في طلباتك بعد وصولها. كل 100 نقطة = ${points.valuePer100} ر.ق خصم تستخدمه في صفحة إتمام الطلب.`,
+                  `You earn ${points.perQar} point per QAR on orders once delivered. Every 100 points = QAR ${points.valuePer100} off, used at checkout.`,
+                )}
+              </p>
+              {points.history.length ? (
+                <ul className="mt-3 space-y-1 text-xs text-muted">
+                  {points.history.map((h, i) => (
+                    <li key={i} className="flex justify-between gap-2">
+                      <span>
+                        {h.reason === "earn" ? pick(lang, "مكتسبة", "Earned") : h.reason === "spend" ? pick(lang, "مستخدمة", "Used") : h.reason === "refund" ? pick(lang, "مستردة", "Returned") : h.reason}
+                        {h.number ? <span dir="ltr"> · {h.number}</span> : null}
+                      </span>
+                      <span className={`tabular-nums ${h.points < 0 ? "text-red-200" : "text-emerald-200"}`} dir="ltr">{h.points > 0 ? `+${h.points}` : h.points}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
           <Profile name={customer.name} phone={customer.phone} email={customer.email} />
           <button
             type="button"

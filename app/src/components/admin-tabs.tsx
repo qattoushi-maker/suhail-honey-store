@@ -1196,6 +1196,19 @@ function SettingsForm({ initial, owner }: { initial: StoreSettings; owner: boole
           <L label={a("سعر صندوق VVIP (ر.ق)", "VVIP box price (QAR)")}><input type="number" min={0} value={s.giftVip?.vvip ?? 0} onChange={(e) => set("giftVip", { ...(s.giftVip ?? { vip: 0, vvip: 0 }), vvip: Number(e.target.value) })} className={aInput} /></L>
         </div>
       </Card>
+      <Card title={a("نقاط سهيل (برنامج الولاء)", "Suhail points (loyalty)")}>
+        <p className="mb-3 text-xs text-muted">{a("العميل المسجل يكسب نقاطا عن كل طلب بعد أن تجعل حالته «تم التوصيل»، ويستخدمها خصما في صفحة إتمام الطلب. الإلغاء أو الإرجاع يسحب النقاط المكتسبة ويعيد المستخدمة.", "Signed-in customers earn points on each order once you mark it Delivered, and spend them as a discount at checkout. Cancelling or returning takes back earned points and gives back spent ones.")}</p>
+        {(() => {
+          const lo = s.loyalty ?? { enabled: true, perQar: 1, valuePer100: 5 };
+          return (
+            <div className="grid gap-4 sm:grid-cols-3">
+              <label className="flex items-center gap-2 text-sm text-cream"><input type="checkbox" checked={lo.enabled} onChange={(e) => set("loyalty", { ...lo, enabled: e.target.checked })} /> {a("البرنامج مفعل", "Programme on")}</label>
+              <L label={a("نقاط لكل 1 ر.ق", "Points per QAR 1")}><input type="number" min={0} step={0.5} value={lo.perQar} onChange={(e) => set("loyalty", { ...lo, perQar: Number(e.target.value) })} className={aInput} /></L>
+              <L label={a("قيمة 100 نقطة (ر.ق)", "Value of 100 points (QAR)")}><input type="number" min={0} value={lo.valuePer100} onChange={(e) => set("loyalty", { ...lo, valuePer100: Number(e.target.value) })} className={aInput} /></L>
+            </div>
+          );
+        })()}
+      </Card>
       <Card title={a("التوصيل والرسوم", "Delivery and fees")}>
         <div className="grid gap-3 sm:grid-cols-3">
           <L label={a("توصيل مجاني فوق (0 لإيقافه)", "Free delivery over (0 = off)")}><input type="number" value={s.freeDeliveryOver} onChange={(e) => set("freeDeliveryOver", Number(e.target.value))} className={aInput} /></L>
