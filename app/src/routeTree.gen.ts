@@ -19,6 +19,7 @@ import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as QuizRouteImport } from './routes/quiz'
 import { Route as InvoicesRouteImport } from './routes/invoices'
 import { Route as GuestRouteImport } from './routes/guest'
+import { Route as GoogleFeedDotxmlRouteImport } from './routes/google-feed[.]xml'
 import { Route as GiftRouteImport } from './routes/gift'
 import { Route as CorporateGiftsRouteImport } from './routes/corporate-gifts'
 import { Route as ContactRouteImport } from './routes/contact'
@@ -88,6 +89,11 @@ const InvoicesRoute = InvoicesRouteImport.update({
 const GuestRoute = GuestRouteImport.update({
   id: '/guest',
   path: '/guest',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GoogleFeedDotxmlRoute = GoogleFeedDotxmlRouteImport.update({
+  id: '/google-feed.xml',
+  path: '/google-feed.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GiftRoute = GiftRouteImport.update({
@@ -199,6 +205,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/corporate-gifts': typeof CorporateGiftsRoute
   '/gift': typeof GiftRoute
+  '/google-feed.xml': typeof GoogleFeedDotxmlRoute
   '/guest': typeof GuestRoute
   '/invoices': typeof InvoicesRoute
   '/quiz': typeof QuizRoute
@@ -231,6 +238,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/corporate-gifts': typeof CorporateGiftsRoute
   '/gift': typeof GiftRoute
+  '/google-feed.xml': typeof GoogleFeedDotxmlRoute
   '/guest': typeof GuestRoute
   '/invoices': typeof InvoicesRoute
   '/quiz': typeof QuizRoute
@@ -264,6 +272,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/corporate-gifts': typeof CorporateGiftsRoute
   '/gift': typeof GiftRoute
+  '/google-feed.xml': typeof GoogleFeedDotxmlRoute
   '/guest': typeof GuestRoute
   '/invoices': typeof InvoicesRoute
   '/quiz': typeof QuizRoute
@@ -298,6 +307,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/corporate-gifts'
     | '/gift'
+    | '/google-feed.xml'
     | '/guest'
     | '/invoices'
     | '/quiz'
@@ -330,6 +340,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/corporate-gifts'
     | '/gift'
+    | '/google-feed.xml'
     | '/guest'
     | '/invoices'
     | '/quiz'
@@ -362,6 +373,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/corporate-gifts'
     | '/gift'
+    | '/google-feed.xml'
     | '/guest'
     | '/invoices'
     | '/quiz'
@@ -395,6 +407,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   CorporateGiftsRoute: typeof CorporateGiftsRoute
   GiftRoute: typeof GiftRoute
+  GoogleFeedDotxmlRoute: typeof GoogleFeedDotxmlRoute
   GuestRoute: typeof GuestRoute
   InvoicesRoute: typeof InvoicesRoute
   QuizRoute: typeof QuizRoute
@@ -490,6 +503,13 @@ declare module '@tanstack/react-router' {
       path: '/guest'
       fullPath: '/guest'
       preLoaderRoute: typeof GuestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/google-feed.xml': {
+      id: '/google-feed.xml'
+      path: '/google-feed.xml'
+      fullPath: '/google-feed.xml'
+      preLoaderRoute: typeof GoogleFeedDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gift': {
@@ -643,6 +663,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   CorporateGiftsRoute: CorporateGiftsRoute,
   GiftRoute: GiftRoute,
+  GoogleFeedDotxmlRoute: GoogleFeedDotxmlRoute,
   GuestRoute: GuestRoute,
   InvoicesRoute: InvoicesRoute,
   QuizRoute: QuizRoute,
