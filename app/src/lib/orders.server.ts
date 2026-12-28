@@ -150,9 +150,11 @@ export async function computeQuote(input: QuoteInputT): Promise<Quote> {
       used: number;
       active: number;
       expires_at: string;
+      starts_at?: string;
     }>("SELECT * FROM discounts WHERE code = ?", code);
     const today = new Date().toISOString().slice(0, 10);
     if (!d || !d.active) discountError = "invalid";
+    else if (d.starts_at && d.starts_at > today) discountError = "not_started";
     else if (d.expires_at && d.expires_at < today) discountError = "expired";
     else if (d.max_uses > 0 && d.used >= d.max_uses) discountError = "used_up";
     else if (subtotal < d.min_subtotal) discountError = `min:${d.min_subtotal}`;

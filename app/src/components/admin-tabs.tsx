@@ -1039,6 +1039,14 @@ export function CustomersTab() {
 }
 
 // ---------------- Discounts ----------------
+/** Seasonal offers. Dates of Ramadan and the two Eids follow the moon, so they are approximate: check them before saving. */
+const SEASONS = [
+  { code: "RAMADAN27", ar: "رمضان 2027", en: "Ramadan 2027", value: 15, start: "2027-02-07", end: "2027-03-09" },
+  { code: "EIDFITR27", ar: "عيد الفطر 2027", en: "Eid al-Fitr 2027", value: 20, start: "2027-03-09", end: "2027-03-14" },
+  { code: "EIDADHA27", ar: "عيد الأضحى 2027", en: "Eid al-Adha 2027", value: 20, start: "2027-05-14", end: "2027-05-20" },
+  { code: "QATAR27", ar: "اليوم الوطني 2027", en: "National Day 2027", value: 18, start: "2027-12-15", end: "2027-12-19" },
+];
+
 export function DiscountsTab({ owner }: { owner: boolean }) {
   const a = useA();
   const { data, refetch } = useQuery({ queryKey: ["discounts"], queryFn: () => adminDiscounts() });
@@ -1050,7 +1058,7 @@ export function DiscountsTab({ owner }: { owner: boolean }) {
     setErr("");
     try {
       const r = await adminSaveDiscount({
-        data: { id: d.id, code: d.code ?? "", kind: (d.kind as "percent" | "fixed") ?? "percent", value: Number(d.value), min_subtotal: Number(d.min_subtotal ?? 0), max_uses: Number(d.max_uses ?? 0), active: !!d.active, expires_at: d.expires_at ?? "" },
+        data: { id: d.id, code: d.code ?? "", kind: (d.kind as "percent" | "fixed") ?? "percent", value: Number(d.value), min_subtotal: Number(d.min_subtotal ?? 0), max_uses: Number(d.max_uses ?? 0), active: !!d.active, expires_at: d.expires_at ?? "", starts_at: d.starts_at ?? "" },
       });
       if (!r.ok) setErr(a("هذا الكود موجود", "Code already exists"));
       else {
@@ -1077,7 +1085,18 @@ export function DiscountsTab({ owner }: { owner: boolean }) {
             <L label={a("حد أدنى للطلب", "Min order")}><input type="number" value={d.min_subtotal ?? 0} onChange={(e) => setD({ ...d, min_subtotal: Number(e.target.value) })} className={aInput} /></L>
             <L label={a("عدد الاستخدامات (0 بلا حد)", "Max uses (0 = no limit)")}><input type="number" value={d.max_uses ?? 0} onChange={(e) => setD({ ...d, max_uses: Number(e.target.value) })} className={aInput} /></L>
             <L label={a("ينتهي في", "Expires")}><input type="date" value={d.expires_at ?? ""} onChange={(e) => setD({ ...d, expires_at: e.target.value })} className={aInput} /></L>
+            <L label={a("يبدأ في (اختياري)", "Starts (optional)")}><input type="date" value={d.starts_at ?? ""} onChange={(e) => setD({ ...d, starts_at: e.target.value })} className={aInput} /></L>
           </div>
+          {!d.id ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="text-xs text-muted">{a("عروض جاهزة (تملأ الحقول، وأنت تختار النسبة وتحفظ):", "Ready offers (fill the form; you pick the value and save):")}</span>
+              {SEASONS.map((x) => (
+                <button key={x.code} type="button" onClick={() => setD({ ...d, code: x.code, kind: "percent", value: x.value, starts_at: x.start, expires_at: x.end, active: 1, max_uses: 0 })} className="rounded-full border border-gold/30 px-3 py-1 text-xs text-goldhi hover:bg-gold/10">
+                  {a(x.ar, x.en)}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <div className="mt-3 flex items-center gap-4">
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!d.active} onChange={(e) => setD({ ...d, active: e.target.checked ? 1 : 0 })} /> {a("مفعل", "Active")}</label>
             <Btn onClick={() => void save()}>{a("حفظ", "Save")}</Btn>
@@ -1094,7 +1113,7 @@ export function DiscountsTab({ owner }: { owner: boolean }) {
                 <span className={`font-mono ${x.active ? "text-goldhi" : "text-muted line-through"}`} dir="ltr">{x.code}</span>
                 <span>{x.kind === "percent" ? `${x.value}%` : `${x.value} QAR`}</span>
                 <span className="text-muted">{a("استخدم", "Used")} {x.used}{x.max_uses ? `/${x.max_uses}` : ""}</span>
-                <span className="text-muted">{x.expires_at || "-"}</span>
+                <span className="text-muted" dir="ltr">{x.starts_at ? `${x.starts_at} → ` : ""}{x.expires_at || "-"}</span>
                 {owner ? <button type="button" onClick={() => setD(x)} className="text-goldhi underline">{a("تعديل", "Edit")}</button> : null}
               </li>
             ))}

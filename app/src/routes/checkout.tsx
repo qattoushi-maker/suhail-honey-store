@@ -125,6 +125,7 @@ function Checkout() {
     const e = quote.discountError;
     if (e.startsWith("min:")) return pick(lang, `الحد الأدنى للطلب ${e.slice(4)} ر.ق`, `Minimum order QAR ${e.slice(4)}`);
     if (e === "expired") return pick(lang, "انتهت صلاحية الكود", "This code has expired");
+    if (e === "not_started") return pick(lang, "هذا العرض لم يبدأ بعد", "This offer has not started yet");
     if (e === "used_up") return pick(lang, "تم استخدام هذا الكود", "This code has been used");
     return pick(lang, "الكود غير صحيح", "Invalid code");
   })();

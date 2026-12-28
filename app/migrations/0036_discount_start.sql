@@ -1,0 +1,1 @@
+ALTER TABLE discounts ADD COLUMN starts_at TEXT NOT NULL DEFAULT '';

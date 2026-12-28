@@ -322,7 +322,7 @@ export const adminCustomers = createServerFn({ method: "GET" }).handler(async ()
 });
 
 // ---------- discounts ----------
-export type DiscountRow = { id: number; code: string; kind: string; value: number; min_subtotal: number; max_uses: number; used: number; active: number; expires_at: string };
+export type DiscountRow = { id: number; code: string; kind: string; value: number; min_subtotal: number; max_uses: number; used: number; active: number; expires_at: string; starts_at?: string };
 
 export const adminDiscounts = createServerFn({ method: "GET" }).handler(async () => {
   await requireAdmin();
@@ -340,6 +340,7 @@ export const adminSaveDiscount = createServerFn({ method: "POST" })
       max_uses: z.number().int().min(0).default(0),
       active: z.boolean().default(true),
       expires_at: z.string().max(10).default(""),
+      starts_at: z.string().max(10).default(""),
     }),
   )
   .handler(async ({ data }) => {
@@ -348,13 +349,13 @@ export const adminSaveDiscount = createServerFn({ method: "POST" })
     if (clash && clash.id !== data.id) return { ok: false, error: "code_taken" };
     if (data.id) {
       await run(
-        "UPDATE discounts SET code=?, kind=?, value=?, min_subtotal=?, max_uses=?, active=?, expires_at=? WHERE id=?",
-        data.code, data.kind, data.value, data.min_subtotal, data.max_uses, data.active ? 1 : 0, data.expires_at, data.id,
+        "UPDATE discounts SET code=?, kind=?, value=?, min_subtotal=?, max_uses=?, active=?, expires_at=?, starts_at=? WHERE id=?",
+        data.code, data.kind, data.value, data.min_subtotal, data.max_uses, data.active ? 1 : 0, data.expires_at, data.starts_at, data.id,
       );
     } else {
       await run(
-        "INSERT INTO discounts (code, kind, value, min_subtotal, max_uses, active, expires_at) VALUES (?,?,?,?,?,?,?)",
-        data.code, data.kind, data.value, data.min_subtotal, data.max_uses, data.active ? 1 : 0, data.expires_at,
+        "INSERT INTO discounts (code, kind, value, min_subtotal, max_uses, active, expires_at, starts_at) VALUES (?,?,?,?,?,?,?,?)",
+        data.code, data.kind, data.value, data.min_subtotal, data.max_uses, data.active ? 1 : 0, data.expires_at, data.starts_at,
       );
     }
     return { ok: true, error: "" };
