@@ -9,7 +9,7 @@ export type Lang = "ar" | "en";
 
 export type CategoryId = "honey" | "beauty" | "special";
 export type HomeTileId = "honey" | "beauty" | "special" | "vip";
-export const VIP_TILE = { id: "vip" as const, ar: "هدايا قيّمة", en: "VIP gifts", sub_ar: "صناديق VIP وVVIP الفاخرة بسعر ثابت", sub_en: "Luxury VIP and VVIP boxes at one set price", image: "/assets/gift/vip-tile.jpg?v=4" };
+export const VIP_TILE = { id: "vip" as const, ar: "هدايا قيّمة", en: "VIP gifts", sub_ar: "باقة النخبة والباقة الملكية بسعر مميز", sub_en: "The Elite and Royal collections at a special price", image: "/assets/gift/vip-tile.jpg?v=4" };
 
 export const CATEGORIES: {
   id: CategoryId;
@@ -71,8 +71,8 @@ export type GiftVip = {
   contents?: Partial<Record<"vip" | "vvip", string[]>>;
 };
 export const VIP_DEFAULTS: Record<VipId, VipBoxText> = {
-  vip: { name_ar: "صندوق VIP", name_en: "VIP box", sub_ar: "أربعة أنواع مختارة من أندر أنواع العسل بسعر ثابت", sub_en: "Four hand-picked rare honeys at a set price" },
-  vvip: { name_ar: "صندوق VVIP", name_en: "VVIP box", sub_ar: "صندوق فاخر بشاشة، فيه أربعة أنواع مختارة بسعر ثابت", sub_en: "A luxury box with a screen, four hand-picked honeys at a set price" },
+  vip: { name_ar: "باقة النخبة", name_en: "The Elite Collection", sub_ar: "أربعة من أندر أنواع العسل اخترناها لك بعناية، بسعر مميز", sub_en: "Four of our rarest honeys, chosen for you with care, at a special price" },
+  vvip: { name_ar: "الباقة الملكية", name_en: "The Royal Collection", sub_ar: "صندوق فاخر بشاشة، فيه أربعة من أندر أنواع العسل اخترناها لك، بسعر مميز", sub_en: "A luxury box with a screen and four of our rarest honeys, chosen for you, at a special price" },
   vip_custom: { name_ar: "صندوق VIP على اختيارك", name_en: "VIP box, your choice", sub_ar: "اختر أربعة أنواع من العسل، والسعر حسب اختيارك", sub_en: "Choose four honeys; the price follows your choice" },
   vvip_custom: { name_ar: "صندوق VVIP على اختيارك", name_en: "VVIP box, your choice", sub_ar: "الصندوق الفاخر بالشاشة، تختار فيه أربعة أنواع والسعر حسب اختيارك", sub_en: "The luxury box with a screen; choose four honeys, the price follows your choice" },
 };

@@ -45,7 +45,7 @@ export function VipGifts({ products, giftVip }: { products: Products; giftVip: G
     <>
       <PageTitle
         title={pick(lang, "هدايا VIP", "VIP gifts")}
-        sub={pick(lang, "صندوقان فاخران بسعر ثابت، في كل صندوق أربعة أنواع مختارة من أندر أنواع العسل (250 غ لكل نوع).", "Two luxury boxes at a set price, each holding four hand-picked rare honeys (250 g each).")}
+        sub={pick(lang, "صناديق فاخرة تجمع أربعة من أندر أنواع العسل (250 غ لكل نوع): باقات اخترناها لك بسعر مميز، أو صندوق تصممه بنفسك.", "Luxury boxes holding four of our rarest honeys (250 g each): collections we chose for you at a special price, or a box you design yourself.")}
       />
       <div className="mx-auto max-w-7xl px-4 pb-20 md:px-8">
         {boxes.length === 0 ? (
@@ -53,8 +53,8 @@ export function VipGifts({ products, giftVip }: { products: Products; giftVip: G
         ) : (
           <>
           {([
-            [boxes.filter((b) => b.fixed), pick(lang, "صناديق بسعر ثابت", "Set-price boxes"), pick(lang, "نختار لك أربعة من أندر أنواع العسل، والسعر ثابت.", "We choose four of our rarest honeys for you, at one set price.")],
-            [boxes.filter((b) => b.pick4), pick(lang, "صناديق على اختيارك", "Choose your own honey"), pick(lang, "اختر أربعة أنواع بنفسك، والسعر هو سعر الصندوق مع سعر العسل الذي تختاره.", "Pick four honeys yourself; the price is the box plus the honey you choose.")],
+            [boxes.filter((b) => b.fixed), pick(lang, "باقات سهيل بسعر مميز", "Suhail collections at a special price"), pick(lang, "اخترنا لك أربعة من أندر أنواع العسل بعناية.", "Four of our rarest honeys, chosen for you with care.")],
+            [boxes.filter((b) => b.pick4), pick(lang, "صمّم صندوقك", "Design your box"), pick(lang, "اختر أربعة أنواع بنفسك، والسعر هو سعر الصندوق مع سعر العسل الذي تختاره.", "Pick four honeys yourself; the price is the box plus the honey you choose.")],
           ] as const).filter(([list]) => list.length).map(([list, head, note]) => (
           <section key={head} className="mt-10">
           <h2 className="font-display text-2xl text-goldhi md:text-3xl">{head}</h2>
@@ -209,7 +209,7 @@ function Picker({ box, products, fixed, onClose }: { box: Tray; products: Produc
             <p className="text-sm text-muted">
               {custom
                 ? pick(lang, `اختر ${box.slots} أنواع مختلفة · 250 غ · ${picked.length}/${box.slots}`, `Pick ${box.slots} different honeys · 250 g · ${picked.length}/${box.slots}`)
-                : pick(lang, `${box.slots} أنواع مختارة · 250 غ لكل نوع · سعر ثابت`, `${box.slots} chosen honeys · 250 g each · set price`)}
+                : pick(lang, `${box.slots} أنواع مختارة · 250 غ لكل نوع · سعر مميز`, `${box.slots} chosen honeys · 250 g each · special price`)}
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label={pick(lang, "إغلاق", "Close")} className="grid h-10 w-10 place-items-center rounded-full border border-gold/30 text-cream hover:bg-gold/10">✕</button>
