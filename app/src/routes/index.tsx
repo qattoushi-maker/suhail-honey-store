@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ProductCard } from "../components/store";
 import { useLang, useT } from "../lib/i18n";
@@ -160,12 +160,16 @@ function Home() {
       </section>
 
       {/* Film: the Suhail story */}
-      <section className="mx-auto max-w-6xl px-4 pt-24 md:px-8">
+      <section className="mx-auto max-w-7xl px-4 pt-24 md:px-8">
         <div className="text-center">
-          <p className="text-sm tracking-wide text-goldhi">{lang === "ar" ? "فيلم سهيل" : "The Suhail film"}</p>
+          <p className="text-sm tracking-wide text-goldhi">{lang === "ar" ? "أفلام سهيل" : "Suhail films"}</p>
           <h2 className="mt-2 font-display text-3xl text-cream md:text-4xl">{lang === "ar" ? "من قمم الجبال إلى بيتك" : "From the mountain tops to your home"}</h2>
         </div>
-        <StoryFilm lang={lang} />
+        <div className="mt-8 grid gap-6 md:grid-cols-3">
+          {FILMS.map((f) => (
+            <StoryFilm key={f.src} lang={lang} film={f} />
+          ))}
+        </div>
       </section>
 
       {/* Story: offset editorial with the star numeral */}
@@ -250,7 +254,14 @@ function RailArrow({ dir, onClick }: { dir: 1 | -1; onClick: () => void }) {
 }
 
 
-function StoryFilm({ lang }: { lang: "ar" | "en" }) {
+type Film = { src: string; poster: string; ar: string; en: string; len_ar: string; len_en: string };
+const FILMS: Film[] = [
+  { src: "/assets/video/suhail-story.mp4", poster: "/assets/video/suhail-story.jpg?v=2", ar: "قصة سهيل", en: "The Suhail story", len_ar: "43 ثانية", len_en: "43 sec" },
+  { src: "/assets/video/suhail-dhofar.mp4", poster: "/assets/video/suhail-dhofar.jpg?v=1", ar: "من جبال ظفار", en: "From the Dhofar mountains", len_ar: "46 ثانية", len_en: "46 sec" },
+  { src: "/assets/video/suhail-bee-journey.mp4", poster: "/assets/video/suhail-bee-journey.jpg?v=1", ar: "رحلة نحلة", en: "A bee's journey", len_ar: "دقيقة و42 ثانية", len_en: "1 min 42 sec" },
+];
+
+function StoryFilm({ lang, film }: { lang: "ar" | "en"; film: Film }) {
   const ref = useRef<HTMLVideoElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -266,14 +277,23 @@ function StoryFilm({ lang }: { lang: "ar" | "en" }) {
     setTilt({ rx: (0.5 - y) * 10, ry: (x - 0.5) * 14, gx: x * 100, gy: y * 100, on: true });
   };
   const reset = () => setTilt({ rx: 0, ry: 0, gx: 50, gy: 50, on: false });
+  // only one film plays at a time
+  useEffect(() => {
+    const other = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== film.src && ref.current && !ref.current.paused) ref.current.pause();
+    };
+    window.addEventListener("suhail-film", other);
+    return () => window.removeEventListener("suhail-film", other);
+  }, [film.src]);
   const play = () => {
+    window.dispatchEvent(new CustomEvent("suhail-film", { detail: film.src }));
     reset();
     setPlaying(true);
     void ref.current?.play();
   };
 
   return (
-    <div className="mt-8 [perspective:1200px]">
+    <figure className="[perspective:1200px]">
       <div
         ref={card}
         onPointerMove={onMove}
@@ -287,12 +307,15 @@ function StoryFilm({ lang }: { lang: "ar" | "en" }) {
       >
         <video
           ref={ref}
-          src="/assets/video/suhail-story.mp4"
-          poster="/assets/video/suhail-story.jpg?v=2"
+          src={film.src}
+          poster={film.poster}
           preload="none"
           playsInline
           controls={playing}
-          onPlay={() => setPlaying(true)}
+          onPlay={() => {
+            setPlaying(true);
+            window.dispatchEvent(new CustomEvent("suhail-film", { detail: film.src }));
+          }}
           onEnded={() => setPlaying(false)}
           className="aspect-video w-full object-cover"
           style={{
@@ -306,7 +329,7 @@ function StoryFilm({ lang }: { lang: "ar" | "en" }) {
           <button
             type="button"
             onClick={play}
-            aria-label={lang === "ar" ? "تشغيل الفيلم" : "Play the film"}
+            aria-label={lang === "ar" ? `تشغيل ${film.ar}` : `Play ${film.en}`}
             className="group absolute inset-0 grid cursor-pointer place-items-center bg-gradient-to-t from-ground/70 via-transparent to-transparent"
           >
             <span
@@ -318,17 +341,18 @@ function StoryFilm({ lang }: { lang: "ar" | "en" }) {
               }}
             />
             <span
-              className="grid h-20 w-20 place-items-center rounded-full bg-gold/90 text-ground shadow-xl transition group-hover:scale-110 group-hover:bg-goldhi md:h-24 md:w-24"
+              className="grid h-16 w-16 place-items-center rounded-full bg-gold/90 text-ground shadow-xl transition group-hover:scale-110 group-hover:bg-goldhi md:h-18 md:w-18"
               style={{ transform: `translateZ(60px) translate(${(tilt.gx - 50) * 0.08}px, ${(tilt.gy - 50) * 0.08}px)` }}
             >
-              <svg viewBox="0 0 24 24" className="ms-1 h-9 w-9" fill="currentColor" aria-hidden><path d="M8 5.5v13l11-6.5z" /></svg>
+              <svg viewBox="0 0 24 24" className="ms-1 h-7 w-7" fill="currentColor" aria-hidden><path d="M8 5.5v13l11-6.5z" /></svg>
             </span>
             <span className="absolute bottom-5 text-sm text-cream/90" style={{ transform: "translateZ(40px)" }}>
-              {lang === "ar" ? "شاهد القصة · 43 ثانية" : "Watch the story · 43 sec"}
+              {lang === "ar" ? `شاهد · ${film.len_ar}` : `Watch · ${film.len_en}`}
             </span>
           </button>
         ) : null}
       </div>
-    </div>
+      <figcaption className="mt-3 text-center font-display text-lg text-cream">{lang === "ar" ? film.ar : film.en}</figcaption>
+    </figure>
   );
 }
