@@ -54,7 +54,7 @@ export function VipGifts({ products, giftVip }: { products: Products; giftVip: G
           <>
           {([
             [boxes.filter((b) => b.fixed), pick(lang, "باقات سهيل بسعر مميز", "Suhail collections at a special price"), pick(lang, "اخترنا لك أربعة من أندر أنواع العسل بعناية.", "Four of our rarest honeys, chosen for you with care.")],
-            [boxes.filter((b) => b.pick4), pick(lang, "صمّم صندوقك", "Design your box"), pick(lang, "اختر أربعة أنواع بنفسك، والسعر هو سعر الصندوق مع سعر العسل الذي تختاره.", "Pick four honeys yourself; the price is the box plus the honey you choose.")],
+            [boxes.filter((b) => b.pick4), pick(lang, "على ذوقك", "Your way"), pick(lang, "اختر أربعة أنواع بنفسك، والسعر هو سعر الصندوق مع سعر العسل الذي تختاره.", "Pick four honeys yourself; the price is the box plus the honey you choose.")],
           ] as const).filter(([list]) => list.length).map(([list, head, note]) => (
           <section key={head} className="mt-10">
           <h2 className="font-display text-2xl text-goldhi md:text-3xl">{head}</h2>

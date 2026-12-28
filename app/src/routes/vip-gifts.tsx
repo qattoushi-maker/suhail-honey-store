@@ -8,7 +8,7 @@ export const Route = createFileRoute("/vip-gifts")({
     return { products, giftVip: settings?.giftVip ?? { vip: 0, vvip: 0 } };
   },
   head: () => ({
-    meta: [{ title: "هدايا VIP | VIP gifts | Suhail" }, { name: "description", content: "صناديق هدايا VIP وVVIP فاخرة من سهيل: أربع علب عسل من اختيارك بسعر ثابت. Luxury VIP honey gift boxes." }],
+    meta: [{ title: "هدايا VIP | VIP gifts | Suhail" }, { name: "description", content: "باقة النخبة والباقة الملكية من سهيل بسعر مميز، أو صندوق VIP على ذوقك. Luxury honey gift boxes from Suhail." }],
   }),
   component: () => {
     const d = Route.useLoaderData();
