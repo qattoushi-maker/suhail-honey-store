@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, useT } from "../../lib/i18n";
 import { confirmEmbeddedPayment, orderPayState, startEmbeddedPayment } from "../../lib/store.functions";
 import { money, moneyIn, pick, waLink, type CurrencyCode } from "../../lib/site";
+import { track } from "../../lib/track";
 
 export const Route = createFileRoute("/order/$number")({
   validateSearch: (s: Record<string, unknown>): { pay?: "ok" | "failed" } => ({
@@ -25,7 +26,14 @@ function OrderDone() {
       const raw = window.sessionStorage.getItem("suhail_last_order");
       if (raw) {
         const d = JSON.parse(raw) as { number: string; text: string; whatsapp: string };
-        if (d.number === number) setInfo(d);
+        if (d.number === number) {
+          setInfo(d);
+          const once = `suhail_tracked_${number}`;
+          if (!window.sessionStorage.getItem(once)) {
+            window.sessionStorage.setItem(once, "1");
+            track("purchase", { value: (d as { total?: number }).total ?? 0, order: number });
+          }
+        }
       }
     } catch {
       /* ignore */

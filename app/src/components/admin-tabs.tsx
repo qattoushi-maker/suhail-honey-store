@@ -1196,6 +1196,13 @@ function SettingsForm({ initial, owner }: { initial: StoreSettings; owner: boole
           <L label={a("سعر صندوق VVIP (ر.ق)", "VVIP box price (QAR)")}><input type="number" min={0} value={s.giftVip?.vvip ?? 0} onChange={(e) => set("giftVip", { ...(s.giftVip ?? { vip: 0, vvip: 0 }), vvip: Number(e.target.value) })} className={aInput} /></L>
         </div>
       </Card>
+      <Card title={a("إحصائيات الزوار والإعلانات", "Visitor analytics and ads")}>
+        <p className="mb-3 text-xs text-muted">{a("الصق رقم القياس من Google Analytics (يبدأ بـ G-) ورقم Meta Pixel من مدير الإعلانات في فيسبوك. يبدأ التتبع فور الحفظ: زيارات الصفحات، الإضافة للسلة، بدء الطلب، وإتمام الشراء. اتركهما فارغين لإيقاف التتبع.", "Paste your Google Analytics measurement ID (starts with G-) and your Meta Pixel ID from Facebook Ads Manager. Tracking starts as soon as you save: page views, add to cart, checkout and purchases. Leave empty to turn tracking off.")}</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <L label="Google Analytics 4 (G-XXXXXXX)"><input dir="ltr" value={s.analytics?.ga4 ?? ""} onChange={(e) => set("analytics", { ga4: e.target.value.trim().toUpperCase(), metaPixel: s.analytics?.metaPixel ?? "" })} placeholder="G-XXXXXXXXXX" className={aInput} /></L>
+          <L label="Meta Pixel ID"><input dir="ltr" inputMode="numeric" value={s.analytics?.metaPixel ?? ""} onChange={(e) => set("analytics", { ga4: s.analytics?.ga4 ?? "", metaPixel: e.target.value.replace(/\D/g, "") })} placeholder="1234567890" className={aInput} /></L>
+        </div>
+      </Card>
       <Card title={a("نقاط سهيل (برنامج الولاء)", "Suhail points (loyalty)")}>
         <p className="mb-3 text-xs text-muted">{a("العميل المسجل يكسب نقاطا عن كل طلب بعد أن تجعل حالته «تم التوصيل»، ويستخدمها خصما في صفحة إتمام الطلب. الإلغاء أو الإرجاع يسحب النقاط المكتسبة ويعيد المستخدمة.", "Signed-in customers earn points on each order once you mark it Delivered, and spend them as a discount at checkout. Cancelling or returning takes back earned points and gives back spent ones.")}</p>
         {(() => {

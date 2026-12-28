@@ -8,6 +8,7 @@ import { useCurrency, useLang, useT } from "../lib/i18n";
 import { getPaymentInfo, getPublicSettings, me, placeOrder, quoteOrder, saveCartDraft } from "../lib/store.functions";
 import { COUNTRY_CURRENCY, QATAR, SLOTS, money, moneyAs, pick } from "../lib/site";
 import { allTrays } from "../lib/site";
+import { track } from "../lib/track";
 
 export const Route = createFileRoute("/checkout")({
   loader: async () => {
@@ -69,6 +70,12 @@ function Checkout() {
   }, []);
 
   const orderLines = useMemo(() => toOrderLines(lines), [lines]);
+  const [begun, setBegun] = useState(false);
+  useEffect(() => {
+    if (begun || !ready || !lines.length) return;
+    setBegun(true);
+    track("begin_checkout", { value: lines.reduce((s, l) => s + (l.kind === "item" ? l.price * l.qty : 0), 0) });
+  }, [begun, ready, lines]);
 
   // remember a started checkout, so the shop can remind the customer if it isn't finished
   useEffect(() => {

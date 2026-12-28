@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { mergeWishlist, setWishlist, wishlistIds } from "./store.functions";
 import type { Product, TrayId, Variant } from "./site";
+import { track } from "./track";
 
 export type CartItemLine = {
   key: string;
@@ -102,6 +103,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [flash]);
 
   const addItem = useCallback((p: Product, v: Variant, qty = 1) => {
+    track("add_to_cart", { value: v.price * qty, id: v.sku || `SUHAIL-${v.id}`, name: p.name_en || p.name_ar, qty });
     setLines((cur) => {
       const key = `v${v.id}`;
       const found = cur.find((l) => l.key === key);

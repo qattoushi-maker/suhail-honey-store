@@ -450,6 +450,7 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
       address_en: z.string().max(200),
       comingSoon: z.array(z.enum(["honey", "beauty", "special"])).max(3).default([]),
       homeHidden: z.array(z.enum(["honey", "beauty", "special", "vip"])).max(4).optional(),
+      analytics: z.object({ ga4: z.string().trim().max(30).regex(/^(G-[A-Z0-9]{4,20})?$/), metaPixel: z.string().trim().max(20).regex(/^(\d{6,20})?$/) }).optional(),
       loyalty: z.object({ enabled: z.boolean(), perQar: z.number().min(0).max(100), valuePer100: z.number().min(0).max(1000) }).optional(),
       giftVip: z.object({ vip: z.number().min(0).max(100000), vvip: z.number().min(0).max(100000), text: z.object({ vip: z.object({ name_ar: z.string().max(80).optional(), name_en: z.string().max(80).optional(), sub_ar: z.string().max(300).optional(), sub_en: z.string().max(300).optional() }).optional(), vvip: z.object({ name_ar: z.string().max(80).optional(), name_en: z.string().max(80).optional(), sub_ar: z.string().max(300).optional(), sub_en: z.string().max(300).optional() }).optional() }).optional(), hidden: z.object({ vip: z.boolean().optional(), vvip: z.boolean().optional() }).optional() }).default({ vip: 0, vvip: 0 }),
       lowStock: z.number().int().min(0).max(1000),

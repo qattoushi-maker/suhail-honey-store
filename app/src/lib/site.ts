@@ -172,6 +172,8 @@ export type PublicSettings = {
   giftVip: GiftVip;
   /** Suhail points: points per 1 QAR on delivered orders, and QAR value of 100 points. */
   loyalty?: { enabled: boolean; perQar: number; valuePer100: number };
+  /** Google Analytics 4 measurement id (G-...) and Meta Pixel id. Empty = off. */
+  analytics?: { ga4: string; metaPixel: string };
 };
 
 export type StoreSettings = PublicSettings & { lowStock: number };

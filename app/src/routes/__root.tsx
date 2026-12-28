@@ -16,6 +16,7 @@ import { reportHiggsfieldError } from "../lib/higgsfield-error-reporting";
 import { CartProvider, WishlistProvider } from "../lib/cart";
 import { LangProvider, useT } from "../lib/i18n";
 import { getLang, getPublicSettings, getVisitor } from "../lib/store.functions";
+import { installAnalytics, trackPageView } from "../lib/track";
 import { SITE_URL, type Lang, type PublicSettings } from "../lib/site";
 import { Footer, Header, Toast } from "../components/store";
 import { setLang } from "../lib/store.functions";
@@ -205,6 +206,15 @@ function RootComponent() {
   useEffect(() => {
     if (typeof window !== "undefined" && !window.location.hash) window.scrollTo(0, 0);
   }, [pathname]);
+
+  // Google Analytics / Meta Pixel, only when ids are saved in admin Settings, never on admin pages
+  const ga4 = settings?.analytics?.ga4 ?? "";
+  const pixel = settings?.analytics?.metaPixel ?? "";
+  useEffect(() => {
+    if (isAdmin || (!ga4 && !pixel)) return;
+    installAnalytics(ga4, pixel);
+    trackPageView(pathname);
+  }, [pathname, isAdmin, ga4, pixel]);
 
   useEffect(() => {
     const q = new URL(window.location.href).searchParams.get("lang");
