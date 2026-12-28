@@ -9,7 +9,7 @@ export type Lang = "ar" | "en";
 
 export type CategoryId = "honey" | "beauty" | "special";
 export type HomeTileId = "honey" | "beauty" | "special" | "vip";
-export const VIP_TILE = { id: "vip" as const, ar: "هدايا قيّمة", en: "VIP gifts", sub_ar: "صناديق VIP وVVIP الفاخرة بسعر ثابت", sub_en: "Luxury VIP and VVIP boxes at one set price", image: "/assets/gift/vip-tile.jpg?v=1" };
+export const VIP_TILE = { id: "vip" as const, ar: "هدايا قيّمة", en: "VIP gifts", sub_ar: "صناديق VIP وVVIP الفاخرة بسعر ثابت", sub_en: "Luxury VIP and VVIP boxes at one set price", image: "/assets/gift/vip-tile.jpg?v=2" };
 
 export const CATEGORIES: {
   id: CategoryId;
