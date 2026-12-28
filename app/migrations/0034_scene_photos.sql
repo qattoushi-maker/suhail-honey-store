@@ -1,0 +1,21 @@
+-- A real-life scene photo as the second picture of each honey.
+UPDATE products SET gallery = '/assets/products/aloe-honey-scene.jpg' || CASE WHEN gallery = '' THEN '' ELSE char(10) || gallery END WHERE slug = 'aloe-honey' AND gallery NOT LIKE '%-scene.jpg%';
+UPDATE products SET gallery = '/assets/products/annual-honey-scene.jpg' || CASE WHEN gallery = '' THEN '' ELSE char(10) || gallery END WHERE slug = 'annual-honey' AND gallery NOT LIKE '%-scene.jpg%';
+UPDATE products SET gallery = '/assets/products/anzar-turkish-honey-scene.jpg' || CASE WHEN gallery = '' THEN '' ELSE char(10) || gallery END WHERE slug = 'anzar-turkish-honey' AND gallery NOT LIKE '%-scene.jpg%';
+UPDATE products SET gallery = '/assets/products/arabic-comb-honey-scene.jpg' || CASE WHEN gallery = '' THEN '' ELSE char(10) || gallery END WHERE slug = 'arabic-comb-honey' AND gallery NOT LIKE '%-scene.jpg%';
+UPDATE products SET gallery = '/assets/products/arugula-honey-scene.jpg' || CASE WHEN gallery = '' THEN '' ELSE char(10) || gallery END WHERE slug = 'arugula-honey' AND gallery NOT LIKE '%-scene.jpg%';
+UPDATE products SET gallery = '/assets/products/eucalyptus-honey-scene.jpg' || CASE WHEN gallery = '' THEN '' ELSE char(10) || gallery END WHERE slug = 'eucalyptus-honey' AND gallery NOT LIKE '%-scene.jpg%';
+UPDATE products SET gallery = '/assets/products/gum-arabic-honey-scene.jpg' || CASE WHEN gallery = '' THEN '' ELSE char(10) || gallery END WHERE slug = 'gum-arabic-honey' AND gallery NOT LIKE '%-scene.jpg%';
+UPDATE products SET gallery = '/assets/products/jijan-honey-scene.jpg' || CASE WHEN gallery = '' THEN '' ELSE char(10) || gallery END WHERE slug = 'jijan-honey' AND gallery NOT LIKE '%-scene.jpg%';
+UPDATE products SET gallery = '/assets/products/luban-honey-scene.jpg' || CASE WHEN gallery = '' THEN '' ELSE char(10) || gallery END WHERE slug = 'luban-honey' AND gallery NOT LIKE '%-scene.jpg%';
+UPDATE products SET gallery = '/assets/products/majra-honey-scene.jpg' || CASE WHEN gallery = '' THEN '' ELSE char(10) || gallery END WHERE slug = 'majra-honey' AND gallery NOT LIKE '%-scene.jpg%';
+UPDATE products SET gallery = '/assets/products/marar-honey-scene.jpg' || CASE WHEN gallery = '' THEN '' ELSE char(10) || gallery END WHERE slug = 'marar-honey' AND gallery NOT LIKE '%-scene.jpg%';
+UPDATE products SET gallery = '/assets/products/p-my071hw8-scene.jpg' || CASE WHEN gallery = '' THEN '' ELSE char(10) || gallery END WHERE slug = 'p-my071hw8' AND gallery NOT LIKE '%-scene.jpg%';
+UPDATE products SET gallery = '/assets/products/parsley-honey-scene.jpg' || CASE WHEN gallery = '' THEN '' ELSE char(10) || gallery END WHERE slug = 'parsley-honey' AND gallery NOT LIKE '%-scene.jpg%';
+UPDATE products SET gallery = '/assets/products/sal-honey-scene.jpg' || CASE WHEN gallery = '' THEN '' ELSE char(10) || gallery END WHERE slug = 'sal-honey' AND gallery NOT LIKE '%-scene.jpg%';
+UPDATE products SET gallery = '/assets/products/samar-honey-scene.jpg' || CASE WHEN gallery = '' THEN '' ELSE char(10) || gallery END WHERE slug = 'samar-honey' AND gallery NOT LIKE '%-scene.jpg%';
+UPDATE products SET gallery = '/assets/products/sarb-honey-scene.jpg' || CASE WHEN gallery = '' THEN '' ELSE char(10) || gallery END WHERE slug = 'sarb-honey' AND gallery NOT LIKE '%-scene.jpg%';
+UPDATE products SET gallery = '/assets/products/sidr-honey-scene.jpg' || CASE WHEN gallery = '' THEN '' ELSE char(10) || gallery END WHERE slug = 'sidr-honey' AND gallery NOT LIKE '%-scene.jpg%';
+UPDATE products SET gallery = '/assets/products/suhail-saffron-blend-scene.jpg' || CASE WHEN gallery = '' THEN '' ELSE char(10) || gallery END WHERE slug = 'suhail-saffron-blend' AND gallery NOT LIKE '%-scene.jpg%';
+UPDATE products SET gallery = '/assets/products/tuf-honey-scene.jpg' || CASE WHEN gallery = '' THEN '' ELSE char(10) || gallery END WHERE slug = 'tuf-honey' AND gallery NOT LIKE '%-scene.jpg%';
+UPDATE products SET gallery = '/assets/products/wildflower-honey-scene.jpg' || CASE WHEN gallery = '' THEN '' ELSE char(10) || gallery END WHERE slug = 'wildflower-honey' AND gallery NOT LIKE '%-scene.jpg%';
