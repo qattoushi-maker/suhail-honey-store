@@ -11,7 +11,7 @@ import type { GiftVip } from "../lib/site";
 
 type Products = Awaited<ReturnType<typeof listProducts>>;
 
-export function GiftBuilder({ products, giftVip, vip = false }: { products: Products; giftVip: GiftVip; vip?: boolean }) {
+export function GiftBuilder({ products, giftVip, vip = false, initialSlug }: { products: Products; giftVip: GiftVip; vip?: boolean; initialSlug?: string }) {
   const boxes = vip ? vipTrays(giftVip) : TRAYS;
   const t = useT();
   const lang = useLang();
@@ -21,7 +21,11 @@ export function GiftBuilder({ products, giftVip, vip = false }: { products: Prod
   const { live: liveCats, isSoon } = useComingSoon();
   const [step, setStep] = useState(0);
   const [trayId, setTrayId] = useState<TrayId>(vip ? "vvip" : "medium");
-  const [slots, setSlots] = useState<GiftPiece[]>([]);
+  const [slots, setSlots] = useState<GiftPiece[]>(() => {
+    const p = initialSlug && !vip ? products.find((x) => x.slug === initialSlug) : undefined;
+    const v = p?.variants.filter((x) => x.stock > 0).sort((a, b) => a.price - b.price)[0];
+    return p && v ? [{ variantId: v.id, productId: p.id, name_ar: p.name_ar, name_en: p.name_en, label_ar: v.label_ar, label_en: v.label_en, price: v.price, image: p.image }] : [];
+  });
   const [cat, setCat] = useState<CategoryId>("honey");
   const [message, setMessage] = useState("");
   const tray = boxes.find((x) => x.id === trayId) ?? boxes[0] ?? TRAYS[0];

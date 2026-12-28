@@ -591,7 +591,7 @@ export const sendCorporateRequest = createServerFn({ method: "POST" })
   });
 
 export const claimWelcome = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ email: Email }))
+  .inputValidator(z.object({ email: Email, source: z.enum(["welcome", "quiz"]).default("welcome") }))
   .handler(async ({ data }) => {
     const existing = await first<{ code: string }>("SELECT code FROM subscribers WHERE email = ?", data.email);
     if (existing?.code) {
@@ -600,7 +600,7 @@ export const claimWelcome = createServerFn({ method: "POST" })
     }
     const prior = await first("SELECT 1 FROM orders WHERE lower(email) = ?", data.email);
     if (prior) {
-      await run("INSERT INTO subscribers (email, code, source) VALUES (?, '', 'welcome') ON CONFLICT(email) DO UPDATE SET source = 'welcome'", data.email);
+      await run("INSERT INTO subscribers (email, code, source) VALUES (?, '', ?) ON CONFLICT(email) DO UPDATE SET source = excluded.source", data.email, data.source);
       return { ok: false, code: "", used: true };
     }
     const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -608,9 +608,10 @@ export const claimWelcome = createServerFn({ method: "POST" })
     const code = "SUHAIL10-" + Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
     await run("INSERT INTO discounts (code, kind, value, min_subtotal, max_uses, active) VALUES (?, 'percent', 10, 0, 1, 1)", code);
     await run(
-      "INSERT INTO subscribers (email, code, source) VALUES (?, ?, 'welcome') ON CONFLICT(email) DO UPDATE SET code = excluded.code, source = 'welcome'",
+      "INSERT INTO subscribers (email, code, source) VALUES (?, ?, ?) ON CONFLICT(email) DO UPDATE SET code = excluded.code, source = excluded.source",
       data.email,
       code,
+      data.source,
     );
     return { ok: true, code, used: false };
   });
