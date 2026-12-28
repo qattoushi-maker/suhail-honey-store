@@ -8,17 +8,21 @@ type Page = { title_ar: string; title_en: string; ar: Block[]; en: Block[] };
 
 const PAGES: Record<string, Page> = {
   about: {
-    title_ar: "من نحن",
-    title_en: "About us",
+    title_ar: "حكايتنا",
+    title_en: "Our story",
     ar: [
-      { p: ["سهيل متجر عسل وأعشاب ومنتجات عناية في سوق واقف الوكرة بقطر. نختار العسل من مناحل نعرفها في سلطنة عمان والمنطقة، ونعبئه ونجهز تركيباتنا في متجرنا."] },
-      { h: "لماذا سهيل؟", p: ["سهيل نجم يعرفه أهل الجزيرة، إذا طلع بردت الليالي وبدأت مواسم الخير. أردنا أن يحمل اسمنا هذا المعنى: دلالة في السماء، وشفاء في الأرض."] },
-      { h: "ما نقدمه", p: ["عسل السدر والسمر واللبان والصرب والمشط العربي والبقدونس والجرجير وغيرها، تركيبات سهيل بالزعتر والزعفران، منتجات تجميل بالعسل، أعشاب مختارة، وهدايا نجهزها حسب طلبك."] },
+      { p: ["من شغفنا بالجودة والتميز، بدأت حكاية سهيل للعسل؛ رحلة نبحث فيها عن العسل النادر والاستثنائي، وننتقي من أجود مصادره أندر أنواعه وأكثرها تميزا."] },
+      { p: ["نرى في العسل أكثر من مذاق مميز، فهو انعكاس لأصالة مصدره وجودته وتميزه."] },
+      { p: ["من هنا، نحرص على تقديم مجموعة منتقاة من أندر أنواع العسل وأفخرها، إلى جانب خلطاتنا الخاصة التي يطورها ويعدها مختصون، وفق معايير تجمع بين الخبرة ودقة الاختيار وتناسق المذاق."] },
+      { p: ["في سهيل، لا نقدم مجرد عسل، بل نحتفي بتجربة استثنائية تجمع بين ثراء الطبيعة وتنوعها وفخامة الاختيار، وتليق بمن يبحثون عن التميز في كل تفصيل."] },
+      { p: ["سهيل للعسل… حيث تلتقي الندرة بالفخامة."] },
     ],
     en: [
-      { p: ["Suhail is a honey, herbs and care shop in Souq Waqif Al Wakrah, Qatar. We choose honey from apiaries we know in Oman and the region, and fill and blend it in our shop."] },
-      { h: "Why Suhail?", p: ["Suhail is a star known across Arabia: when it rises, the nights cool and the good seasons begin. Our name carries that meaning: a sign in the sky, a cure on earth."] },
-      { h: "What we offer", p: ["Sidr, samar, frankincense, sarb, Arabic comb, parsley and arugula honey and more, Suhail thyme and saffron blends, honey beauty products, selected herbs, and gifts prepared to order."] },
+      { p: ["Suhail Honey began with a passion for quality and excellence: a journey in search of rare, exceptional honey, choosing the rarest and most distinctive kinds from the finest sources."] },
+      { p: ["To us, honey is more than a fine taste. It reflects the authenticity, quality and character of where it comes from."] },
+      { p: ["That is why we offer a curated selection of the rarest and finest honeys, alongside our own blends, developed and prepared by specialists to standards that bring together experience, careful selection and balanced flavour."] },
+      { p: ["At Suhail, we do not offer just honey. We celebrate an exceptional experience that brings together the richness and variety of nature with refined choice, made for those who seek excellence in every detail."] },
+      { p: ["Suhail Honey… where rarity meets luxury."] },
     ],
   },
   delivery: {
