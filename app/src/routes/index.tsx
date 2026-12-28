@@ -39,7 +39,7 @@ function Home() {
     <>
       {/* Hero: image-first, text over the calm sky */}
       <section className="relative isolate overflow-hidden">
-        <div className="relative h-[52dvh] min-h-[320px] md:absolute md:inset-0 md:-z-10 md:h-full">
+        <div className="relative aspect-[1000/1000] max-h-[70dvh] w-full md:absolute md:inset-0 md:-z-10 md:aspect-auto md:h-full md:max-h-none">
           <picture>
             <source media="(max-width: 767px)" srcSet="/assets/brand/hero-mobile.jpg?v=12" />
             <img
@@ -47,15 +47,15 @@ function Home() {
               alt={lang === "ar" ? "عسل سهيل: الجرجير واللبان والسدر تحت نجم سهيل" : "Suhail arugula, frankincense and sidr honey under the Suhail star"}
               width={2400}
               height={1128}
-              className="h-full w-full object-cover object-center"
+              className="h-full w-full object-cover object-[center_75%] md:object-center"
               fetchPriority="high"
             />
           </picture>
-          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-ground to-transparent md:hidden" />
+          <div className="absolute inset-x-0 bottom-0 h-[12%] bg-gradient-to-t from-ground to-transparent md:hidden" />
           <div className="absolute inset-0 hidden md:block md:bg-[linear-gradient(to_right,rgba(8,21,43,.95),rgba(8,21,43,.6)_40%,transparent_70%)]" />
         </div>
-        <div dir="ltr" className="mx-auto flex max-w-7xl items-center justify-start px-5 pb-14 md:min-h-[78dvh] md:px-8 md:py-20">
-          <div className="relative z-10 -mt-12 w-full md:mt-0 md:w-[46%]" dir={lang === "ar" ? "rtl" : "ltr"}>
+        <div dir="ltr" className="mx-auto flex max-w-7xl items-center justify-start px-5 pb-8 md:min-h-[78dvh] md:px-8 md:py-20">
+          <div className="relative z-10 mt-2 w-full md:mt-0 md:w-[46%]" dir={lang === "ar" ? "rtl" : "ltr"}>
             <p className="mb-3 text-sm tracking-wide text-goldhi">{lang === "ar" ? "سهيل للعسل · قطر" : "Suhail Honey · Qatar"}</p>
             <h1 className="whitespace-pre-line font-display text-[2.6rem] leading-[1.25] text-cream [text-wrap:balance] md:text-6xl lg:text-7xl">
               <span className="sr-only">{lang === "ar" ? "سهيل للعسل: " : "Suhail Honey: "}</span>
