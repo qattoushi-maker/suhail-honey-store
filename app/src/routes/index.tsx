@@ -40,7 +40,7 @@ function Home() {
           <picture>
             <source media="(max-width: 767px)" srcSet="/assets/brand/hero-mobile.jpg?v=10" />
             <img
-              src="/assets/brand/hero.jpg?v=10"
+              src="/assets/brand/hero.jpg?v=11"
               alt={lang === "ar" ? "عسل سهيل: الجرجير واللبان والسدر تحت نجم سهيل" : "Suhail arugula, frankincense and sidr honey under the Suhail star"}
               width={2400}
               height={1128}
