@@ -32,13 +32,13 @@ const PAGES: Record<string, Page> = {
       { p: ["نوصل داخل قطر خلال 1 إلى 3 أيام عمل بعد تأكيد الطلب هاتفيا أو عبر واتساب."] },
       { h: "رسوم التوصيل", p: ["تختلف الرسوم حسب المنطقة وتظهر قبل تأكيد الطلب. التوصيل مجاني للطلبات التي تتجاوز الحد المعلن في أعلى الموقع."] },
       { h: "مواعيد التوصيل", p: ["يمكنك اختيار الفترة المفضلة: صباحا أو عصرا أو مساء، وسيتواصل معك المندوب قبل الوصول."] },
-      { h: "الشحن إلى دول الخليج", p: ["نشحن إلى السعودية والإمارات والكويت والبحرين وعمان عبر أرامكس خلال 2 إلى 5 أيام عمل. تحسب الرسوم حسب وزن الطلب وتظهر قبل الدفع، والدفع لطلبات الخليج مسبقا بالبطاقة أو Apple Pay أو مدى أو كي نت أو بنفت.", "قد تطبق الجمارك في بلد الاستلام رسوما أو اشتراطات على المنتجات الغذائية."] },
+      { h: "التوصيل داخل قطر فقط حاليا", p: ["نوصل حاليا داخل قطر فقط، ونعلن هنا عند بدء الشحن إلى دول الخليج."] },
     ],
     en: [
       { p: ["We deliver across Qatar within 1 to 3 working days after confirming your order by phone or WhatsApp."] },
       { h: "Delivery fees", p: ["Fees depend on your area and are shown before you place the order. Delivery is free above the amount shown at the top of the site."] },
       { h: "Delivery times", p: ["Choose your preferred window: morning, afternoon or evening. The driver will call before arriving."] },
-      { h: "Shipping to GCC countries", p: ["We ship to Saudi Arabia, the UAE, Kuwait, Bahrain and Oman with Aramex in 2 to 5 working days. The fee depends on the order weight and is shown before you pay. GCC orders are paid in advance by card, Apple Pay, mada, KNET or Benefit.", "Customs in the destination country may apply fees or rules to food products."] },
+      { h: "Delivery within Qatar only for now", p: ["We currently deliver within Qatar only. We will post here when shipping to GCC countries starts."] },
     ],
   },
   returns: {
@@ -61,12 +61,10 @@ const PAGES: Record<string, Page> = {
     ar: [
       { p: ["داخل قطر: الدفع عند الاستلام نقدا، أو بالبطاقة عبر الموقع عند توفرها."] },
       { h: "الدفع الإلكتروني", p: ["نقبل فيزا وماستركارد وApple Pay ومدى وكي نت وبنفت عبر بوابة MyFatoorah الآمنة. لا نحتفظ ببيانات بطاقتك."] },
-      { h: "طلبات دول الخليج", p: ["تدفع طلبات الخليج مسبقا قبل الشحن."] },
     ],
     en: [
       { p: ["In Qatar: cash on delivery, or card on the website when available."] },
       { h: "Online payment", p: ["We accept Visa, Mastercard, Apple Pay, mada, KNET and Benefit through the secure MyFatoorah gateway. We never store your card details."] },
-      { h: "GCC orders", p: ["Orders to other GCC countries are paid in advance before shipping."] },
     ],
   },
   faq: {
@@ -77,16 +75,16 @@ const PAGES: Record<string, Page> = {
       { h: "كيف أحفظ العسل؟", p: ["في مكان جاف بعيدا عن الشمس، بدرجة حرارة الغرفة. تبلور العسل أمر طبيعي ويمكن إعادته سائلا بحمام ماء دافئ."] },
       { h: "هل توفرون هدايا للشركات والمناسبات؟", p: ["نعم، اطلب عرض سعر من صفحة «هدايا الشركات»، أو اطلب صناديق VIP مباشرة من صفحة «هدايا VIP»."] },
       { h: "ما هي نقاط سهيل؟", p: ["إذا كان لديك حساب، تكسب نقاطا على كل طلب بعد وصوله، وتستخدمها خصما في طلباتك القادمة. تجد رصيدك في صفحة حسابك."] },
-      { h: "كم يستغرق التوصيل؟", p: ["من 1 إلى 3 أيام عمل داخل قطر بعد تأكيد الطلب، ومن 2 إلى 5 أيام عمل لدول الخليج عبر أرامكس."] },
-      { h: "هل تشحنون لدول الخليج؟", p: ["نعم، نشحن إلى السعودية والإمارات والكويت والبحرين وعمان. تظهر رسوم الشحن بعملتك قبل الدفع، والدفع لطلبات الخليج مسبقا بالبطاقة."] },
+      { h: "كم يستغرق التوصيل؟", p: ["من 1 إلى 3 أيام عمل داخل قطر بعد تأكيد الطلب."] },
+      { h: "هل تشحنون لدول الخليج؟", p: ["ليس حاليا، التوصيل داخل قطر فقط. سنعلن عند بدء الشحن إلى دول الخليج."] },
     ],
     en: [
       { h: "Is the honey natural?", p: ["We source from apiaries we know and request lab tests for batches before selling."] },
       { h: "How should I store honey?", p: ["Keep it dry and away from sunlight at room temperature. Crystallisation is natural; a warm water bath makes it runny again."] },
       { h: "Do you offer corporate and event gifts?", p: ["Yes, ask for a quote on the Corporate gifts page, or order VIP boxes directly from the VIP gifts page."] },
       { h: "What are Suhail points?", p: ["With an account, you earn points on every order once it is delivered and spend them as a discount on later orders. Your balance is on your account page."] },
-      { h: "How long does delivery take?", p: ["1 to 3 working days within Qatar after confirmation, and 2 to 5 working days to GCC countries with Aramex."] },
-      { h: "Do you ship to GCC countries?", p: ["Yes, we ship to Saudi Arabia, the UAE, Kuwait, Bahrain and Oman. Shipping is shown in your currency before you pay, and GCC orders are paid in advance by card."] },
+      { h: "How long does delivery take?", p: ["1 to 3 working days within Qatar after confirmation."] },
+      { h: "Do you ship to GCC countries?", p: ["Not yet. We deliver within Qatar only for now and will announce when GCC shipping starts."] },
     ],
   },
   privacy: {

@@ -83,7 +83,7 @@ function PostPage() {
           </p>
         ) : null}
         <div className="mt-10 flex flex-wrap items-center gap-4 rounded-2xl border border-gold/20 p-6">
-          <p className="flex-1 text-cream">{pick(lang, "اكتشف عسل سهيل الطبيعي، يصلك في قطر والخليج.", "Discover natural Suhail honey, delivered in Qatar and the GCC.")}</p>
+          <p className="flex-1 text-cream">{pick(lang, "اكتشف عسل سهيل الطبيعي، يصلك في كل قطر.", "Discover natural Suhail honey, delivered across Qatar.")}</p>
           {productSlug ? (
             <Link to="/p/$slug" params={{ slug: productSlug }} className="rounded-xl bg-gold px-5 py-3 font-semibold text-ground hover:bg-goldhi">
               {pick(lang, "اطلب هذا النوع", "Order this honey")}

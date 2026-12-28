@@ -195,8 +195,8 @@ function Home() {
         <h2 className="font-display text-3xl text-cream md:text-4xl">{lang === "ar" ? "سهيل للعسل، عسل طبيعي يصلك في قطر" : "Suhail Honey, natural honey delivered in Qatar"}</h2>
         <p className="mx-auto mt-5 max-w-[70ch] leading-loose text-cream/75">
           {lang === "ar"
-            ? "سهيل للعسل متجر عسل من سوق واقف الوكرة. نقدم عسل السدر والسمر واللبان والصرب والطوف، وعسل المشط العربي والصمغ العربي، وعسل مرار وصبر ومجرى والصال والكاليتوس، وعسل البقدونس والجرجير، مع تركيبات سهيل بالزعتر والزعفران، ومنتجات تجميل بالعسل وعلب هدايا تصممها بنفسك. نوصل إلى كل مناطق قطر ودول الخليج."
-            : "Suhail Honey is a honey shop from Souq Waqif Al Wakrah. We offer sidr, samar, frankincense, sarb and tuf honey, Arabic comb honey and gum arabic honey, marar, aloe, majra, sal and eucalyptus honey, parsley and arugula honey, Suhail thyme and saffron blends, honey beauty products and gift boxes you design yourself. We deliver across Qatar and the GCC."}
+            ? "سهيل للعسل متجر عسل من سوق واقف الوكرة. نقدم عسل السدر والسمر واللبان والصرب والطوف، وعسل المشط العربي والصمغ العربي، وعسل مرار وصبر ومجرى والصال والكاليتوس، وعسل البقدونس والجرجير، مع تركيبات سهيل بالزعتر والزعفران، ومنتجات تجميل بالعسل وعلب هدايا تصممها بنفسك. نوصل إلى كل مناطق قطر."
+            : "Suhail Honey is a honey shop from Souq Waqif Al Wakrah. We offer sidr, samar, frankincense, sarb and tuf honey, Arabic comb honey and gum arabic honey, marar, aloe, majra, sal and eucalyptus honey, parsley and arugula honey, Suhail thyme and saffron blends, honey beauty products and gift boxes you design yourself. We deliver across Qatar."}
         </p>
       </section>
 

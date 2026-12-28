@@ -31,8 +31,8 @@ export const Route = createFileRoute("/p/$slug")({
         : `${p.name_ar}${honey ? " الأصلي في قطر" : ""} | سهيل للعسل | ${p.name_en}`;
     const desc =
       lang === "en"
-        ? `Buy ${p.name_en} from Suhail Honey, Qatar. ${p.desc_en.slice(0, 100)} From QAR ${from}. Delivery across Qatar and the GCC.`
-        : `اشتر ${p.name_ar} من سهيل للعسل في قطر. ${p.desc_ar.slice(0, 100)} ابتداء من ${from} ر.ق. توصيل لكل قطر والخليج.`;
+        ? `Buy ${p.name_en} from Suhail Honey, Qatar. ${p.desc_en.slice(0, 100)} From QAR ${from}. Delivery across Qatar.`
+        : `اشتر ${p.name_ar} من سهيل للعسل في قطر. ${p.desc_ar.slice(0, 100)} ابتداء من ${from} ر.ق. توصيل لكل قطر.`;
     const gallery = (p.gallery ?? "").split("\n").filter(Boolean).map((g) => (g.startsWith("http") ? g : `${SITE_URL}${g}`));
     const year = new Date().getFullYear();
     return {
