@@ -1,4 +1,5 @@
 import { DeliveryTab } from "../../components/admin-delivery";
+import { CartDraftsTab } from "../../components/admin-carts";
 import { Link, createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { aInput, useA } from "../../components/admin-ui";
@@ -19,7 +20,7 @@ import { adminLogin, adminLogout, adminSetup, adminStatus } from "../../lib/admi
 import { useLang } from "../../lib/i18n";
 import { setLang } from "../../lib/store.functions";
 
-const TABS = ["dashboard", "orders", "delivery", "products", "stock", "customers", "discounts", "messages", "blog", "settings", "staff"] as const;
+const TABS = ["dashboard", "orders", "carts", "delivery", "products", "stock", "customers", "discounts", "messages", "blog", "settings", "staff"] as const;
 type Tab = (typeof TABS)[number];
 
 export const Route = createFileRoute("/admin/")({
@@ -42,6 +43,7 @@ function AdminPage() {
   const labels: Record<Tab, string> = {
     dashboard: a("الرئيسية", "Overview"),
     orders: a("الطلبات", "Orders"),
+    carts: a("السلات المتروكة", "Abandoned carts"),
     delivery: a("التوصيل", "Delivery"),
     products: a("المنتجات", "Products"),
     stock: a("المخزون", "Stock"),
@@ -84,6 +86,7 @@ function AdminPage() {
         <h1 className="mb-6 text-2xl font-semibold text-cream">{labels[tab]}</h1>
         {tab === "dashboard" ? <DashboardTab go={go} /> : null}
         {tab === "orders" ? <OrdersTab /> : null}
+        {tab === "carts" ? <CartDraftsTab /> : null}
         {tab === "delivery" ? <DeliveryTab /> : null}
         {tab === "products" ? <ProductsTab /> : null}
         {tab === "stock" ? <StockTab /> : null}

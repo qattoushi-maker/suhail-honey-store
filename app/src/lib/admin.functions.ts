@@ -619,6 +619,25 @@ export const adminGetComingSoon = createServerFn({ method: "GET" }).handler(asyn
   return s.comingSoon ?? [];
 });
 
+/** Checkouts started but not finished, newest first (older than 30 minutes, last 30 days). */
+export const adminCartDrafts = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdmin();
+  return all<{ id: number; name: string; phone: string; email: string; items: string; total: number; lang: string; reminded_at: string | null; updated_at: string }>(
+    `SELECT id, name, phone, email, items, total, lang, reminded_at, updated_at FROM cart_drafts
+     WHERE ordered = 0 AND updated_at < datetime('now', '-30 minutes') AND updated_at > datetime('now', '-30 days')
+     ORDER BY updated_at DESC LIMIT 200`,
+  );
+});
+
+export const adminCartDraftAction = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ id: z.number().int().positive(), action: z.enum(["reminded", "delete"]) }))
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    if (data.action === "delete") await run("DELETE FROM cart_drafts WHERE id = ?", data.id);
+    else await run("UPDATE cart_drafts SET reminded_at = datetime('now') WHERE id = ?", data.id);
+    return { ok: true };
+  });
+
 /** Shows or hides a tile in "Shop by category" on the homepage. */
 export const adminSetHomeTile = createServerFn({ method: "POST" })
   .inputValidator(z.object({ id: z.enum(["honey", "beauty", "special", "vip"]), hidden: z.boolean() }))

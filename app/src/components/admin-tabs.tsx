@@ -362,14 +362,22 @@ function OrderDrawer({ id, onClose }: { id: number; onClose: () => void }) {
               {o.slot ? <p className="text-muted">{a("الوقت المفضل", "Preferred time")}: {(() => { const sl = SLOTS.find((x) => x.id === o.slot); return sl ? pick(lang, sl.ar, sl.en) : o.slot; })()}</p> : null}
               {o.notes ? <p className="mt-2 text-muted">{a("ملاحظات", "Notes")}: {o.notes}</p> : null}
               {o.gift_wrap ? <p className="mt-2 text-goldhi">{a("تغليف هدية", "Gift wrap")}: {o.gift_message || "-"}</p> : null}
-              <a
-                href={waLink(o.phone.startsWith("+") || o.phone.startsWith("974") ? o.phone : `974${o.phone}`, a(`مرحبا ${o.name}، معك سهيل بخصوص طلبك ${o.number}.`, `Hello ${o.name}, this is Suhail about your order ${o.number}.`))}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-3 inline-block rounded-lg border border-[#1f8f55] px-3 py-1.5 text-[#4fd18b]"
-              >
-                {a("مراسلة العميل على واتساب", "Message customer on WhatsApp")}
-              </a>
+              {(() => {
+                const to = o.phone.startsWith("+") || o.phone.startsWith("974") ? o.phone : `974${o.phone}`;
+                const msg = statusWhatsApp(o.status as OrderStatus, o.name, o.number);
+                return (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {msg ? (
+                      <a href={waLink(to, msg)} target="_blank" rel="noopener noreferrer" className="inline-block rounded-lg bg-[#1f8f55] px-3 py-1.5 font-semibold text-white hover:brightness-110">
+                        {a("إرسال تحديث الحالة على واتساب", "Send status update on WhatsApp")}: {pick(lang, STATUS_LABELS[o.status as OrderStatus].ar, STATUS_LABELS[o.status as OrderStatus].en)}
+                      </a>
+                    ) : null}
+                    <a href={waLink(to, a(`مرحبا ${o.name}، معك سهيل بخصوص طلبك ${o.number}.`, `Hello ${o.name}, this is Suhail about your order ${o.number}.`))} target="_blank" rel="noopener noreferrer" className="inline-block rounded-lg border border-[#1f8f55] px-3 py-1.5 text-[#4fd18b]">
+                      {a("مراسلة العميل على واتساب", "Message customer on WhatsApp")}
+                    </a>
+                  </div>
+                );
+              })()}
             </div>
             <div>
               {groups.map((g) => (
@@ -715,6 +723,27 @@ function VipBoxesAdmin() {
       ) : null}
     </section>
   );
+}
+
+/** Ready-made WhatsApp text for each order status, sent by the shop from its own WhatsApp. */
+function statusWhatsApp(st: OrderStatus, name: string, number: string): string {
+  const link = `https://suhailhoneys.com/order/${number}`;
+  const hi = `مرحبا ${name}،`;
+  switch (st) {
+    case "new":
+    case "confirmed":
+      return `${hi} شكرا لطلبك من سهيل للعسل 🍯\nتم تأكيد طلبك رقم ${number}، وسنبدأ تجهيزه الآن.\nتفاصيل الطلب: ${link}`;
+    case "preparing":
+      return `${hi} طلبك رقم ${number} من سهيل قيد التجهيز الآن، وسنخبرك حين يخرج للتوصيل.`;
+    case "out_for_delivery":
+      return `${hi} طلبك رقم ${number} من سهيل خرج مع المندوب وفي طريقه إليك 🚚\nسيتواصل معك المندوب قبل الوصول.`;
+    case "delivered":
+      return `${hi} تم توصيل طلبك رقم ${number}. نتمنى أن يعجبك عسل سهيل 🌿\nيسعدنا رأيك، ولأي ملاحظة نحن هنا.`;
+    case "cancelled":
+      return `${hi} تم إلغاء طلبك رقم ${number} من سهيل. لأي استفسار تواصل معنا هنا.`;
+    default:
+      return "";
+  }
 }
 
 function ProductEditor({ draft, onClose }: { draft: PDraft; onClose: () => Promise<void> }) {

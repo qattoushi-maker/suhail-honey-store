@@ -344,6 +344,8 @@ export const placeOrder = createServerFn({ method: "POST" })
     }
     await run("INSERT INTO order_events (order_id, status, note, by_name) VALUES (?, 'new', '', 'customer')", orderId);
     if (q.discountCode) await run("UPDATE discounts SET used = used + 1 WHERE code = ?", q.discountCode);
+    // this customer finished their order, so their started checkout is no longer "left behind"
+    await run("UPDATE cart_drafts SET ordered = 1, updated_at = datetime('now') WHERE phone_digits = ? AND ordered = 0", data.phone.replace(/\D/g, "")).catch(() => null);
 
     const payLabel = payment === "cod" ? "الدفع عند الاستلام | Cash on delivery" : payment === "card" ? "بطاقة (بانتظار الدفع) | Card (awaiting payment)" : "رابط دفع يرسل للعميل | Send payment link";
     await notifyOwner(`${isTest ? "[TEST] " : ""}طلب جديد ${number} | ${q.total} QAR`, [
@@ -358,6 +360,31 @@ export const placeOrder = createServerFn({ method: "POST" })
     ]);
 
     return { ok: true as const, number, total: q.total, totalLocal, currency, whatsapp: settings.whatsapp, payment, payNow: payment === "card" };
+  });
+
+/** Saves a started checkout (contact + cart) so the shop can remind the customer if they don't finish. */
+export const saveCartDraft = createServerFn({ method: "POST" })
+  .inputValidator(
+    z.object({
+      token: z.string().regex(/^[a-z0-9]{16,40}$/),
+      name: z.string().trim().max(80),
+      phone: z.string().trim().max(24),
+      email: z.string().trim().max(120),
+      items: z.array(z.object({ n: z.string().max(120), q: z.number().int().min(1).max(99) })).min(1).max(30),
+      total: z.number().min(0).max(1000000),
+      lang: z.enum(["ar", "en"]),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const digits = data.phone.replace(/\D/g, "");
+    if (digits.length < 8 && !/^\S+@\S+\.\S+$/.test(data.email)) return { ok: false };
+    await run(
+      `INSERT INTO cart_drafts (token, name, phone, phone_digits, email, items, total, lang) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(token) DO UPDATE SET name = excluded.name, phone = excluded.phone, phone_digits = excluded.phone_digits, email = excluded.email,
+         items = excluded.items, total = excluded.total, lang = excluded.lang, updated_at = datetime('now') WHERE cart_drafts.ordered = 0`,
+      data.token, data.name, data.phone, digits, data.email, JSON.stringify(data.items), data.total, data.lang,
+    );
+    return { ok: true };
   });
 
 export const trackOrder = createServerFn({ method: "POST" })

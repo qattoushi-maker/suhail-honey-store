@@ -5,7 +5,7 @@ import { Field, PhoneInput, inputCls, splitPhone } from "../components/store";
 import { WELCOME_KEY } from "../components/welcome";
 import { toOrderLines, useCart } from "../lib/cart";
 import { useCurrency, useLang, useT } from "../lib/i18n";
-import { getPaymentInfo, getPublicSettings, me, placeOrder, quoteOrder } from "../lib/store.functions";
+import { getPaymentInfo, getPublicSettings, me, placeOrder, quoteOrder, saveCartDraft } from "../lib/store.functions";
 import { COUNTRY_CURRENCY, QATAR, SLOTS, money, moneyAs, pick } from "../lib/site";
 import { allTrays } from "../lib/site";
 
@@ -68,6 +68,30 @@ function Checkout() {
   }, []);
 
   const orderLines = useMemo(() => toOrderLines(lines), [lines]);
+
+  // remember a started checkout, so the shop can remind the customer if it isn't finished
+  useEffect(() => {
+    const digits = phoneLocal.replace(/\D/g, "");
+    if (!ready || !lines.length || (digits.length < 7 && !/^\S+@\S+\.\S+$/.test(email))) return;
+    const h = setTimeout(() => {
+      let token = "";
+      try {
+        token = window.localStorage.getItem("suhail_draft") || "";
+        if (!token) {
+          token = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(36).padStart(2, "0")).join("").slice(0, 24);
+          window.localStorage.setItem("suhail_draft", token);
+        }
+      } catch {
+        return;
+      }
+      const items = lines.slice(0, 30).map((l) => ({
+        n: (l.kind === "item" ? `${l.name_ar} (${l.label_ar})` : `${t("gift_line")}: ${l.items.map((i) => i.name_ar).join("، ")}`).slice(0, 120),
+        q: Math.min(99, Math.max(1, l.qty)),
+      }));
+      void saveCartDraft({ data: { token, name: name.slice(0, 80), phone: `${dialCode} ${digits}`.slice(0, 24), email: email.slice(0, 120), items, total: quote?.total ?? 0, lang } }).catch(() => null);
+    }, 1500);
+    return () => clearTimeout(h);
+  }, [ready, lines, name, phoneLocal, dialCode, email, quote?.total, lang]);
 
   useEffect(() => {
     if (!ready || !orderLines.length) return;
@@ -164,6 +188,7 @@ function Checkout() {
         `${z ? pick(lang, z.ar, z.en) : ""}${!isQA && city ? `, ${city}` : ""}, ${address}`,
       ].join("\n");
       try {
+        window.localStorage.removeItem("suhail_draft");
         window.sessionStorage.setItem("suhail_last_order", JSON.stringify({ number: r.number, text, whatsapp: r.whatsapp, total: r.total }));
         if (quote?.discountCode) window.localStorage.removeItem(WELCOME_KEY);
       } catch {
