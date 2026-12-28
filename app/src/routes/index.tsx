@@ -3,16 +3,17 @@ import { useEffect, useRef, useState } from "react";
 
 import { ProductCard } from "../components/store";
 import { useLang, useT } from "../lib/i18n";
-import { listProducts } from "../lib/store.functions";
-import { CATEGORIES, SITE_URL, pick } from "../lib/site";
+import { getPublicSettings, listProducts } from "../lib/store.functions";
+import { CATEGORIES, SITE_URL, VIP_TILE, pick, vipTrays, type CategoryId } from "../lib/site";
 import { useComingSoon } from "../lib/coming-soon";
 
 export const Route = createFileRoute("/")({
   loader: async () => {
     try {
-      return { featured: await listProducts({ data: { featured: true } }) };
+      const [featured, settings] = await Promise.all([listProducts({ data: { featured: true } }), getPublicSettings().catch(() => null)]);
+      return { featured, homeHidden: settings?.homeHidden ?? [], hasVip: vipTrays(settings?.giftVip).length > 0 };
     } catch {
-      return { featured: [] };
+      return { featured: [], homeHidden: [] as string[], hasVip: false };
     }
   },
   head: () => ({}),
@@ -20,11 +21,13 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const { featured } = Route.useLoaderData();
+  const { featured, homeHidden, hasVip } = Route.useLoaderData();
   const { isSoon } = useComingSoon();
   const t = useT();
   const lang = useLang();
   const rail = useRef<HTMLDivElement>(null);
+  // "Shop by category" tiles: the three categories plus VIP gifts, minus any hidden in admin
+  const tiles = [...CATEGORIES, ...(hasVip ? [VIP_TILE] : [])].filter((c) => !(homeHidden as string[]).includes(c.id));
   const scrollRail = (dir: 1 | -1) => {
     const el = rail.current;
     if (!el) return;
@@ -72,9 +75,9 @@ function Home() {
       {/* Categories: three panels of different widths */}
       <section className="mx-auto max-w-7xl px-4 pt-20 md:px-8">
         <h2 className="font-display text-3xl text-cream md:text-4xl">{t("shop_by")}</h2>
-        <div className="mt-8 grid gap-4 md:grid-cols-[1.4fr_1fr_1fr]">
-          {CATEGORIES.map((c, i) => {
-            const soon = isSoon(c.id);
+        <div className={`mt-8 grid gap-4 ${tiles.length >= 4 ? "md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr]" : tiles.length === 3 ? "md:grid-cols-[1.4fr_1fr_1fr]" : tiles.length === 2 ? "md:grid-cols-2" : ""}`}>
+          {tiles.map((c, i) => {
+            const soon = c.id !== "vip" && isSoon(c.id);
             const cls = `group relative overflow-hidden rounded-2xl bg-blush ${i === 0 ? "md:row-span-1 md:min-h-[460px]" : "md:min-h-[460px]"} min-h-[300px] ${soon ? "cursor-default opacity-70" : ""}`;
             const body = (
               <>
@@ -86,11 +89,9 @@ function Home() {
                 </div>
               </>
             );
-            return soon ? (
-              <div key={c.id} className={cls} aria-label={`${pick(lang, c.ar, c.en)}: ${t("coming_soon")}`}>{body}</div>
-            ) : (
-              <Link key={c.id} to="/c/$category" params={{ category: c.id }} className={cls}>{body}</Link>
-            );
+            if (soon) return <div key={c.id} className={cls} aria-label={`${pick(lang, c.ar, c.en)}: ${t("coming_soon")}`}>{body}</div>;
+            if (c.id === "vip") return <Link key={c.id} to="/vip-gifts" className={cls}>{body}</Link>;
+            return <Link key={c.id} to="/c/$category" params={{ category: c.id as CategoryId }} className={cls}>{body}</Link>;
           })}
         </div>
       </section>

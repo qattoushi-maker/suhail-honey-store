@@ -429,6 +429,7 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
       address_ar: z.string().max(200),
       address_en: z.string().max(200),
       comingSoon: z.array(z.enum(["honey", "beauty", "special"])).max(3).default([]),
+      homeHidden: z.array(z.enum(["honey", "beauty", "special", "vip"])).max(4).optional(),
       giftVip: z.object({ vip: z.number().min(0).max(100000), vvip: z.number().min(0).max(100000), text: z.object({ vip: z.object({ name_ar: z.string().max(80).optional(), name_en: z.string().max(80).optional(), sub_ar: z.string().max(300).optional(), sub_en: z.string().max(300).optional() }).optional(), vvip: z.object({ name_ar: z.string().max(80).optional(), name_en: z.string().max(80).optional(), sub_ar: z.string().max(300).optional(), sub_en: z.string().max(300).optional() }).optional() }).optional(), hidden: z.object({ vip: z.boolean().optional(), vvip: z.boolean().optional() }).optional() }).default({ vip: 0, vvip: 0 }),
       lowStock: z.number().int().min(0).max(1000),
     }),
@@ -436,7 +437,7 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await requireAdmin("owner");
     const cur = await getSettings();
-    await saveSettings({ ...(data as StoreSettings), comingSoon: cur.comingSoon ?? [] });
+    await saveSettings({ ...(data as StoreSettings), comingSoon: cur.comingSoon ?? [], homeHidden: cur.homeHidden ?? [] });
     return { ok: true };
   });
 
@@ -617,6 +618,19 @@ export const adminGetComingSoon = createServerFn({ method: "GET" }).handler(asyn
   const s = await getSettings();
   return s.comingSoon ?? [];
 });
+
+/** Shows or hides a tile in "Shop by category" on the homepage. */
+export const adminSetHomeTile = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ id: z.enum(["honey", "beauty", "special", "vip"]), hidden: z.boolean() }))
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    const s = await getSettings();
+    const list = new Set(s.homeHidden ?? []);
+    if (data.hidden) list.add(data.id);
+    else list.delete(data.id);
+    await saveSettings({ ...s, homeHidden: [...list] });
+    return { ok: true, homeHidden: [...list] };
+  });
 
 /** Deletes a product for good. If old orders mention it, it is archived instead so those orders stay intact. */
 export const adminDeleteProduct = createServerFn({ method: "POST" })

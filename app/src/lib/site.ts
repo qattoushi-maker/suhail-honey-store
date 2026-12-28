@@ -8,6 +8,9 @@ export const TAGLINE_EN = "A sign in the sky, a cure on earth";
 export type Lang = "ar" | "en";
 
 export type CategoryId = "honey" | "beauty" | "special";
+export type HomeTileId = "honey" | "beauty" | "special" | "vip";
+export const VIP_TILE = { id: "vip" as const, ar: "هدايا قيّمة", en: "VIP gifts", sub_ar: "صناديق VIP وVVIP الفاخرة بسعر ثابت", sub_en: "Luxury VIP and VVIP boxes at one set price", image: "/assets/gift/vip-tile.jpg?v=1" };
+
 export const CATEGORIES: {
   id: CategoryId;
   ar: string;
@@ -22,7 +25,7 @@ export const CATEGORIES: {
     en: "Honey",
     sub_ar: "سدر، سمر، لبان وتركيبات سهيل",
     sub_en: "Sidr, samar, frankincense and Suhail blends",
-    image: "/assets/products/sidr-honey.jpg",
+    image: "/assets/brand/cat-honey.jpg?v=1",
   },
   {
     id: "beauty",
@@ -30,7 +33,7 @@ export const CATEGORIES: {
     en: "Beauty",
     sub_ar: "بشرة، شعر، جسم وعطور",
     sub_en: "Skin, hair, body and scent",
-    image: "/assets/products/oud-honey-mist.jpg",
+    image: "/assets/brand/cat-beauty.jpg?v=1",
   },
   {
     id: "special",
@@ -38,7 +41,7 @@ export const CATEGORIES: {
     en: "Special",
     sub_ar: "أعشاب، زعفران وهدايا",
     sub_en: "Herbs, saffron and gifts",
-    image: "/assets/products/gift-set-classic.jpg?v=2",
+    image: "/assets/brand/cat-special.jpg?v=1",
   },
 ];
 
@@ -163,6 +166,8 @@ export type PublicSettings = {
   address_en: string;
   /** Categories shown greyed out with "coming soon"; they cannot be ordered. */
   comingSoon: CategoryId[];
+  /** Tiles hidden from "Shop by category" on the homepage. */
+  homeHidden?: HomeTileId[];
   /** Set prices of the VIP gift boxes (0 hides a box). */
   giftVip: GiftVip;
 };

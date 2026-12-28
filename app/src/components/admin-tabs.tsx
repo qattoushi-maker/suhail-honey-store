@@ -19,6 +19,7 @@ import {
   adminSaveProduct,
   adminSaveSettings,
   adminSaveGiftVip,
+  adminSetHomeTile,
   adminSetMessage,
   adminStaff,
   adminStockMoves,
@@ -39,6 +40,7 @@ import {
   type Product,
   type StoreSettings,
   VIP_DEFAULTS,
+  VIP_TILE,
   type GiftVip,
   type VipBoxText,
 } from "../lib/site";
@@ -515,6 +517,7 @@ export function ProductsTab() {
           ))}
         </div>
       </div>
+      {cat === "all" ? <HomeTilesAdmin /> : null}
       {cat === "all" ? <VipBoxesAdmin /> : null}
       {!data ? (
         <Skeleton />
@@ -590,6 +593,48 @@ export function ProductsTab() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Which tiles show under "Shop by category" on the homepage. */
+function HomeTilesAdmin() {
+  const a = useA();
+  const lang = useLang();
+  const { data, refetch } = useQuery({ queryKey: ["settings"], queryFn: () => adminGetSettings() });
+  const [busy, setBusy] = useState<string | null>(null);
+  if (!data) return null;
+  const hidden = ((data as { homeHidden?: string[] }).homeHidden ?? []) as string[];
+  const tiles = [...CATEGORIES.map((c) => ({ id: c.id as string, label: pick(lang, c.ar, c.en) })), { id: "vip", label: pick(lang, VIP_TILE.ar, VIP_TILE.en) }];
+  return (
+    <section className="space-y-3 rounded-2xl border border-gold/25 bg-navy p-4">
+      <div>
+        <h3 className="font-display text-xl text-goldhi">{a("تسوق حسب التصنيف (الصفحة الرئيسية)", "Shop by category (homepage)")}</h3>
+        <p className="text-xs text-muted">{a("اختر أي البطاقات تظهر في قسم «تسوق حسب التصنيف». الإخفاء هنا لا يحذف المنتجات ولا يوقف بيعها.", "Choose which tiles show in “Shop by category”. Hiding here does not delete or stop selling anything.")}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {tiles.map((t) => {
+          const on = !hidden.includes(t.id);
+          return (
+            <button
+              key={t.id}
+              type="button"
+              disabled={busy !== null}
+              onClick={async () => {
+                setBusy(t.id);
+                await adminSetHomeTile({ data: { id: t.id as "honey" | "beauty" | "special" | "vip", hidden: on } }).catch(() => null);
+                await refetch();
+                setBusy(null);
+              }}
+              className={`flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition ${on ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-100" : "border-gold/20 text-muted line-through"}`}
+            >
+              <span aria-hidden>{busy === t.id ? "…" : on ? "👁" : "🚫"}</span>
+              {t.label}
+              <span className="text-xs opacity-75">{on ? a("ظاهر", "Shown") : a("مخفي", "Hidden")}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
