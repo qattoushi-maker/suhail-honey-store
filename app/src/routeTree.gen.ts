@@ -20,6 +20,7 @@ import { Route as QuizRouteImport } from './routes/quiz'
 import { Route as InvoicesRouteImport } from './routes/invoices'
 import { Route as GuestRouteImport } from './routes/guest'
 import { Route as GiftRouteImport } from './routes/gift'
+import { Route as CorporateGiftsRouteImport } from './routes/corporate-gifts'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as CartRouteImport } from './routes/cart'
@@ -92,6 +93,11 @@ const GuestRoute = GuestRouteImport.update({
 const GiftRoute = GiftRouteImport.update({
   id: '/gift',
   path: '/gift',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CorporateGiftsRoute = CorporateGiftsRouteImport.update({
+  id: '/corporate-gifts',
+  path: '/corporate-gifts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -191,6 +197,7 @@ export interface FileRoutesByFullPath {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
+  '/corporate-gifts': typeof CorporateGiftsRoute
   '/gift': typeof GiftRoute
   '/guest': typeof GuestRoute
   '/invoices': typeof InvoicesRoute
@@ -222,6 +229,7 @@ export interface FileRoutesByTo {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
+  '/corporate-gifts': typeof CorporateGiftsRoute
   '/gift': typeof GiftRoute
   '/guest': typeof GuestRoute
   '/invoices': typeof InvoicesRoute
@@ -254,6 +262,7 @@ export interface FileRoutesById {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
+  '/corporate-gifts': typeof CorporateGiftsRoute
   '/gift': typeof GiftRoute
   '/guest': typeof GuestRoute
   '/invoices': typeof InvoicesRoute
@@ -287,6 +296,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/contact'
+    | '/corporate-gifts'
     | '/gift'
     | '/guest'
     | '/invoices'
@@ -318,6 +328,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/contact'
+    | '/corporate-gifts'
     | '/gift'
     | '/guest'
     | '/invoices'
@@ -349,6 +360,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/contact'
+    | '/corporate-gifts'
     | '/gift'
     | '/guest'
     | '/invoices'
@@ -381,6 +393,7 @@ export interface RootRouteChildren {
   CartRoute: typeof CartRoute
   CheckoutRoute: typeof CheckoutRoute
   ContactRoute: typeof ContactRoute
+  CorporateGiftsRoute: typeof CorporateGiftsRoute
   GiftRoute: typeof GiftRoute
   GuestRoute: typeof GuestRoute
   InvoicesRoute: typeof InvoicesRoute
@@ -484,6 +497,13 @@ declare module '@tanstack/react-router' {
       path: '/gift'
       fullPath: '/gift'
       preLoaderRoute: typeof GiftRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/corporate-gifts': {
+      id: '/corporate-gifts'
+      path: '/corporate-gifts'
+      fullPath: '/corporate-gifts'
+      preLoaderRoute: typeof CorporateGiftsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -621,6 +641,7 @@ const rootRouteChildren: RootRouteChildren = {
   CartRoute: CartRoute,
   CheckoutRoute: CheckoutRoute,
   ContactRoute: ContactRoute,
+  CorporateGiftsRoute: CorporateGiftsRoute,
   GiftRoute: GiftRoute,
   GuestRoute: GuestRoute,
   InvoicesRoute: InvoicesRoute,

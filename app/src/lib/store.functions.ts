@@ -556,6 +556,38 @@ export const sendSpecialRequest = createServerFn({ method: "POST" })
     return { ok: true, emailed };
   });
 
+export const sendCorporateRequest = createServerFn({ method: "POST" })
+  .inputValidator(
+    z.object({
+      company: z.string().trim().min(2).max(120),
+      name: z.string().trim().min(2).max(80),
+      phone: z.string().trim().min(6).max(24),
+      email: Email,
+      qty: z.number().int().min(1).max(100000),
+      budget: z.string().trim().max(40).default(""),
+      date: z.string().trim().max(10).default(""),
+      logo: z.string().max(200).regex(/^(\/api\/gift-media\?id=[a-f0-9]{32})?$/).default(""),
+      body: z.string().trim().max(3000).default(""),
+      website: z.string().max(0).default(""), // honeypot
+    }),
+  )
+  .handler(async ({ data }) => {
+    const lines = [
+      `الشركة: ${data.company}`,
+      `الاسم: ${data.name}`,
+      `الجوال: ${data.phone}`,
+      `البريد: ${data.email}`,
+      `العدد: ${data.qty}`,
+      data.budget ? `الميزانية للهدية: ${data.budget}` : "",
+      data.date ? `مطلوب قبل: ${data.date}` : "",
+      data.logo ? `الشعار: ${SITE_URL}${data.logo}` : "",
+      data.body ? `التفاصيل: ${data.body}` : "",
+    ].filter(Boolean);
+    await run("INSERT INTO messages (kind, name, phone, email, body) VALUES ('corporate', ?, ?, ?, ?)", `${data.name} · ${data.company}`, data.phone, data.email, lines.join("\n"));
+    const emailed = await notifyOwner(`طلب هدايا شركات من ${data.company} (${data.qty}) | Corporate gifts`, ["طلب هدايا شركات جديد من موقع سهيل", "", ...lines], { replyTo: data.email, to: "info@suhailhoneys.com" });
+    return { ok: true, emailed };
+  });
+
 export const claimWelcome = createServerFn({ method: "POST" })
   .inputValidator(z.object({ email: Email }))
   .handler(async ({ data }) => {

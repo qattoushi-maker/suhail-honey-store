@@ -1134,7 +1134,7 @@ export function MessagesTab() {
   const a = useA();
   const lang = useLang();
   const { data, refetch } = useQuery({ queryKey: ["messages"], queryFn: () => adminMessages() });
-  const kinds: Record<string, string> = { general: a("استفسار", "Question"), special: a("طلب خاص", "Special request"), support: a("مساعدة في طلب", "Order help") };
+  const kinds: Record<string, string> = { general: a("استفسار", "Question"), special: a("طلب خاص", "Special request"), corporate: a("هدايا شركات", "Corporate gifts"), support: a("مساعدة في طلب", "Order help") };
   if (!data) return <Skeleton />;
   if (!data.length) return <Empty text={a("لا توجد رسائل", "No messages")} />;
   return (

@@ -54,6 +54,10 @@ export function VipGifts({ products, giftVip }: { products: Products; giftVip: G
             ))}
           </div>
         )}
+        <p className="mt-10 text-center text-sm text-cream/75">
+          {pick(lang, "تحتاج عددا كبيرا من الهدايا لشركتك أو مناسبتك؟ ", "Need many gifts for your company or event? ")}
+          <a href="/corporate-gifts" className="text-goldhi underline">{pick(lang, "اطلب عرض سعر لهدايا الشركات", "Ask for a corporate gifts quote")}</a>
+        </p>
       </div>
       {openBox ? <Picker box={openBox} products={products} onClose={() => setOpenBox(null)} /> : null}
     </>
