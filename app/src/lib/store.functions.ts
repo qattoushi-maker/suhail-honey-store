@@ -387,6 +387,8 @@ export const saveCartDraft = createServerFn({ method: "POST" })
          items = excluded.items, total = excluded.total, lang = excluded.lang, updated_at = datetime('now') WHERE cart_drafts.ordered = 0`,
       data.token, data.name, data.phone, digits, data.email, JSON.stringify(data.items), data.total, data.lang,
     );
+    // privacy: unfinished checkouts are kept for 30 days at most
+    await run("DELETE FROM cart_drafts WHERE updated_at < datetime('now', '-30 days')").catch(() => null);
     return { ok: true };
   });
 
