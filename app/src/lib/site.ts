@@ -53,8 +53,8 @@ export type Tray = { id: TrayId; slots: number; price: number; ar: string; en: s
 
 /** Ordinary boxes: the box price plus the honey inside. */
 export const TRAYS: Tray[] = [
-  { id: "small", slots: 2, price: 25, ar: "علبة صغيرة", en: "Small box" },
-  { id: "medium", slots: 3, price: 40, ar: "علبة متوسطة", en: "Medium box" },
+  { id: "small", slots: 2, price: 25, ar: "علبة صغيرة", en: "Small box", image: "/assets/gift/box-2.jpg?v=1" },
+  { id: "medium", slots: 3, price: 40, ar: "علبة متوسطة", en: "Medium box", image: "/assets/gift/box-3.jpg?v=1" },
 ];
 
 /** VIP boxes: one set price whatever honey goes in. Prices come from admin Settings (0 = hidden). */
